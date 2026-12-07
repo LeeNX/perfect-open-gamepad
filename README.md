@@ -1,0 +1,51 @@
+# Open Gamepad
+
+A breadboard-first, open DIY gamepad/controller project centred on an ESP32-S3 development board. The initial goal is a reliable, configurable BLE HID controller, with USB HID treated as a planned extension rather than a blocker.
+
+This repository is a **planning and prototyping starter**, not a verified hardware design. Board pinouts, joystick module wiring, motor specifications and USB connector routing must be confirmed before building.
+
+## Project principles
+
+- Prove the input and BLE HID path on a breadboard before designing a PCB.
+- Keep hardware backends interchangeable where practical.
+- Reuse the existing [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) for host-side HID observation and testing rather than duplicating it.
+- Make measurements and calibration repeatable.
+- Do not assume all Xbox/PlayStation TMR replacement modules share a pinout or electrical characteristics.
+- Defer battery power, adaptive triggers and haptics until the basic controller is stable.
+
+## Initial hardware inventory
+
+Known to be available or under consideration:
+
+- ESP32-S3 N16R8 development board with two USB-C connectors (exact board schematic still needs checking).
+- ADS1115 external ADC.
+- PCF8574 GPIO expander.
+- MPU6050 IMU.
+- TMR replacement joystick modules intended for Xbox and PlayStation controllers; exact models and pinouts not yet confirmed.
+- Unidentified motors, potentially reusable for later haptics.
+- Other GPIO-expander and joystick options may be available.
+
+See [hardware inventory](docs/hardware-inventory.md).
+
+## Suggested first milestone
+
+1. Identify the exact ESP32-S3 board and map its USB connectors.
+2. Identify one joystick module and verify its supply voltage, pinout and output range.
+3. Read one axis, then two axes, first with the ESP32 ADC and then the ADS1115.
+4. Record noise, centre stability, range and sample rate.
+5. Expose calibrated axes and buttons over BLE HID.
+6. Exercise the device using the existing HIL project.
+
+## Repository layout
+
+- `docs/project-plan.md` — phases and deliverables
+- `docs/architecture.md` — modular firmware architecture
+- `docs/breadboard-prototype.md` — safe proof-of-concept sequence
+- `docs/hardware-inventory.md` — known parts and information gaps
+- `docs/joystick-options.md` — joystick evaluation criteria
+- `docs/related-projects.md` — HIL and robot project integration
+- `docs/decisions/README.md` — decision log template
+
+## Status
+
+Planning / requirements capture. No production pinout, BOM, PCB layout or tested firmware is included yet.
