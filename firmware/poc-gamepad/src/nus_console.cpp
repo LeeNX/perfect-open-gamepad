@@ -1,0 +1,78 @@
+#include "nus_console.h"
+
+#if POC_NUS_ENABLED
+
+#include <Arduino.h>
+#include <NimBLEDevice.h>
+#include <NuSerial.hpp>
+
+#include "debug_console.h"
+
+namespace {
+
+// Nordic UART Service UUID, advertised in the scan response.
+constexpr const char *kNusUuid = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E";
+// Short name for the scan response; must stay <= 11 characters to fit next
+// to the 128-bit NUS UUID. The full device name is unaffected.
+constexpr const char *kScanName = "OpenPad";
+constexpr uint32_t kGreetDelayMs = 500;
+
+size_t lastSubscribers = 0;
+uint32_t greetAt = 0;  // 0 = no greeting pending
+
+}  // namespace
+
+void nusConsoleBegin() {
+    // The gamepad initialises NimBLE on its own task; wait for the server.
+    uint32_t start = millis();
+    while (NimBLEDevice::getServer() == nullptr) {
+        if (millis() - start > 5000) {
+            Serial.println("# NUS: BLE server not ready, NUS disabled");
+            return;
+        }
+        delay(10);
+    }
+
+    // false = register the service but leave advertising to us.
+    NuSerial.start(false);
+
+    NimBLEAdvertising *adv = NimBLEDevice::getServer()->getAdvertising();
+    adv->enableScanResponse(true);
+    if (!adv->addServiceUUID(kNusUuid)) {
+        Serial.println("# NUS: service UUID did not fit the advertising data");
+    }
+    if (!adv->setName(kScanName)) {
+        Serial.println("# NUS: scan-response name did not fit");
+    }
+    // Advertise the gamepad and NUS together.
+    adv->start();
+
+    debugConsoleAddChannel(NuSerial);
+    Serial.println("# NUS console enabled");
+}
+
+void nusConsolePoll() {
+    // No subscribe callback on the NuSerial singleton, so poll the count.
+    // Greet after a short delay so the client's notify handler is attached.
+    size_t subs = NuSerial.subscriberCount();
+    if (subs == 0) {
+        if (lastSubscribers > 0) Serial.println("# NUS: all subscribers gone");
+        greetAt = 0;
+    } else if (subs > lastSubscribers) {
+        greetAt = millis() + kGreetDelayMs;
+        if (greetAt == 0) greetAt = 1;
+        Serial.println("# NUS: subscriber connected");
+    } else if (greetAt != 0 && static_cast<int32_t>(millis() - greetAt) >= 0) {
+        greetAt = 0;
+        NuSerial.printf("hello %s %d\n", kProfileId, kProtoVersion);
+        NuSerial.println("# Open Gamepad PoC console. Send HELP for commands.");
+    }
+    lastSubscribers = subs;
+}
+
+#else
+
+void nusConsoleBegin() {}
+void nusConsolePoll() {}
+
+#endif

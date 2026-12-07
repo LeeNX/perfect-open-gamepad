@@ -25,9 +25,22 @@
 //   LEDPIN?              -> LEDPIN <gpio>
 //   LEDPIN <gpio>        -> move the on-board LED to another pin (not saved;
 //                           GPIO19/20 and 35-37 are refused)
+//   PROTO?               -> proto <profile-id> <version> (NUS companion-app identity)
+//
+// The same commands work on every channel: the "COM" serial port and, when
+// enabled, the BLE Nordic UART Service (see nus_console.h). Replies go to the
+// channel that sent the command; consoleLog() lines go to all channels.
 
-void debugConsoleBegin(Stream &io);
+// Identity for NUS companion apps, following the NuS wire contract in
+// ESP32-BLE-Gamepad's examples/NuS/README.md.
+constexpr const char *kProfileId = "open-gamepad/poc";
+constexpr int kProtoVersion = 1;
+
+void debugConsoleAddChannel(Stream &io);
 void debugConsolePoll();
+
+// printf-style log line (no trailing newline needed) to every channel.
+void consoleLog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 // True when the serial console, not GPIO, is the input source.
 bool debugActive();

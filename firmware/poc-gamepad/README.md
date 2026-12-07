@@ -10,7 +10,7 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 - **BLE HID** advertised as **"Open Gamepad PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
 - **Output policy:** if the "USB" port is connected to a host, reports go over USB; otherwise over BLE. BLE keeps advertising either way.
 - **Serial logs** on the **"COM"** port (CH340) at 115200 baud: output changes and every input change.
-- **Debug console** on "COM": serial commands can press buttons and move the stick, so USB and BLE can be tested before anything is wired.
+- **Debug console** on "COM", and over BLE through the Nordic UART Service (NUS): serial commands can press buttons and move the stick, so USB and BLE can be tested before anything is wired.
 - **Status LED:** the on-board RGB LED shows link status and button presses; an optional 12-LED ring can be added (see below).
 
 ## Status LED
@@ -60,8 +60,8 @@ Connect both cables. Logs and the debug console use "COM"; the gamepad appears o
 ```sh
 cd firmware/poc-gamepad
 pio run                      # build
-pio run -t upload            # flash over COM
-pio device monitor           # logs and debug console over COM
+pio run -t upload --upload-port /dev/cu.usbserial-XXXX    # flash over COM
+pio device monitor --port /dev/cu.usbserial-XXXX           # logs and debug console over COM
 ```
 
 If flashing over "COM" is unreliable (see the known quirks in the [hardware inventory](../../docs/hardware-inventory.md)), flash over the native "USB" port instead:
@@ -112,7 +112,15 @@ DEBUG OFF
 OK
 ```
 
-The same command handler is intended to be reused for a BLE NUS console later.
+### Over BLE (NUS)
+
+The same console is available over BLE through the Nordic UART Service, using [NuS-NimBLE-Serial](https://github.com/afpineda/NuS-NimBLE-Serial). Connect with any BLE UART terminal, for example nRF Connect or "Serial Bluetooth Terminal". The board advertises NUS alongside the gamepad, with "OpenPad" as the short name in scan results.
+
+- On subscribe, the device sends `hello open-gamepad/poc 1`; `PROTO?` returns `proto open-gamepad/poc 1`. This follows the NuS wire contract in ESP32-BLE-Gamepad's `examples/NuS/README.md`, so companion apps can identify the firmware.
+- Replies go to the channel that sent the command. Log lines such as output and input-source changes go to both channels; per-input logs stay on "COM" to avoid flooding the BLE link.
+- Disable with `-DPOC_NUS_ENABLED=0`.
+
+> **Security:** NUS currently has no access control. Any nearby device that can connect can drive the gamepad and run every command. Access levels (read / control / admin) are planned before NUS is used outside testing.
 
 ## Testing
 
@@ -130,8 +138,9 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 
 | Date | Host | Link | Result |
 |---|---|---|---|
-| 2026-12-07 | macOS | USB | Pass: enumerates as HID gamepad `303a:1001`; buttons and axes correct (checked manually, before the script existed) |
+| 2026-12-07 | macOS | USB | Pass: enumerates as HID gamepad `303a:1001`; `poc_check.py` 8/8 |
 | 2026-12-07 | macOS | BLE | Pass: pairs as `e502:bbab`; `poc_check.py` 8/8 |
+| 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
 

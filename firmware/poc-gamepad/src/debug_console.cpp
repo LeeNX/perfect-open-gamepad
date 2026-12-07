@@ -1,6 +1,7 @@
 #include "debug_console.h"
 
 #include <ctype.h>
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -17,10 +18,20 @@ namespace {
 constexpr size_t kLineMax = 120;
 constexpr uint8_t kMaxTokens = 4;
 
-Stream *io = nullptr;
-char line[kLineMax + 1];
-size_t lineLen = 0;
-bool overflow = false;
+constexpr uint8_t kMaxChannels = 2;  // "COM" serial and BLE NUS
+
+// Each channel has its own line buffer; replies go back to the channel the
+// command came from, while log lines go to every channel.
+struct Channel {
+    Stream *stream = nullptr;
+    char line[kLineMax + 1];
+    size_t len = 0;
+    bool overflow = false;
+};
+
+Channel channels[kMaxChannels];
+uint8_t channelCount = 0;
+Print *io = nullptr;  // reply target for the command being handled
 
 bool active = POC_DEBUG_DEFAULT;
 GamepadState serialState;
@@ -30,7 +41,7 @@ void reply(const char *s) { io->println(s); }
 void setActive(bool on) {
     if (on != active) {
         active = on;
-        io->printf("# input source: %s\n", on ? "serial" : "gpio");
+        consoleLog("# input source: %s", on ? "serial" : "gpio");
     }
 }
 
@@ -45,7 +56,7 @@ bool parseInt(const char *s, long &out) {
 void printHelp() {
     reply("# PING | HELP | ID? | CONN? | STATE? | DEBUG? | DEBUG ON|OFF");
     reply("# PRESS <1-5> | RELEASE <1-5> | AXIS <x|y> <-32767..32767> | RESET");
-    reply("# LEDPIN? | LEDPIN <gpio>");
+    reply("# LEDPIN? | LEDPIN <gpio> | PROTO?");
     reply("OK");
 }
 
@@ -62,6 +73,10 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "PING")) { reply("PONG"); return; }
     if (!strcmp(c, "HELP")) { printHelp(); return; }
+
+    // Identity for NUS companion apps, per ESP32-BLE-Gamepad's NuS wire
+    // contract (lower-case "proto <profile-id> <version>").
+    if (!strcmp(c, "PROTO?")) { io->printf("proto %s %d\n", kProfileId, kProtoVersion); return; }
 
     if (!strcmp(c, "ID?")) {
         io->printf("ID poc-gamepad buttons=%u axes=x,y built=%s %s\n", kButtonCount, __DATE__, __TIME__);
@@ -140,28 +155,41 @@ void handle(char *cmdLine) {
 
 }  // namespace
 
-void debugConsoleBegin(Stream &stream) {
-    io = &stream;
-    io->printf("# debug console ready (HELP for commands), input source: %s\n",
-               active ? "serial" : "gpio");
+void debugConsoleAddChannel(Stream &stream) {
+    if (channelCount >= kMaxChannels) return;
+    channels[channelCount++].stream = &stream;
 }
 
 void debugConsolePoll() {
-    if (!io) return;
-    while (io->available()) {
-        char ch = static_cast<char>(io->read());
-        if (ch == '\r') continue;
-        if (ch == '\n') {
-            line[lineLen] = '\0';
-            if (overflow) reply("ERR toolong");
-            else handle(line);
-            lineLen = 0;
-            overflow = false;
-        } else if (lineLen < kLineMax) {
-            line[lineLen++] = ch;
-        } else {
-            overflow = true;
+    for (uint8_t i = 0; i < channelCount; ++i) {
+        Channel &ch = channels[i];
+        while (ch.stream->available()) {
+            char c = static_cast<char>(ch.stream->read());
+            if (c == '\r') continue;
+            if (c == '\n') {
+                ch.line[ch.len] = '\0';
+                io = ch.stream;
+                if (ch.overflow) reply("ERR toolong");
+                else handle(ch.line);
+                ch.len = 0;
+                ch.overflow = false;
+            } else if (ch.len < kLineMax) {
+                ch.line[ch.len++] = c;
+            } else {
+                ch.overflow = true;
+            }
         }
+    }
+}
+
+void consoleLog(const char *fmt, ...) {
+    char buf[160];
+    va_list args;
+    va_start(args, fmt);
+    vsnprintf(buf, sizeof buf, fmt, args);
+    va_end(args);
+    for (uint8_t i = 0; i < channelCount; ++i) {
+        channels[i].stream->println(buf);
     }
 }
 

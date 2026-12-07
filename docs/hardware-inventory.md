@@ -40,9 +40,10 @@ On-board RGB LED: WS2812-type LED on **GPIO48**, confirmed by the PoC firmware o
 
 ### Known quirks (macOS host, through an Anker USB hub)
 
-- **Reads over "COM" are corrupted.** `esptool read-flash` over the CH340 lost a few bytes in every 4 KB block at all speeds from 921600 down to 115200. Writes were not tested over "COM". The cause is not yet known: the macOS CH340 driver or the hub are suspects. Try a direct connection, or WCH's own driver, to narrow it down.
+- **Reads over "COM" are corrupted; writes are fine.** `esptool read-flash` over the CH340 (chip revision 6.12) lost bytes in every 4 KB block at every speed from 921600 down to 115200, through the Anker hub and also with a direct USB-C connection, so the hub is not the cause. Flashing over "COM" works, with every block hash-verified. macOS binds Apple's built-in `AppleUSBCHCOM` DriverKit driver; WCH's own CH34xVCPDriver (which creates `/dev/cu.wchusbserial*` ports) is the next thing to try. Until then, use the native "USB" port for flash reads.
 - **Flashing and reading over the native "USB" port is reliable.** Put the chip in ROM download mode (hold BOOT, press and release RST, release BOOT); it appears as "USB JTAG_serial debug unit" (`303a:1001`). A full 16 MB read took about 2 minutes, and a flash about 20 seconds.
 - **After flashing in download mode, press RST** (or replug). esptool's reset over the native port left the chip in the bootloader.
+- **Some USB-C to USB-C cables are not detected on "COM"** (two tried, no device appeared); one later worked. Charge-only cables are common; label the cables that carry data.
 - **Opening the "COM" port resets the board**, even with DTR and RTS held low. Expect a reboot, and a USB/BLE reconnect, each time a serial monitor or script connects.
 
 A full backup of the original firmware was saved locally (not in git) as `firmware/backups/esp32s3-n16r8-original-20261207.bin`, SHA-256 `d73b6dd5a15e469a30629798664fb6e9e5c0ee30ef2679d75858d97a72b6fb15`, verified against the chip.

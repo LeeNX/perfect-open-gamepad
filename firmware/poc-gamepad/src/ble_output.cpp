@@ -2,9 +2,13 @@
 
 #include <BleGamepad.h>
 
+#include "nus_console.h"
+
 namespace {
 
-BleGamepad bleGamepad("Open Gamepad PoC", "Open Gamepad", 100);
+// With NUS enabled, hold back advertising until the NUS service has
+// registered; nusConsoleBegin() then advertises both together.
+BleGamepad bleGamepad("Open Gamepad PoC", "Open Gamepad", 100, POC_NUS_ENABLED);
 
 // The library's axis range is configured as 0..32767 below.
 int16_t toBleAxis(int16_t v) {

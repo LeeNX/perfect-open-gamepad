@@ -4,7 +4,7 @@ This project is very young and very much a work in progress. It exists because m
 
 This page credits those projects. It also points newcomers to them, because for many needs one of them is already a better answer than this repository.
 
-> **Status of reuse:** as of this writing, no code, schematics or CAD from the projects below has been copied into this repository. Where that changes, the specific files, upstream commit and licence will be recorded here and in [LICENSING.md](../LICENSING.md). Check each project's own licence before reusing anything from it; several use copyleft licences (GPL/LGPL), and some hardware repositories have no clearly stated licence.
+> **Status of reuse:** as of this writing, no code, schematics or CAD from the projects below has been copied into this repository. The PoC firmware depends on some of them as libraries (marked **Used** below); they are fetched at build time, not stored here. Where that changes, the specific files, upstream commit and licence will be recorded here and in [LICENSING.md](../LICENSING.md). Check each project's own licence before reusing anything from it; several use copyleft licences (GPL/LGPL), and some hardware repositories have no clearly stated licence.
 
 ## Complete open controllers
 
@@ -29,7 +29,8 @@ These are full, working controllers. They show what "finished" looks like: ergon
 
 | Project | Relevance |
 |---|---|
-| [ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) by lemmingDev | BLE HID gamepad library for the ESP32; the most direct route to Phase 3 |
+| [ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) by lemmingDev | BLE HID gamepad library for the ESP32. **Used** by the PoC firmware (0.8.x); its NuS examples and wire contract shaped our BLE console |
+| [NuS-NimBLE-Serial](https://github.com/afpineda/NuS-NimBLE-Serial) by Ángel Fernández Pineda | Nordic UART Service over NimBLE. **Used** by the PoC firmware for the BLE debug console. Licensed CC BY 4.0 |
 | [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) by h2zero | Lightweight BLE stack used by many ESP32 HID projects |
 | [TinyUSB](https://github.com/hathach/tinyusb) | Open USB stack; the likely route to native USB HID on the ESP32-S3 |
 | [Bluepad32](https://github.com/ricardoquesada/bluepad32) by Ricardo Quesada | Host-side Bluetooth gamepad support for ESP32 and Pico W; useful for understanding how commercial pads behave as BLE/Classic devices |
