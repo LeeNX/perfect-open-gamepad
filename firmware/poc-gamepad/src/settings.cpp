@@ -19,9 +19,6 @@
 #ifndef POC_NUS_ENABLED
 #define POC_NUS_ENABLED 1
 #endif
-#ifndef POC_STICK_DEADZONE
-#define POC_STICK_DEADZONE 80
-#endif
 
 namespace {
 
@@ -38,7 +35,8 @@ Settings makeDefaults() {
     s.ledPin = POC_BOARD_LED_PIN;
     s.ledBright = POC_LED_BRIGHTNESS;
     s.outMode = OutputMode::Auto;
-    s.deadzone = POC_STICK_DEADZONE;
+    s.stick = stickcal::defaults();
+    s.calValid = false;
     s.debugDefault = POC_DEBUG_DEFAULT;
     s.nusEnabled = POC_NUS_ENABLED;
     strlcpy(s.bleName, "Open Gamepad PoC", sizeof s.bleName);
@@ -69,6 +67,10 @@ bool parseBool(const char *s, bool &out) {
     return false;
 }
 
+const char *dzModeName(stickcal::DeadzoneMode m) {
+    return m == stickcal::DeadzoneMode::Axial ? "axial" : "radial";
+}
+
 bool reservedPin(long pin) {
     // USB D-/D+ and octal PSRAM: driving these breaks USB or crashes.
     return pin == 19 || pin == 20 || (pin >= 35 && pin <= 37);
@@ -91,7 +93,17 @@ void settingsLoad() {
             current.ledPin = p.getUChar("ledpin", current.ledPin);
             current.ledBright = p.getUChar("ledbright", current.ledBright);
             current.outMode = static_cast<OutputMode>(p.getUChar("outmode", static_cast<uint8_t>(current.outMode)));
-            current.deadzone = p.getUShort("deadzone", current.deadzone);
+            current.stick.innerPermille = p.getUShort("dzinner", current.stick.innerPermille);
+            current.stick.outerPermille = p.getUShort("dzouter", current.stick.outerPermille);
+            current.stick.mode = static_cast<stickcal::DeadzoneMode>(p.getUChar("dzmode", static_cast<uint8_t>(current.stick.mode)));
+            current.stick.curve = p.getUChar("curve", current.stick.curve);
+            current.calValid = p.getBool("calok", false);
+            if (current.calValid) {
+                stickcal::AxisCal &x = current.stick.x;
+                stickcal::AxisCal &y = current.stick.y;
+                x = {p.getInt("cxmin", x.min), p.getInt("cxmid", x.centre), p.getInt("cxmax", x.max)};
+                y = {p.getInt("cymin", y.min), p.getInt("cymid", y.centre), p.getInt("cymax", y.max)};
+            }
             current.debugDefault = p.getBool("dbgdefault", current.debugDefault);
             current.nusEnabled = p.getBool("nus", current.nusEnabled);
             if (p.isKey("blename")) p.getString("blename", current.bleName, sizeof current.bleName);
@@ -107,6 +119,15 @@ void settingsLoad() {
     if (current.ledBright == 0) current.ledBright = POC_LED_BRIGHTNESS;
     if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble)) current.outMode = OutputMode::Auto;
     if (current.nusDefault > kLevelControl) current.nusDefault = kLevelRead;
+    if (current.stick.innerPermille > 500) current.stick.innerPermille = 500;
+    if (current.stick.outerPermille > 500) current.stick.outerPermille = 500;
+    if (static_cast<uint8_t>(current.stick.mode) > 1) current.stick.mode = stickcal::DeadzoneMode::Radial;
+    if (current.stick.curve > 100) current.stick.curve = 0;
+    if (current.calValid && !(stickcal::axisValid(current.stick.x) && stickcal::axisValid(current.stick.y))) {
+        current.calValid = false;
+        current.stick.x = stickcal::defaults().x;
+        current.stick.y = stickcal::defaults().y;
+    }
     if (current.bleName[0] == '\0') strlcpy(current.bleName, "Open Gamepad PoC", sizeof current.bleName);
     dirty = false;
 }
@@ -118,7 +139,14 @@ bool settingsSave() {
               p.putUChar("ledpin", current.ledPin) &&
               p.putUChar("ledbright", current.ledBright) &&
               p.putUChar("outmode", static_cast<uint8_t>(current.outMode)) &&
-              p.putUShort("deadzone", current.deadzone) &&
+              p.putUShort("dzinner", current.stick.innerPermille) &&
+              p.putUShort("dzouter", current.stick.outerPermille) &&
+              p.putUChar("dzmode", static_cast<uint8_t>(current.stick.mode)) &&
+              p.putUChar("curve", current.stick.curve) &&
+              p.putBool("calok", current.calValid) &&
+              p.putInt("cxmin", current.stick.x.min) && p.putInt("cxmid", current.stick.x.centre) &&
+              p.putInt("cxmax", current.stick.x.max) && p.putInt("cymin", current.stick.y.min) &&
+              p.putInt("cymid", current.stick.y.centre) && p.putInt("cymax", current.stick.y.max) &&
               p.putBool("dbgdefault", current.debugDefault) &&
               p.putBool("nus", current.nusEnabled) &&
               p.putString("blename", current.bleName) &&
@@ -126,6 +154,7 @@ bool settingsSave() {
               // putString returns 0 for "", so check the empty case separately.
               (current.pinCtrl[0] ? p.putString("pinctrl", current.pinCtrl) > 0 : (p.remove("pinctrl"), true)) &&
               (current.pinAdmin[0] ? p.putString("pinadmin", current.pinAdmin) > 0 : (p.remove("pinadmin"), true));
+    p.remove("deadzone");  // replaced by dzinner/dzouter
     p.end();
     if (ok) dirty = false;
     return ok;
@@ -156,9 +185,17 @@ SetResult settingsSet(const char *key, const char *value) {
         else if (!strcasecmp(value, "usb")) current.outMode = OutputMode::Usb;
         else if (!strcasecmp(value, "ble")) current.outMode = OutputMode::Ble;
         else return SetResult::BadValue;
-    } else if (!strcasecmp(key, "deadzone")) {
-        if (!parseLong(value, n) || n < 0 || n > 1000) return SetResult::BadValue;
-        current.deadzone = static_cast<uint16_t>(n);
+    } else if (!strcasecmp(key, "dzinner") || !strcasecmp(key, "dzouter")) {
+        if (!parseLong(value, n) || n < 0 || n > 500) return SetResult::BadValue;
+        if (!strcasecmp(key, "dzinner")) current.stick.innerPermille = static_cast<uint16_t>(n);
+        else current.stick.outerPermille = static_cast<uint16_t>(n);
+    } else if (!strcasecmp(key, "dzmode")) {
+        if (!strcasecmp(value, "radial")) current.stick.mode = stickcal::DeadzoneMode::Radial;
+        else if (!strcasecmp(value, "axial")) current.stick.mode = stickcal::DeadzoneMode::Axial;
+        else return SetResult::BadValue;
+    } else if (!strcasecmp(key, "curve")) {
+        if (!parseLong(value, n) || n < 0 || n > 100) return SetResult::BadValue;
+        current.stick.curve = static_cast<uint8_t>(n);
     } else if (!strcasecmp(key, "dbgdefault")) {
         if (!parseBool(value, b)) return SetResult::BadValue;
         current.debugDefault = b;
@@ -206,7 +243,10 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
     if (!strcasecmp(key, "ledpin")) snprintf(out, outLen, "%u", current.ledPin);
     else if (!strcasecmp(key, "ledbright")) snprintf(out, outLen, "%u", current.ledBright);
     else if (!strcasecmp(key, "outmode")) snprintf(out, outLen, "%s", outModeName(current.outMode));
-    else if (!strcasecmp(key, "deadzone")) snprintf(out, outLen, "%u", current.deadzone);
+    else if (!strcasecmp(key, "dzinner")) snprintf(out, outLen, "%u", current.stick.innerPermille);
+    else if (!strcasecmp(key, "dzouter")) snprintf(out, outLen, "%u", current.stick.outerPermille);
+    else if (!strcasecmp(key, "dzmode")) snprintf(out, outLen, "%s", dzModeName(current.stick.mode));
+    else if (!strcasecmp(key, "curve")) snprintf(out, outLen, "%u", current.stick.curve);
     else if (!strcasecmp(key, "dbgdefault")) snprintf(out, outLen, "%d", current.debugDefault);
     else if (!strcasecmp(key, "nus")) snprintf(out, outLen, "%d", current.nusEnabled);
     else if (!strcasecmp(key, "blename")) snprintf(out, outLen, "%s", current.bleName);
@@ -218,9 +258,10 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
 }
 
 void settingsPrintAll(Print &out) {
-    out.printf("SETTINGS ledpin=%u ledbright=%u outmode=%s deadzone=%u dbgdefault=%d nus=%d "
-               "nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
-               current.ledPin, current.ledBright, outModeName(current.outMode), current.deadzone,
+    out.printf("SETTINGS ledpin=%u ledbright=%u outmode=%s dzinner=%u dzouter=%u dzmode=%s curve=%u "
+               "dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
+               current.ledPin, current.ledBright, outModeName(current.outMode), current.stick.innerPermille,
+               current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve,
                current.debugDefault, current.nusEnabled, current.nusDefault,
                current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty,
                current.bleName);
@@ -231,4 +272,29 @@ uint8_t settingsCheckPin(const char *pin) {
     if (current.pinAdmin[0] && !strcmp(pin, current.pinAdmin)) return kLevelAdmin;
     if (current.pinCtrl[0] && !strcmp(pin, current.pinCtrl)) return kLevelControl;
     return kLevelNone;
+}
+
+void settingsSetCalibration(const stickcal::AxisCal &x, const stickcal::AxisCal &y) {
+    current.stick.x = x;
+    current.stick.y = y;
+    current.calValid = true;
+    dirty = true;
+}
+
+void settingsResetCalibration() {
+    current.stick.x = stickcal::defaults().x;
+    current.stick.y = stickcal::defaults().y;
+    current.calValid = false;
+    dirty = true;
+}
+
+void settingsSetBootCentre(int32_t x, int32_t y) {
+    stickcal::AxisCal cx = stickcal::defaults().x;
+    stickcal::AxisCal cy = stickcal::defaults().y;
+    cx.centre = x;
+    cy.centre = y;
+    if (stickcal::axisValid(cx) && stickcal::axisValid(cy)) {
+        current.stick.x = cx;
+        current.stick.y = cy;
+    }
 }

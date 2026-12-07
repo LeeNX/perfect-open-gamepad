@@ -2,10 +2,11 @@
 // (NUS) and drives the firmware's console. See docs/command-set.md.
 
 import { ConsoleClient, openSerial, openBluetooth, parseSettings, parseKeyValues } from './console-client.js';
+import { parseCal, shape } from './stick-cal.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON_COUNT = 5;
-const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?']);
+const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?', 'RAW?', 'CAL?']);
 
 let client = null;
 let transport = null;
@@ -15,6 +16,8 @@ let pollBusy = false;
 let pollTick = 0;
 let loadedSettings = {};
 let pressed = 0; // bitmask of buttons pressed from this page
+let cal = null;  // parsed CAL? reply
+let pollEvery = 1; // poll RAW? every N ticks (more often over serial)
 
 // --- Log -------------------------------------------------------------------
 
@@ -37,7 +40,7 @@ function onTraffic(dir, line) {
 
 // Poll replies start with the polled name (STATE, LINK, STATS, LEVEL).
 function lastPollReply(word, dir, line) {
-  return dir === 'rx' && /^(STATE|LINK|STATS|LEVEL) /.test(line);
+  return dir === 'rx' && /^(STATE|LINK|STATS|LEVEL|RAW|CAL) /.test(line);
 }
 
 // --- Connection ------------------------------------------------------------
@@ -80,6 +83,7 @@ async function connect(kind) {
 
     await refreshAll();
     setStatus(`Connected over ${kind === 'serial' ? 'USB serial (COM)' : 'Bluetooth (NUS)'}.`, true);
+    pollEvery = kind === 'serial' ? 1 : 2;
     startPolling(kind === 'serial' ? 300 : 600);
   } catch (err) {
     if (err && err.name === 'NotFoundError') { setStatus('No device chosen.'); return; }
@@ -124,6 +128,7 @@ async function refreshAll() {
     $('f-name').textContent = name.replace(/^NAME\s+/, '');
     await refreshSettings();
     await refreshStats();
+    await refreshCal();
   }
 }
 
@@ -203,7 +208,10 @@ function startPolling(intervalMs) {
     pollBusy = true;
     try {
       showState(parseKeyValues(await send('STATE?')));
-      if (++pollTick % 8 === 0) {
+      ++pollTick;
+      if (pollTick % pollEvery === 0) showRaw(parseKeyValues(await send('RAW?')));
+      if (cal && cal.capturing) await refreshCal();
+      if (pollTick % 8 === 0) {
         await refreshStats();
         await refreshLevel(); // levels can drop (idle timeout, new client)
       }
@@ -306,6 +314,139 @@ async function simple(cmd, confirmText) {
   await refreshSettings().catch(() => {});
 }
 
+// --- Calibration -------------------------------------------------------------
+
+const SVG_Y = (v) => v; // raw Y is drawn downwards, like the HID Y axis
+
+async function refreshCal() {
+  const reply = await send('CAL?');
+  if (!reply.startsWith('CAL ')) return;
+  cal = parseCal(reply);
+  renderCal();
+}
+
+// Map a normalised point (-1..1 per axis) back to raw units for drawing.
+function toRaw(nx, ny) {
+  const ax = (n, a) => a.centre + n * (n >= 0 ? a.max - a.centre : a.centre - a.min);
+  return [ax(nx, cal.x), ax(ny, cal.y)];
+}
+
+function zonePoints(radius, mode) {
+  const pts = [];
+  if (mode === 'axial') {
+    for (const [nx, ny] of [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]]) pts.push(toRaw(nx, ny));
+  } else {
+    for (let i = 0; i < 64; i++) {
+      const t = (i / 64) * 2 * Math.PI;
+      pts.push(toRaw(radius * Math.cos(t), radius * Math.sin(t)));
+    }
+  }
+  return pts.map(([x, y]) => `${x.toFixed(0)},${SVG_Y(y).toFixed(0)}`).join(' ');
+}
+
+function tuning() {
+  // Slider values (may be ahead of the board while being dragged).
+  return {
+    dzinner: Number($('cal-dzinner').value),
+    dzouter: Number($('cal-dzouter').value),
+    curve: Number($('cal-curve').value),
+    dzmode: $('cal-dzmode').value,
+  };
+}
+
+function renderCal() {
+  if (!cal) return;
+  const r = $('raw-range');
+  r.setAttribute('x', cal.x.min);
+  r.setAttribute('y', cal.y.min);
+  r.setAttribute('width', Math.max(cal.x.max - cal.x.min, 1));
+  r.setAttribute('height', Math.max(cal.y.max - cal.y.min, 1));
+  const cx = $('raw-cx');
+  cx.setAttribute('x1', cal.x.centre); cx.setAttribute('x2', cal.x.centre);
+  cx.setAttribute('y1', cal.y.min); cx.setAttribute('y2', cal.y.max);
+  const cy = $('raw-cy');
+  cy.setAttribute('y1', cal.y.centre); cy.setAttribute('y2', cal.y.centre);
+  cy.setAttribute('x1', cal.x.min); cy.setAttribute('x2', cal.x.max);
+
+  const seen = $('raw-seen');
+  seen.hidden = !(cal.capturing && cal.seenX && cal.seenY);
+  $('seen-note').hidden = seen.hidden;
+  if (!seen.hidden) {
+    seen.setAttribute('x', cal.seenX[0]);
+    seen.setAttribute('y', cal.seenY[0]);
+    seen.setAttribute('width', Math.max(cal.seenX[1] - cal.seenX[0], 1));
+    seen.setAttribute('height', Math.max(cal.seenY[1] - cal.seenY[0], 1));
+  }
+
+  // Sliders follow the board unless the user is adjusting one.
+  for (const [id, value] of [['cal-dzinner', cal.dzinner], ['cal-dzouter', cal.dzouter], ['cal-curve', cal.curve], ['cal-dzmode', cal.dzmode]]) {
+    if (document.activeElement !== $(id)) $(id).value = value;
+  }
+  renderTuning();
+
+  $('f-cal').textContent = cal.capturing ? 'capturing range…' : cal.valid ? `calibrated (X ${cal.x.min}/${cal.x.centre}/${cal.x.max}, Y ${cal.y.min}/${cal.y.centre}/${cal.y.max})` : 'not calibrated (defaults)';
+  $('btn-cal-range').textContent = cal.capturing ? 'Finish range capture' : 'Start range capture';
+  $('btn-cal-cancel').hidden = !cal.capturing;
+}
+
+function renderTuning() {
+  if (!cal) return;
+  const t = tuning();
+  $('o-dzinner').textContent = `${(t.dzinner / 10).toFixed(1)} %`;
+  $('o-dzouter').textContent = `${(t.dzouter / 10).toFixed(1)} %`;
+  $('o-curve').textContent = `${t.curve}`;
+  $('raw-dz-inner').setAttribute('points', zonePoints(t.dzinner / 1000, t.dzmode));
+  $('raw-dz-outer').setAttribute('points', zonePoints(1 - t.dzouter / 1000, t.dzmode));
+  const pts = [];
+  for (let i = 0; i <= 100; i++) {
+    const m = i / 100;
+    pts.push(`${m.toFixed(3)},${(-shape(m, t.dzinner, t.dzouter, t.curve)).toFixed(4)}`);
+  }
+  $('curve-line').setAttribute('points', pts.join(' '));
+}
+
+function showRaw(raw) {
+  if (!raw.x) return;
+  const names = { adc: 'stick (ADC)', inject: 'simulated', none: 'no stick' };
+  $('f-rawsrc').textContent = names[raw.src] || raw.src;
+  $('f-raw').textContent = raw.src === 'none' ? '–' : `${raw.x} / ${raw.y}`;
+  const dot = $('raw-dot');
+  dot.style.display = raw.src === 'none' ? 'none' : '';
+  dot.setAttribute('cx', raw.x);
+  dot.setAttribute('cy', SVG_Y(Number(raw.y)));
+}
+
+const CAL_ERRORS = {
+  'ERR nostick': 'No stick reading: wire a stick (POC_STICK_ENABLED=1) or use "Simulate a stick" below.',
+  'ERR range': 'Not enough travel recorded on one side of an axis; move the stick further and try again.',
+  'ERR notactive': 'Range capture is not running.',
+  'ERR denied': 'Needs admin access.',
+};
+
+async function calCommand(cmd, okText) {
+  const reply = await send(cmd).catch((e) => `ERR ${e.message}`);
+  $('cal-msg').textContent = reply.startsWith('OK') ? okText : CAL_ERRORS[reply] || reply;
+  await refreshCal().catch(() => {});
+  await refreshSettings().catch(() => {});
+}
+
+// Send only the latest simulated raw position, one RAW command at a time.
+function rawSender() {
+  let latest = null;
+  let busy = false;
+  return async function update(x, y) {
+    latest = [x, y];
+    if (busy) return;
+    busy = true;
+    while (latest) {
+      const [vx, vy] = latest;
+      latest = null;
+      await send(`RAW ${vx} ${vy}`).catch(() => {});
+    }
+    busy = false;
+  };
+}
+
 // --- Wiring --------------------------------------------------------------------
 
 function init() {
@@ -378,6 +519,36 @@ function init() {
       log(err.message, 'err');
     }
   });
+
+  // Calibration
+  $('btn-cal-centre').addEventListener('click', () => calCommand('CAL CENTRE', 'Centre captured. Press Save to keep it.'));
+  $('btn-cal-range').addEventListener('click', () => {
+    if (cal && cal.capturing) return calCommand('CAL RANGE STOP', 'Range captured. Press Save to keep it.');
+    return calCommand('CAL RANGE START', 'Move the stick round its full travel a few times, then press Finish.');
+  });
+  $('btn-cal-cancel').addEventListener('click', () => calCommand('CAL RANGE CANCEL', 'Range capture cancelled.'));
+  $('btn-cal-reset').addEventListener('click', () => {
+    if (confirm('Reset the stick calibration to defaults? Press Save afterwards to keep it.')) calCommand('CAL RESET', 'Calibration reset. Press Save to keep it.');
+  });
+  $('btn-cal-save').addEventListener('click', () => calCommand('SAVE', 'Saved.'));
+  for (const [id, key] of [['cal-dzinner', 'dzinner'], ['cal-dzouter', 'dzouter'], ['cal-curve', 'curve'], ['cal-dzmode', 'dzmode']]) {
+    $(id).addEventListener('input', renderTuning);
+    $(id).addEventListener('change', () => calCommand(`SET ${key} ${$(id).value}`, 'Applied. Press Save to keep it.'));
+  }
+  const sendRaw = rawSender();
+  const simInput = () => {
+    $('o-simx').textContent = $('sim-x').value;
+    $('o-simy').textContent = $('sim-y').value;
+    sendRaw($('sim-x').value, $('sim-y').value);
+  };
+  $('sim-x').addEventListener('input', simInput);
+  $('sim-y').addEventListener('input', simInput);
+  $('btn-sim-centre').addEventListener('click', () => {
+    $('sim-x').value = cal ? cal.x.centre : 2048;
+    $('sim-y').value = cal ? cal.y.centre : 2048;
+    simInput();
+  });
+  $('btn-sim-off').addEventListener('click', () => send('RAW OFF').catch(() => {}));
 
   setConnectedUi(false);
 }

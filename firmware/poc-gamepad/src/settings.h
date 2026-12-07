@@ -2,6 +2,8 @@
 
 #include <Arduino.h>
 
+#include "stick_cal.h"
+
 // Persistent device settings, stored in NVS (ESP32 Preferences).
 //
 // Settings are changed in memory with settingsSet() and take effect
@@ -26,7 +28,8 @@ struct Settings {
     uint8_t ledPin;
     uint8_t ledBright;
     OutputMode outMode;
-    uint16_t deadzone;
+    stickcal::Config stick;        // calibration, dead zones and curve
+    bool calValid;                 // stick calibration captured (else centre is taken at boot)
     bool debugDefault;
     bool nusEnabled;
     char bleName[kBleNameMax + 1];
@@ -52,3 +55,10 @@ void settingsPrintAll(Print &out);  // one line: SETTINGS k=v ... blename="..."
 // Level granted by a PIN: kLevelAdmin, kLevelControl, or kLevelNone if it
 // matches neither (or the PIN is unset). PINs are never printed.
 uint8_t settingsCheckPin(const char *pin);
+
+// Stick calibration (set by the CAL commands; SAVE to persist).
+void settingsSetCalibration(const stickcal::AxisCal &x, const stickcal::AxisCal &y);
+void settingsResetCalibration();
+// Boot-time centre guess when no calibration is stored: sets the centres
+// without marking the calibration valid or the settings dirty.
+void settingsSetBootCentre(int32_t x, int32_t y);

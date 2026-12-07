@@ -10,6 +10,8 @@
 #include <esp_system.h>
 
 #include "ble_output.h"
+#include "inputs.h"
+#include "stick_cal.h"
 #include "status_led.h"
 #include "settings.h"
 #include "usb_output.h"
@@ -56,9 +58,11 @@ Print *io = nullptr;     // reply target for the command being handled
 // they get "ERR unknown" rather than "ERR denied".
 uint8_t requiredLevel(const char *c) {
     static const char *const read[] = {"ID?", "CONN?", "LINK?", "STATE?", "DEBUG?", "SETTINGS?", "GET",
-                                       "CONFIG?", "NAME?", "ADDR?", "BONDS?", "LED?", "TEMP?", "STATS?"};
-    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG"};
-    static const char *const admin[] = {"SET", "SAVE", "DEFAULTS", "REBOOT", "NAME", "FACTORYRESET", "CLEARBONDS"};
+                                       "CONFIG?", "NAME?", "ADDR?", "BONDS?", "LED?", "TEMP?", "STATS?",
+                                       "CAL?", "RAW?"};
+    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW"};
+    static const char *const admin[] = {"SET", "SAVE", "DEFAULTS", "REBOOT", "NAME", "FACTORYRESET", "CLEARBONDS",
+                                        "CAL"};
     for (const char *k : admin) if (!strcmp(c, k)) return kLevelAdmin;
     for (const char *k : control) if (!strcmp(c, k)) return kLevelControl;
     for (const char *k : read) if (!strcmp(c, k)) return kLevelRead;
@@ -121,8 +125,10 @@ void printHelp() {
     reply("# LINK? (USB/BLE detail)");
     reply("# PRESS <1-5> | RELEASE <1-5> | AXIS <x|y> <-32767..32767> | RESET");
     reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
-    reply("# keys: ledpin ledbright outmode(auto|usb|ble) deadzone dbgdefault nus blename");
+    reply("# keys: ledpin ledbright outmode(auto|usb|ble) dbgdefault nus blename");
     reply("#       nusdefault(0-2) pinctrl pinadmin (4-16 letters/digits, - to clear)");
+    reply("#       dzinner dzouter (0-500 per mille) dzmode(radial|axial) curve(0-100)");
+    reply("# CAL? | CAL CENTRE | CAL RANGE START|STOP|CANCEL | CAL RESET | RAW? | RAW <x> <y> | RAW OFF");
     reply("OK");
 }
 
@@ -318,6 +324,70 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "RESET")) {
         serialState = GamepadState{};
+        reply("OK");
+        return;
+    }
+
+    // --- Stick calibration (see inputs.h, lib/stick_cal) ---
+    if (!strcmp(c, "CAL?")) {
+        const Settings &s = settings();
+        io->printf("CAL valid=%d x=%ld/%ld/%ld y=%ld/%ld/%ld dzinner=%u dzouter=%u dzmode=%s curve=%u",
+                   s.calValid, static_cast<long>(s.stick.x.min), static_cast<long>(s.stick.x.centre),
+                   static_cast<long>(s.stick.x.max), static_cast<long>(s.stick.y.min),
+                   static_cast<long>(s.stick.y.centre), static_cast<long>(s.stick.y.max), s.stick.innerPermille,
+                   s.stick.outerPermille, s.stick.mode == stickcal::DeadzoneMode::Axial ? "axial" : "radial",
+                   s.stick.curve);
+        if (inputsCalRangeActive()) {
+            int32_t x0, x1, y0, y1;
+            inputsCalRangeSoFar(x0, x1, y0, y1);
+            io->printf(" capture=range seen_x=%ld/%ld seen_y=%ld/%ld", static_cast<long>(x0), static_cast<long>(x1),
+                       static_cast<long>(y0), static_cast<long>(y1));
+        } else {
+            io->print(" capture=idle");
+        }
+        io->println();
+        return;
+    }
+
+    if (!strcmp(c, "CAL")) {
+        auto result = [](CalResult r) {
+            switch (r) {
+                case CalResult::Ok: reply("OK"); break;
+                case CalResult::NoStick: reply("ERR nostick"); break;
+                case CalResult::NotActive: reply("ERR notactive"); break;
+                default: reply("ERR range"); break;
+            }
+        };
+        if (n == 2 && !strcasecmp(t[1], "CENTRE")) { result(inputsCalCentre()); return; }
+        if (n == 2 && !strcasecmp(t[1], "RESET")) { settingsResetCalibration(); reply("OK"); return; }
+        if (n == 3 && !strcasecmp(t[1], "RANGE")) {
+            if (!strcasecmp(t[2], "START")) { result(inputsCalRangeStart()); return; }
+            if (!strcasecmp(t[2], "STOP")) { result(inputsCalRangeStop()); return; }
+            if (!strcasecmp(t[2], "CANCEL")) { inputsCalRangeCancel(); reply("OK"); return; }
+        }
+        reply("ERR args");
+        return;
+    }
+
+    if (!strcmp(c, "RAW?")) {
+        int32_t x, y;
+        inputsLastRaw(x, y);
+        RawSource src = inputsRawSource();
+        stickcal::Output o = stickcal::apply(x, y, settings().stick);
+        io->printf("RAW src=%s x=%ld y=%ld cx=%d cy=%d\n",
+                   src == RawSource::Adc ? "adc" : src == RawSource::Inject ? "inject" : "none",
+                   static_cast<long>(x), static_cast<long>(y), o.x, o.y);
+        return;
+    }
+
+    if (!strcmp(c, "RAW")) {
+        if (n == 2 && !strcasecmp(t[1], "OFF")) { inputsInjectOff(); reply("OK"); return; }
+        long x, y;
+        if (n != 3 || !parseInt(t[1], x) || !parseInt(t[2], y)) { reply("ERR args"); return; }
+        if (x < 0 || x > 4095 || y < 0 || y > 4095) { reply("ERR range"); return; }
+        inputsInject(x, y);
+        // Injected raw values feed the wired-input path, like a real stick.
+        setActive(false);
         reply("OK");
         return;
     }

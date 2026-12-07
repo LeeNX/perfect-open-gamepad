@@ -159,3 +159,23 @@ input, select {
 #console-input { flex: 1; min-width: 200px; font-family: ui-monospace, Menlo, monospace; }
 
 footer { padding-bottom: 24px; }
+
+/* Calibration panel */
+.cal-layout { display: grid; grid-template-columns: minmax(180px, 240px) minmax(180px, 240px) 1fr; gap: 20px; align-items: start; }
+@media (max-width: 800px) { .cal-layout { grid-template-columns: 1fr 1fr; } .cal-side { grid-column: 1 / -1; } }
+.plot { margin: 0; }
+.plot svg { width: 100%; height: auto; display: block; }
+.plot figcaption { font-size: 0.8rem; color: var(--muted); margin-top: 6px; }
+.plot-frame { fill: none; stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.plot-diag { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.cal-range { fill: color-mix(in srgb, var(--accent) 10%, transparent); stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.cal-seen { fill: none; stroke: var(--on); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.cal-centre { stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.raw-dot { fill: var(--on); }
+.curve-line { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.cal-tuning { margin-top: 8px; }
+.cal-tuning output, .simulate output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.simulate { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+.simulate summary { cursor: pointer; font-weight: 600; }
+.dz-inner { fill: color-mix(in srgb, var(--muted) 25%, transparent); stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.dz-outer { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }

@@ -48,6 +48,8 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `GET <key>` / `SET <key> <value>` | `VAL <key> <value>` / `OK`, `OK reboot`, `ERR key\|value\|reserved` | Generic settings access; the HIL's `NAME`/`ALLOW`/`BAN` are specific cases of this |
 | `SAVE` / `DEFAULTS` / `REBOOT` | `OK` | Explicit persistence instead of save-and-restart per command |
 | `AUTH <pin>` / `LEVEL?` / `LOGOUT` | `OK level=N`, `ERR auth\|locked\|insecure` / `LEVEL N` | Access levels for consoles reachable over the air (NUS) |
+| `CAL?` / `CAL CENTRE\|RESET` / `CAL RANGE START\|STOP\|CANCEL` | `CAL valid=.. x=min/centre/max y=.. dzinner=.. dzouter=.. dzmode=.. curve=.. capture=..` / `OK`, `ERR nostick\|range\|notactive` | Stick calibration. On the HIL, for its simulated analog inputs, if any |
+| `RAW?` / `RAW <x> <y>` / `RAW OFF` | `RAW src=.. x=.. y=.. cx=.. cy=..` / `OK` | Inject raw ADC readings to test calibration without a stick |
 
 ## Access levels
 
@@ -56,6 +58,6 @@ Over BLE NUS, commands are gated by level; "COM" (physical access) is always adm
 | Level | Commands |
 |---|---|
 | 0 | `PING` `HELP` `PROTO?` `AUTH` `LEVEL?` `LOGOUT` |
-| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?`, plus log lines |
-| 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` |
-| 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` |
+| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `CAL?` `RAW?`, plus log lines |
+| 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` `RAW` |
+| 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` `CAL` |

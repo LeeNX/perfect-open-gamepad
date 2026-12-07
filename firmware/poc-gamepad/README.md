@@ -94,6 +94,7 @@ The "COM" port takes one command per line, in the same style as the [ESP32 BLE G
 | `RESET` | Release all buttons and centre the stick |
 | `PROTO?` | `proto open-gamepad/poc 1` (identity for companion apps) |
 | `SETTINGS?`, `GET`, `SET`, `SAVE`, `DEFAULTS`, `REBOOT` | Device settings; see [Settings](#settings) |
+| `CAL?`, `CAL …`, `RAW?`, `RAW …` | Stick calibration and raw readings; see [Stick calibration](#stick-calibration) |
 
 In debug mode, the serial state replaces the GPIO inputs entirely. To start in debug mode, `SET dbgdefault 1`, `SAVE` and `REBOOT`.
 
@@ -125,7 +126,10 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 | `ledpin` | 48 | GPIO 0–48, except USB (19, 20) and PSRAM (35–37) | Immediately |
 | `ledbright` | 32 | 1–255 (dim level is a quarter) | Immediately |
 | `outmode` | `auto` | `auto` (USB if connected, else BLE), `usb`, `ble` | Immediately |
-| `deadzone` | 80 | 0–1000 raw ADC counts around the stick centre | Immediately |
+| `dzinner` | 40 | 0–500 per mille of stick travel: inner dead zone, reads as centred | Immediately |
+| `dzouter` | 20 | 0–500 per mille: outer edge where the output is already full | Immediately |
+| `dzmode` | `radial` | `radial` (round dead zone, on stick distance) or `axial` (per axis) | Immediately |
+| `curve` | 0 | 0–100: response curve, 0 linear, 100 fully cubic (finer near centre) | Immediately |
 | `dbgdefault` | 0 | 0/1: start with serial as the input source | After `REBOOT` |
 | `nus` | 1 | 0/1: offer the console over BLE NUS | After `REBOOT` |
 | `blename` | `Open Gamepad PoC` | 1–29 printable characters, spaces allowed, no `"` | After `REBOOT` |
@@ -135,7 +139,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 
 ```
 SETTINGS?
-SETTINGS ledpin=48 ledbright=32 outmode=auto deadzone=80 dbgdefault=0 nus=1 dirty=0 blename="Open Gamepad PoC"
+SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 dbgdefault=0 nus=1 dirty=0 blename="Open Gamepad PoC"
 SET ledbright 8
 OK
 SET blename Test Pad
@@ -175,6 +179,59 @@ The same console is available over BLE through the Nordic UART Service, using [N
 
 The full command list, and how it maps to the HIL protocol, is in [docs/command-set.md](../../docs/command-set.md).
 
+## Stick calibration
+
+Raw stick readings (0–4095 from the ADC) go through [`lib/stick_cal`](lib/stick_cal), which has no Arduino dependencies:
+
+1. **Normalise** each axis on its own side of the centre, using the stored min / centre / max, to −1..1. Sticks are rarely centred in their electrical range, so each half gets its own scale.
+2. **Dead zones:** travel inside `dzinner` reads as zero, and travel beyond `1 − dzouter` reads as full. In between is rescaled, so the output still starts at zero just outside the dead zone, with no jump. `radial` works on the distance from centre (round dead zone, no snapping to the axes); `axial` works on each axis separately.
+3. **Curve:** `(1 − k)·m + k·m³`, with `k = curve / 100`.
+4. **Scale** to ±32767. In radial mode the output is kept inside the unit circle.
+
+Calibration is stored with the other settings (`SAVE` to keep it). Without a stored calibration, the centre is taken at boot and the full ADC range is assumed.
+
+| Command | Level | Reply / effect |
+|---|---|---|
+| `CAL?` | read | `CAL valid=0/1 x=min/centre/max y=min/centre/max dzinner=.. dzouter=.. dzmode=.. curve=.. capture=idle/range`, plus `seen_x=a/b seen_y=c/d` during a range capture |
+| `RAW?` | read | `RAW src=adc/inject/none x=.. y=.. cx=.. cy=..`: last raw reading and the calibrated output |
+| `CAL CENTRE` | admin | Average 64 readings with the stick at rest as the centre |
+| `CAL RANGE START` / `STOP` / `CANCEL` | admin | Record the extremes while the stick is moved round its full travel; `STOP` stores them |
+| `CAL RESET` | admin | Back to the default (uncalibrated) values |
+| `RAW <x> <y>` / `RAW OFF` | control | Inject raw readings (0–4095) in place of the ADC, and switch to wired inputs; `OFF` returns to the ADC |
+
+Errors: `ERR nostick` (no stick and nothing injected), `ERR range` (a span under 100 counts, or the centre outside min..max), `ERR notactive` (`STOP` without `START`).
+
+`RAW` lets the whole pipeline be tried without a stick wired:
+
+```
+RAW 2200 2100
+OK
+CAL CENTRE
+OK
+CAL RANGE START
+OK
+RAW 900 300
+OK
+RAW 3300 3900
+OK
+CAL RANGE STOP
+OK
+RAW 2750 2100
+OK
+RAW?
+RAW src=inject x=2750 y=2100 cx=10837 cy=0
+```
+
+The [setup page](../../webapp/README.md) has a calibration panel that does the same with buttons and sliders, and plots the raw readings, dead zones and response curve.
+
+### Unit tests
+
+The calibration maths has native unit tests (Unity), which run on the computer without a board:
+
+```sh
+pio test -e native
+```
+
 ## Testing
 
 ### Automated end-to-end check
@@ -196,6 +253,7 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 | 2026-12-07 | macOS | Settings | Pass: `SET`/`GET`/`SAVE`/`DEFAULTS`, validation errors, and values persist across `REBOOT`; BLE check 8/8 afterwards |
 | 2026-12-07 | macOS | NUS access levels | Pass: read-only by default; `PRESS`/`SET` denied; control and admin PINs grant levels 2 and 3; `LOGOUT`; lockout after 3 wrong PINs |
 | 2026-12-07 | macOS | HIL-compatible queries | Pass: `CONN?`, `LINK?`, `CONFIG?`, `NAME?`, `ADDR?`, `BONDS?`, `LED?`, `TEMP?`, `STATS?` |
+| 2026-12-07 | macOS | Stick calibration (injected) | Pass: `CAL CENTRE`, `CAL RANGE`, full travel gives ±32767, dead zone, curve, persists across `REBOOT`; setup page's `stick-cal.js` matches the board's output; `pio test -e native` 12/12 |
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.

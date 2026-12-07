@@ -47,6 +47,66 @@
       </div>
     </section>
 
+    <section id="card-cal" class="card wide" aria-labelledby="h-cal" data-level="1">
+      <h2 id="h-cal">Stick calibration</h2>
+      <div class="cal-layout">
+        <figure class="plot">
+          <svg id="raw-plot" viewBox="-60 -60 4215 4215" aria-label="Raw stick readings and calibrated range">
+            <rect x="0" y="0" width="4095" height="4095" class="plot-frame"></rect>
+            <rect id="raw-range" class="cal-range"></rect>
+            <polygon id="raw-dz-outer" class="dz-outer"></polygon>
+            <polygon id="raw-dz-inner" class="dz-inner"></polygon>
+            <rect id="raw-seen" class="cal-seen" hidden></rect>
+            <line id="raw-cx" class="cal-centre"></line>
+            <line id="raw-cy" class="cal-centre"></line>
+            <circle id="raw-dot" r="70" class="raw-dot"></circle>
+          </svg>
+          <figcaption>Raw readings (0–4095). Box: calibrated range; lines: centre; grey: inner dead zone and outer saturation edge<span id="seen-note" hidden>; green dashed: range seen so far</span>.</figcaption>
+        </figure>
+        <figure class="plot">
+          <svg id="curve-plot" viewBox="-0.05 -1.05 1.1 1.1" aria-label="Response curve">
+            <rect x="0" y="-1" width="1" height="1" class="plot-frame"></rect>
+            <line x1="0" y1="0" x2="1" y2="-1" class="plot-diag"></line>
+            <polyline id="curve-line" class="curve-line"></polyline>
+          </svg>
+          <figcaption>Response: stick travel (across) to output (up), after dead zones and curve.</figcaption>
+        </figure>
+        <div class="cal-side">
+          <dl class="facts">
+            <dt>Calibration</dt><dd id="f-cal">–</dd>
+            <dt>Raw source</dt><dd id="f-rawsrc">–</dd>
+            <dt>Raw X / Y</dt><dd id="f-raw">–</dd>
+          </dl>
+          <div class="row" data-level="3">
+            <button id="btn-cal-centre" type="button">Capture centre</button>
+            <button id="btn-cal-range" type="button">Start range capture</button>
+            <button id="btn-cal-cancel" type="button" hidden>Cancel</button>
+            <button id="btn-cal-reset" type="button">Reset calibration</button>
+            <button id="btn-cal-save" type="button">Save</button>
+          </div>
+          <p class="small" id="cal-msg" role="status">Centre: leave the stick at rest, then capture. Range: start, move the stick round its full travel a few times, then finish.</p>
+          <div class="cal-tuning" data-level="3">
+            <label class="slider">Inner dead zone <input id="cal-dzinner" type="range" min="0" max="300" step="5"> <output id="o-dzinner"></output></label>
+            <label class="slider">Outer dead zone <input id="cal-dzouter" type="range" min="0" max="200" step="5"> <output id="o-dzouter"></output></label>
+            <label class="slider">Curve <input id="cal-curve" type="range" min="0" max="100" step="5"> <output id="o-curve"></output></label>
+            <label class="slider">Dead zone shape
+              <select id="cal-dzmode"><option value="radial">Radial (round)</option><option value="axial">Axial (per axis)</option></select>
+            </label>
+          </div>
+        </div>
+      </div>
+      <details class="simulate" data-level="2">
+        <summary>Simulate a stick (no stick wired)</summary>
+        <p class="small">Feeds raw readings into the calibration as if a stick were wired, and switches to wired inputs.</p>
+        <label class="slider">Raw X <input id="sim-x" type="range" min="0" max="4095" value="2048"> <output id="o-simx">2048</output></label>
+        <label class="slider">Raw Y <input id="sim-y" type="range" min="0" max="4095" value="2048"> <output id="o-simy">2048</output></label>
+        <div class="row">
+          <button id="btn-sim-centre" type="button">Return to rest</button>
+          <button id="btn-sim-off" type="button">Stop simulating</button>
+        </div>
+      </details>
+    </section>
+
     <section id="card-control" class="card" aria-labelledby="h-control" data-level="2">
       <h2 id="h-control">Test controls</h2>
       <p class="small">Drive the gamepad from here without wired inputs. Switches the input source to serial.</p>
@@ -74,7 +134,6 @@
           </label>
           <label>LED pin <input name="ledpin" type="number" min="0" max="48"></label>
           <label>LED brightness <input name="ledbright" type="number" min="1" max="255"></label>
-          <label>Stick dead zone <input name="deadzone" type="number" min="0" max="1000"></label>
           <label>Bluetooth console default access
             <select name="nusdefault">
               <option value="0">0: none</option>

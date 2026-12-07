@@ -1,0 +1,80 @@
+#include "stick_cal.h"
+
+#include <math.h>
+
+namespace stickcal {
+
+namespace {
+
+float clamp1(float v) { return v > 1.0f ? 1.0f : (v < -1.0f ? -1.0f : v); }
+
+// Map a magnitude 0..1 through the dead zones and curve.
+float shape(float m, float inner, float outer, float k) {
+    if (m <= inner) return 0.0f;
+    float span = 1.0f - inner - outer;
+    float s = span > 0.0f ? (m - inner) / span : 1.0f;
+    if (s > 1.0f) s = 1.0f;
+    return (1.0f - k) * s + k * s * s * s;
+}
+
+int16_t toOut(float v) {
+    long o = lroundf(clamp1(v) * kOutMax);
+    return static_cast<int16_t>(o);
+}
+
+}  // namespace
+
+Config defaults(int32_t adcMax) {
+    Config c{};
+    c.x = {0, adcMax / 2, adcMax};
+    c.y = {0, adcMax / 2, adcMax};
+    c.innerPermille = 40;  // 4 %
+    c.outerPermille = 20;  // last 2 % saturates
+    c.mode = DeadzoneMode::Radial;
+    c.curve = 0;
+    return c;
+}
+
+bool axisValid(const AxisCal &a, int32_t minSpan) {
+    return a.min < a.centre && a.centre < a.max && (a.centre - a.min) >= minSpan &&
+           (a.max - a.centre) >= minSpan;
+}
+
+float normalise(int32_t raw, const AxisCal &a) {
+    int32_t d = raw - a.centre;
+    if (d == 0) return 0.0f;
+    int32_t span = d > 0 ? (a.max - a.centre) : (a.centre - a.min);
+    if (span <= 0) return 0.0f;
+    return clamp1(static_cast<float>(d) / static_cast<float>(span));
+}
+
+Output apply(int32_t rawX, int32_t rawY, const Config &cfg) {
+    float nx = normalise(rawX, cfg.x);
+    float ny = normalise(rawY, cfg.y);
+    float inner = (cfg.innerPermille > 500 ? 500 : cfg.innerPermille) / 1000.0f;
+    float outer = (cfg.outerPermille > 500 ? 500 : cfg.outerPermille) / 1000.0f;
+    float k = (cfg.curve > 100 ? 100 : cfg.curve) / 100.0f;
+
+    if (cfg.mode == DeadzoneMode::Axial) {
+        float sx = shape(fabsf(nx), inner, outer, k);
+        float sy = shape(fabsf(ny), inner, outer, k);
+        return {toOut(nx < 0 ? -sx : sx), toOut(ny < 0 ? -sy : sy)};
+    }
+
+    // Radial: shape the distance from centre and keep the direction. The
+    // normalised square can exceed 1 on diagonals; shape() saturates it.
+    float r = sqrtf(nx * nx + ny * ny);
+    if (r <= 0.0f) return {0, 0};
+    float scale = shape(r > 1.0f ? 1.0f : r, inner, outer, k) / r;
+    float ox = nx * scale;
+    float oy = ny * scale;
+    // Keep the output inside the unit circle so diagonals don't exceed full scale.
+    float len = sqrtf(ox * ox + oy * oy);
+    if (len > 1.0f) {
+        ox /= len;
+        oy /= len;
+    }
+    return {toOut(ox), toOut(oy)};
+}
+
+}  // namespace stickcal

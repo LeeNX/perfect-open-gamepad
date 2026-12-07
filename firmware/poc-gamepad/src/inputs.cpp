@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "settings.h"
+#include "stick_cal.h"
 
 #ifndef POC_STICK_ENABLED
 #define POC_STICK_ENABLED 0
@@ -12,42 +13,41 @@ namespace {
 
 constexpr uint8_t kButtonPins[kButtonCount] = {0, 11, 12, 13, 14};
 
-#if POC_STICK_ENABLED
 constexpr uint8_t kStickXPin = 1;
 constexpr uint8_t kStickYPin = 2;
-constexpr int kAdcMax = 4095;      // 12-bit
-constexpr int kCalSamples = 64;
+constexpr int kOversample = 4;
+constexpr int kCentreSamples = 64;
 
-int centreX = kAdcMax / 2;
-int centreY = kAdcMax / 2;
+RawSource source = POC_STICK_ENABLED ? RawSource::Adc : RawSource::None;
+int32_t injectX = 2048;
+int32_t injectY = 2048;
+int32_t lastRawX = 2048;
+int32_t lastRawY = 2048;
 
-int averageRead(uint8_t pin, int samples) {
+bool rangeActive = false;
+int32_t rangeMinX = 0, rangeMaxX = 0, rangeMinY = 0, rangeMaxY = 0;
+
+int32_t averageRead(uint8_t pin, int samples) {
     long sum = 0;
-    for (int i = 0; i < samples; ++i) {
-        sum += analogRead(pin);
-    }
-    return static_cast<int>(sum / samples);
+    for (int i = 0; i < samples; ++i) sum += analogRead(pin);
+    return static_cast<int32_t>(sum / samples);
 }
 
-// Map a raw reading to -32767..32767 around a captured centre, so an
-// off-centre module still reaches full range in both directions.
-int16_t scaleAxis(int raw, int centre) {
-    const int kDeadZone = settings().deadzone;  // raw ADC counts around centre
-    int delta = raw - centre;
-    if (abs(delta) <= kDeadZone) {
-        return 0;
+// One raw reading from the current source. False if there is no stick.
+bool readRaw(int32_t &x, int32_t &y, int samples) {
+    switch (source) {
+        case RawSource::Adc:
+            x = averageRead(kStickXPin, samples);
+            y = averageRead(kStickYPin, samples);
+            return true;
+        case RawSource::Inject:
+            x = injectX;
+            y = injectY;
+            return true;
+        default:
+            return false;
     }
-    long span = delta > 0 ? (kAdcMax - centre - kDeadZone) : (centre - kDeadZone);
-    if (span <= 0) {
-        return 0;
-    }
-    long mag = (static_cast<long>(abs(delta) - kDeadZone) * 32767) / span;
-    if (mag > 32767) {
-        mag = 32767;
-    }
-    return static_cast<int16_t>(delta > 0 ? mag : -mag);
 }
-#endif
 
 }  // namespace
 
@@ -57,9 +57,14 @@ void inputsBegin() {
     }
 #if POC_STICK_ENABLED
     analogReadResolution(12);
-    centreX = averageRead(kStickXPin, kCalSamples);
-    centreY = averageRead(kStickYPin, kCalSamples);
-    Serial.printf("# stick centre captured: X=%d Y=%d\n", centreX, centreY);
+    // Without a stored calibration, take the centre now (stick at rest), with
+    // the full ADC range. CAL CENTRE / CAL RANGE replace this guess.
+    if (!settings().calValid) {
+        int32_t x = averageRead(kStickXPin, kCentreSamples);
+        int32_t y = averageRead(kStickYPin, kCentreSamples);
+        settingsSetBootCentre(x, y);
+        Serial.printf("# stick centre captured at boot: X=%ld Y=%ld\n", static_cast<long>(x), static_cast<long>(y));
+    }
 #endif
 }
 
@@ -72,11 +77,82 @@ void inputsRead(GamepadState &state) {
     }
     state.buttons = buttons;
 
-#if POC_STICK_ENABLED
-    state.lx = scaleAxis(averageRead(kStickXPin, 4), centreX);
-    state.ly = scaleAxis(averageRead(kStickYPin, 4), centreY);
-#else
-    state.lx = 0;
-    state.ly = 0;
-#endif
+    int32_t rx, ry;
+    if (readRaw(rx, ry, kOversample)) {
+        lastRawX = rx;
+        lastRawY = ry;
+        if (rangeActive) {
+            if (rx < rangeMinX) rangeMinX = rx;
+            if (rx > rangeMaxX) rangeMaxX = rx;
+            if (ry < rangeMinY) rangeMinY = ry;
+            if (ry > rangeMaxY) rangeMaxY = ry;
+        }
+        stickcal::Output o = stickcal::apply(rx, ry, settings().stick);
+        state.lx = o.x;
+        state.ly = o.y;
+    } else {
+        state.lx = 0;
+        state.ly = 0;
+    }
+}
+
+RawSource inputsRawSource() { return source; }
+
+void inputsLastRaw(int32_t &x, int32_t &y) {
+    x = lastRawX;
+    y = lastRawY;
+}
+
+void inputsInject(int32_t x, int32_t y) {
+    injectX = x;
+    injectY = y;
+    source = RawSource::Inject;
+}
+
+void inputsInjectOff() { source = POC_STICK_ENABLED ? RawSource::Adc : RawSource::None; }
+
+CalResult inputsCalCentre() {
+    int32_t x, y;
+    if (!readRaw(x, y, kCentreSamples)) return CalResult::NoStick;
+    stickcal::AxisCal cx = settings().stick.x;
+    stickcal::AxisCal cy = settings().stick.y;
+    cx.centre = x;
+    cy.centre = y;
+    if (!stickcal::axisValid(cx) || !stickcal::axisValid(cy)) return CalResult::BadRange;
+    settingsSetCalibration(cx, cy);
+    return CalResult::Ok;
+}
+
+CalResult inputsCalRangeStart() {
+    int32_t x, y;
+    if (!readRaw(x, y, kOversample)) return CalResult::NoStick;
+    rangeMinX = rangeMaxX = x;
+    rangeMinY = rangeMaxY = y;
+    rangeActive = true;
+    return CalResult::Ok;
+}
+
+CalResult inputsCalRangeStop() {
+    if (!rangeActive) return CalResult::NotActive;
+    rangeActive = false;
+    stickcal::AxisCal cx = settings().stick.x;
+    stickcal::AxisCal cy = settings().stick.y;
+    cx.min = rangeMinX;
+    cx.max = rangeMaxX;
+    cy.min = rangeMinY;
+    cy.max = rangeMaxY;
+    if (!stickcal::axisValid(cx) || !stickcal::axisValid(cy)) return CalResult::BadRange;
+    settingsSetCalibration(cx, cy);
+    return CalResult::Ok;
+}
+
+void inputsCalRangeCancel() { rangeActive = false; }
+
+bool inputsCalRangeActive() { return rangeActive; }
+
+void inputsCalRangeSoFar(int32_t &minX, int32_t &maxX, int32_t &minY, int32_t &maxY) {
+    minX = rangeMinX;
+    maxX = rangeMaxX;
+    minY = rangeMinY;
+    maxY = rangeMaxY;
 }

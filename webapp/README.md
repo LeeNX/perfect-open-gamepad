@@ -4,6 +4,7 @@ A browser page for setting up and testing the PoC gamepad. It talks to the firmw
 
 - **Device:** name, firmware, active link, uptime, temperature, memory, reports sent, access level.
 - **Live state:** buttons and stick position, as being sent to the host.
+- **Stick calibration:** capture centre and range, tune the dead zones, shape and curve with sliders, and see the raw readings, calibrated range, dead zones and response curve. A "simulate a stick" section injects raw readings, so all of this works before a stick is wired.
 - **Test controls:** press buttons and move the stick from the page, without wired inputs.
 - **Settings:** edit, apply, save, reset to defaults, reboot, factory reset; set the Bluetooth console PINs.
 - **Access:** unlock control or admin level over Bluetooth with a PIN.
@@ -26,16 +27,18 @@ Open <http://localhost:8000>, then:
 ## Files
 
 - `index.html`, `styles.css`, `app.js`: the page.
+- `stick-cal.js`: a JavaScript copy of the firmware's calibration maths (`lib/stick_cal`), for drawing the response curve. Keep the two in step.
 - `console-client.js`: the protocol client (line framing, one command at a time, reply matching, parsing) and the Web Serial and Web Bluetooth transports. It has no browser dependencies apart from the transports, so it can be tested in Node.
 
 ## Testing status
 
 - `console-client.js` was tested in Node against a simulated firmware (split replies, interleaved logs and greetings, timeouts, parsing), and against the real board over "COM" (all commands the page uses).
-- The page was smoke-tested in headless Chrome against a simulated serial port: connect, live state, button press and stick slider.
+- The page was smoke-tested in headless Chrome against a simulated serial port: connect, live state, button press and stick slider, and the calibration panel (centre and range capture, sliders, simulated stick).
+- `stick-cal.js` gives the same output as the board for injected readings, with calibration, dead zone and curve set.
 - **Not yet tested in a real browser with the real board**, over either Web Serial or Web Bluetooth.
 
 ## Planned
 
 - **WebHID:** a vendor-defined HID interface on the "USB" port, carrying the same commands, so the page can work without the "COM" port (for a future PCB without the CH340).
-- **Calibration:** capture stick centre and range, once a stick is wired.
+- **Calibration with a real stick:** the panel is ready; it needs testing once a stick is wired.
 - **Firmware updates:** flash from the page using Espressif's esptool-js over the "USB" port.
