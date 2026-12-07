@@ -47,6 +47,7 @@ This project builds on the work of many open gamepad, firmware and library proje
 
 ## Repository layout
 
+- `firmware/poc-gamepad/` — BLE + USB HID gamepad proof of concept (PlatformIO)
 - `docs/journey.md` — why build when you can buy; costs and lessons learned
 - `docs/acknowledgements.md` — open projects credited as inspiration
 - `docs/project-plan.md` — phases and deliverables
@@ -59,4 +60,4 @@ This project builds on the work of many open gamepad, firmware and library proje
 
 ## Status
 
-Planning / requirements capture. No production pinout, BOM, PCB layout or tested firmware is included yet.
+Planning and early prototyping. A BLE + USB HID proof-of-concept firmware builds, but it has not yet been tested on hardware. No production pinout, BOM or PCB layout is included yet.
