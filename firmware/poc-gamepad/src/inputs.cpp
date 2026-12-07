@@ -2,6 +2,8 @@
 
 #include <Arduino.h>
 
+#include "settings.h"
+
 #ifndef POC_STICK_ENABLED
 #define POC_STICK_ENABLED 0
 #endif
@@ -14,7 +16,6 @@ constexpr uint8_t kButtonPins[kButtonCount] = {0, 11, 12, 13, 14};
 constexpr uint8_t kStickXPin = 1;
 constexpr uint8_t kStickYPin = 2;
 constexpr int kAdcMax = 4095;      // 12-bit
-constexpr int kDeadZone = 80;      // raw ADC counts around centre
 constexpr int kCalSamples = 64;
 
 int centreX = kAdcMax / 2;
@@ -31,6 +32,7 @@ int averageRead(uint8_t pin, int samples) {
 // Map a raw reading to -32767..32767 around a captured centre, so an
 // off-centre module still reaches full range in both directions.
 int16_t scaleAxis(int raw, int centre) {
+    const int kDeadZone = settings().deadzone;  // raw ADC counts around centre
     int delta = raw - centre;
     if (abs(delta) <= kDeadZone) {
         return 0;

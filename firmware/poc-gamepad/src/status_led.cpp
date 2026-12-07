@@ -3,6 +3,8 @@
 #include <Adafruit_NeoPixel.h>
 #include <math.h>
 
+#include "settings.h"
+
 #ifndef POC_BOARD_LED_PIN
 #define POC_BOARD_LED_PIN 48
 #endif
@@ -23,8 +25,9 @@ namespace {
 
 // Keep brightness low: a full-white 12-LED ring can draw over 0.5 A, and the
 // LEDs are bright enough at a fraction of full scale.
-constexpr uint8_t kLevelDim = 8;
-constexpr uint8_t kLevelOn = 32;
+// Levels follow the "ledbright" setting; dim is a quarter of it.
+uint8_t kLevelOn = 32;
+uint8_t kLevelDim = 8;
 constexpr uint32_t kUpdateIntervalMs = 20;  // 50 Hz
 
 Adafruit_NeoPixel boardLed(1, POC_BOARD_LED_PIN, NEO_GRB + NEO_KHZ800);
@@ -72,6 +75,8 @@ void updateRing(LinkStatus link, const GamepadState &state, bool blinkOn) {
 }  // namespace
 
 void statusLedBegin() {
+    boardLed.setPin(settings().ledPin);
+    statusLedSetBrightness(settings().ledBright);
     boardLed.begin();
     boardLed.setPixelColor(0, white(kLevelDim));  // boot indicator
     boardLed.show();
@@ -117,5 +122,11 @@ void statusLedSetBoardPin(uint8_t pin) {
     boardLed.show();  // turn off whatever is on the old pin
     boardLed.setPin(pin);
     boardLed.begin();
+    lastBoardColour = 0xFFFFFFFF;  // force a redraw on the next update
+}
+
+void statusLedSetBrightness(uint8_t level) {
+    kLevelOn = level ? level : 1;
+    kLevelDim = kLevelOn / 4 ? kLevelOn / 4 : 1;
     lastBoardColour = 0xFFFFFFFF;  // force a redraw on the next update
 }

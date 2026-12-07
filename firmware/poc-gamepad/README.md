@@ -23,7 +23,7 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 | Green, steady | Connected over USB |
 | White | A button is held (works without a host, for testing wiring) |
 
-The on-board LED is a WS2812-type LED on GPIO48 on most DevKitC-1 clones. If it stays dark, try `-DPOC_BOARD_LED_PIN=38` in `platformio.ini` (used on some v1.1 boards).
+The on-board LED is a WS2812-type LED on GPIO48 on most DevKitC-1 clones. If it stays dark, try `SET ledpin 38` on the console (used on some v1.1 boards), then `SAVE`. Brightness is the `ledbright` setting.
 
 ### Optional 12-LED ring
 
@@ -89,9 +89,10 @@ The "COM" port takes one command per line, in the same style as the [ESP32 BLE G
 | `PRESS <1-5>` / `RELEASE <1-5>` | Press or release a button; switches to serial input |
 | `AXIS <x/y> <-32767..32767>` | Set a left-stick axis; switches to serial input |
 | `RESET` | Release all buttons and centre the stick |
-| `LEDPIN?` / `LEDPIN <gpio>` | Query or move the on-board LED pin at run time, to find it without reflashing (USB and PSRAM pins are refused) |
+| `PROTO?` | `proto open-gamepad/poc 1` (identity for companion apps) |
+| `SETTINGS?`, `GET`, `SET`, `SAVE`, `DEFAULTS`, `REBOOT` | Device settings; see [Settings](#settings) |
 
-In debug mode, the serial state replaces the GPIO inputs entirely. Set `-DPOC_DEBUG_DEFAULT=1` to start in debug mode.
+In debug mode, the serial state replaces the GPIO inputs entirely. To start in debug mode, `SET dbgdefault 1`, `SAVE` and `REBOOT`.
 
 Example session in `pio device monitor`:
 
@@ -112,13 +113,42 @@ DEBUG OFF
 OK
 ```
 
+### Settings
+
+Settings are stored in flash (NVS) and survive reboots and reflashing; build flags only provide the defaults. `SET` changes a setting in memory and applies it immediately where possible. `SAVE` makes the change persist, `DEFAULTS` resets every setting (then `SAVE` to persist), and `REBOOT` restarts the device.
+
+| Key | Default | Values | Takes effect |
+|---|---|---|---|
+| `ledpin` | 48 | GPIO 0–48, except USB (19, 20) and PSRAM (35–37) | Immediately |
+| `ledbright` | 32 | 1–255 (dim level is a quarter) | Immediately |
+| `outmode` | `auto` | `auto` (USB if connected, else BLE), `usb`, `ble` | Immediately |
+| `deadzone` | 80 | 0–1000 raw ADC counts around the stick centre | Immediately |
+| `dbgdefault` | 0 | 0/1: start with serial as the input source | After `REBOOT` |
+| `nus` | 1 | 0/1: offer the console over BLE NUS | After `REBOOT` |
+| `blename` | `Open Gamepad PoC` | 1–29 printable characters, spaces allowed, no `"` | After `REBOOT` |
+
+```
+SETTINGS?
+SETTINGS ledpin=48 ledbright=32 outmode=auto deadzone=80 dbgdefault=0 nus=1 dirty=0 blename="Open Gamepad PoC"
+SET ledbright 8
+OK
+SET blename Test Pad
+OK reboot
+SAVE
+OK
+REBOOT
+OK
+```
+
+`dirty=1` means there are changes not yet saved. Errors are `ERR key` (unknown key), `ERR value` (out of range) and `ERR reserved` (a pin that must not be driven). After changing `blename`, remove the device on the host and pair again, since hosts cache the name.
+
 ### Over BLE (NUS)
 
 The same console is available over BLE through the Nordic UART Service, using [NuS-NimBLE-Serial](https://github.com/afpineda/NuS-NimBLE-Serial). Connect with any BLE UART terminal, for example nRF Connect or "Serial Bluetooth Terminal". The board advertises NUS alongside the gamepad, with "OpenPad" as the short name in scan results.
 
 - On subscribe, the device sends `hello open-gamepad/poc 1`; `PROTO?` returns `proto open-gamepad/poc 1`. This follows the NuS wire contract in ESP32-BLE-Gamepad's `examples/NuS/README.md`, so companion apps can identify the firmware.
 - Replies go to the channel that sent the command. Log lines such as output and input-source changes go to both channels; per-input logs stay on "COM" to avoid flooding the BLE link.
-- Disable with `-DPOC_NUS_ENABLED=0`.
+- Turn off with `SET nus 0`, `SAVE`, `REBOOT`; remove from the build entirely with `-DPOC_NUS_ENABLED=0`.
 
 > **Security:** NUS currently has no access control. Any nearby device that can connect can drive the gamepad and run every command. Access levels (read / control / admin) are planned before NUS is used outside testing.
 
@@ -140,6 +170,7 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 |---|---|---|---|
 | 2026-12-07 | macOS | USB | Pass: enumerates as HID gamepad `303a:1001`; `poc_check.py` 8/8 |
 | 2026-12-07 | macOS | BLE | Pass: pairs as `e502:bbab`; `poc_check.py` 8/8 |
+| 2026-12-07 | macOS | Settings | Pass: `SET`/`GET`/`SAVE`/`DEFAULTS`, validation errors, and values persist across `REBOOT`; BLE check 8/8 afterwards |
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.

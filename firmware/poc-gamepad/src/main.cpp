@@ -15,6 +15,7 @@
 #include "gamepad_state.h"
 #include "inputs.h"
 #include "nus_console.h"
+#include "settings.h"
 #include "status_led.h"
 #include "usb_output.h"
 
@@ -47,10 +48,16 @@ LinkStatus toLinkStatus(Output o) {
     }
 }
 
+// "outmode" setting: auto prefers USB when connected, otherwise BLE.
 Output chooseOutput() {
-    if (usbOutputMounted()) return Output::Usb;
-    if (bleOutputConnected()) return Output::Ble;
-    return Output::None;
+    switch (settings().outMode) {
+        case OutputMode::Usb: return usbOutputMounted() ? Output::Usb : Output::None;
+        case OutputMode::Ble: return bleOutputConnected() ? Output::Ble : Output::None;
+        default:
+            if (usbOutputMounted()) return Output::Usb;
+            if (bleOutputConnected()) return Output::Ble;
+            return Output::None;
+    }
 }
 
 void send(Output o, const GamepadState &s) {
@@ -65,14 +72,16 @@ void setup() {
     delay(200);
     Serial.println("\n# Open Gamepad PoC starting");
 
+    settingsLoad();
+    debugSetActive(settings().debugDefault);
     statusLedBegin();
     inputsBegin();
     usbOutputBegin();
     bleOutputBegin();
     debugConsoleAddChannel(Serial);
-    nusConsoleBegin();  // after the gamepad: starts advertising for both
+    nusConsoleBegin(settings().nusEnabled);  // after the gamepad: starts advertising
 
-    Serial.println("# advertising over BLE as \"Open Gamepad PoC\"; USB HID on the native port");
+    Serial.printf("# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);
     Serial.printf("# debug console ready (HELP for commands), input source: %s\n",
                   debugActive() ? "serial" : "gpio");
 }

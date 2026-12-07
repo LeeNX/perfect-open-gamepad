@@ -3,12 +3,13 @@
 #include <BleGamepad.h>
 
 #include "nus_console.h"
+#include "settings.h"
 
 namespace {
 
-// With NUS enabled, hold back advertising until the NUS service has
-// registered; nusConsoleBegin() then advertises both together.
-BleGamepad bleGamepad("Open Gamepad PoC", "Open Gamepad", 100, POC_NUS_ENABLED);
+// Created in bleOutputBegin() so the name can come from settings. With NUS
+// compiled in, advertising is held back until nusConsoleBegin() starts it.
+BleGamepad *bleGamepad = nullptr;
 
 // The library's axis range is configured as 0..32767 below.
 int16_t toBleAxis(int16_t v) {
@@ -27,22 +28,23 @@ void bleOutputBegin() {
     config.setWhichAxes(true, true, false, false, false, false, false, false);
     config.setAxesMin(0);
     config.setAxesMax(32767);
-    bleGamepad.begin(&config);
+    bleGamepad = new BleGamepad(settings().bleName, "Open Gamepad", 100, POC_NUS_ENABLED);
+    bleGamepad->begin(&config);
 }
 
-bool bleOutputConnected() { return bleGamepad.isConnected(); }
+bool bleOutputConnected() { return bleGamepad && bleGamepad->isConnected(); }
 
 void bleOutputSend(const GamepadState &state) {
-    if (!bleGamepad.isConnected()) {
+    if (!bleOutputConnected()) {
         return;
     }
     for (uint8_t i = 0; i < kButtonCount; ++i) {
         if (state.buttons & (1UL << i)) {
-            bleGamepad.press(i + 1);
+            bleGamepad->press(i + 1);
         } else {
-            bleGamepad.release(i + 1);
+            bleGamepad->release(i + 1);
         }
     }
-    bleGamepad.setLeftThumb(toBleAxis(state.lx), toBleAxis(state.ly));
-    bleGamepad.sendReport();
+    bleGamepad->setLeftThumb(toBleAxis(state.lx), toBleAxis(state.ly));
+    bleGamepad->sendReport();
 }

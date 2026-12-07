@@ -3,6 +3,7 @@
 #include <Arduino.h>
 
 #include "gamepad_state.h"
+#include "settings.h"
 
 // Line-based serial console, modelled on the ESP32 BLE Gamepad HIL runner's
 // command style, so outputs can be exercised before any hardware is wired.
@@ -22,9 +23,13 @@
 //   RELEASE <n>          -> release button n; switches to DEBUG ON
 //   AXIS <x|y> <v>       -> set left stick axis, v = -32767..32767; switches to DEBUG ON
 //   RESET                -> release all buttons and centre the stick (serial state)
-//   LEDPIN?              -> LEDPIN <gpio>
-//   LEDPIN <gpio>        -> move the on-board LED to another pin (not saved;
-//                           GPIO19/20 and 35-37 are refused)
+//   SETTINGS?            -> SETTINGS k=v ... dirty=0|1 blename="..."
+//   GET <key>            -> VAL <key> <value>
+//   SET <key> <value>    -> OK | OK reboot (takes effect after REBOOT) | ERR key|value|reserved
+//                           Applied in memory; use SAVE to persist. Keys: see settings.h
+//   SAVE                 -> write settings to flash
+//   DEFAULTS             -> reset settings in memory (SAVE to persist)
+//   REBOOT               -> restart the device
 //   PROTO?               -> proto <profile-id> <version> (NUS companion-app identity)
 //
 // The same commands work on every channel: the "COM" serial port and, when
@@ -44,6 +49,7 @@ void consoleLog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 // True when the serial console, not GPIO, is the input source.
 bool debugActive();
+void debugSetActive(bool on);  // set the input source without logging
 
 // When debug mode is active, replace the GPIO-read state with the serial state.
 void debugApply(GamepadState &state);

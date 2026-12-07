@@ -16,5 +16,7 @@
 #define POC_NUS_ENABLED 1
 #endif
 
-void nusConsoleBegin();
+// enabled = the "nus" setting. When false (or POC_NUS_ENABLED=0), only the
+// gamepad is advertised.
+void nusConsoleBegin(bool enabled);
 void nusConsolePoll();

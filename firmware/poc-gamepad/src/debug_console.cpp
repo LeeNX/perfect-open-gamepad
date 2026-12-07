@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include "ble_output.h"
-#include "status_led.h"
+#include "settings.h"
 #include "usb_output.h"
 
 #ifndef POC_DEBUG_DEFAULT
@@ -56,11 +56,16 @@ bool parseInt(const char *s, long &out) {
 void printHelp() {
     reply("# PING | HELP | ID? | CONN? | STATE? | DEBUG? | DEBUG ON|OFF");
     reply("# PRESS <1-5> | RELEASE <1-5> | AXIS <x|y> <-32767..32767> | RESET");
-    reply("# LEDPIN? | LEDPIN <gpio> | PROTO?");
+    reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
+    reply("# keys: ledpin ledbright outmode(auto|usb|ble) deadzone dbgdefault nus blename");
     reply("OK");
 }
 
 void handle(char *cmdLine) {
+    // Keep the untokenised line for SET values that contain spaces.
+    char raw[kLineMax + 1];
+    strlcpy(raw, cmdLine, sizeof raw);
+
     // Tokenise in place, upper-casing the command word only.
     char *t[kMaxTokens] = {};
     uint8_t n = 0;
@@ -137,16 +142,45 @@ void handle(char *cmdLine) {
         return;
     }
 
-    if (!strcmp(c, "LEDPIN?")) { io->printf("LEDPIN %u\n", statusLedBoardPin()); return; }
+    // --- Settings (see settings.h) ---
+    if (!strcmp(c, "SETTINGS?")) { settingsPrintAll(*io); return; }
 
-    if (!strcmp(c, "LEDPIN")) {
-        long pin;
-        if (n != 2 || !parseInt(t[1], pin)) { reply("ERR args"); return; }
-        if (pin < 0 || pin > 48) { reply("ERR range"); return; }
-        // USB D-/D+ and octal PSRAM pins: driving these breaks USB or crashes.
-        if (pin == 19 || pin == 20 || (pin >= 35 && pin <= 37)) { reply("ERR reserved"); return; }
-        statusLedSetBoardPin(static_cast<uint8_t>(pin));
-        reply("OK");
+    if (!strcmp(c, "GET")) {
+        char val[kBleNameMax + 1];
+        if (n != 2) { reply("ERR args"); return; }
+        if (!settingsGet(t[1], val, sizeof val)) { reply("ERR key"); return; }
+        io->printf("VAL %s %s\n", t[1], val);
+        return;
+    }
+
+    if (!strcmp(c, "SET")) {
+        if (n < 3) { reply("ERR args"); return; }
+        // The value is the rest of the line after the key, so names may
+        // contain spaces: "SET blename My Pad".
+        const char *v = raw;
+        for (int skip = 0; skip < 2; ++skip) {
+            while (*v == ' ' || *v == '\t') ++v;
+            while (*v && *v != ' ' && *v != '\t') ++v;
+        }
+        while (*v == ' ' || *v == '\t') ++v;
+        switch (settingsSet(t[1], v)) {
+            case SetResult::Ok: reply("OK"); break;
+            case SetResult::OkReboot: reply("OK reboot"); break;
+            case SetResult::BadKey: reply("ERR key"); break;
+            case SetResult::Reserved: reply("ERR reserved"); break;
+            default: reply("ERR value"); break;
+        }
+        return;
+    }
+
+    if (!strcmp(c, "SAVE")) { reply(settingsSave() ? "OK" : "ERR nvs"); return; }
+    if (!strcmp(c, "DEFAULTS")) { settingsDefaults(); reply("OK"); return; }
+
+    if (!strcmp(c, "REBOOT")) {
+        reply(settingsDirty() ? "OK unsaved changes discarded" : "OK");
+        consoleLog("# rebooting");
+        delay(200);
+        ESP.restart();
         return;
     }
 
@@ -194,6 +228,8 @@ void consoleLog(const char *fmt, ...) {
 }
 
 bool debugActive() { return active; }
+
+void debugSetActive(bool on) { active = on; }
 
 void debugApply(GamepadState &state) {
     if (active) state = serialState;

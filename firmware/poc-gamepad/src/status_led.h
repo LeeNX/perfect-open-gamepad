@@ -26,3 +26,4 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
 // Runtime pin change for the on-board LED, to find it without reflashing.
 uint8_t statusLedBoardPin();
 void statusLedSetBoardPin(uint8_t pin);
+void statusLedSetBrightness(uint8_t level);  // 1..255; dim level is a quarter
