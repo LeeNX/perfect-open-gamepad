@@ -2,10 +2,15 @@
 
 A breadboard-first, open DIY gamepad/controller project centred on an ESP32-S3 development board. The initial goal is a reliable, configurable BLE HID controller, with USB HID treated as a planned extension rather than a blocker.
 
+This is as much a learning journey as a build: a way to understand what goes into a gamepad, and what commercial and "pro" controllers actually give you for their price. See [the journey](docs/journey.md).
+
 This repository is a **planning and prototyping starter**, not a verified hardware design. Board pinouts, joystick module wiring, motor specifications and USB connector routing must be confirmed before building.
 
 ## Project principles
 
+- Work with parts already on hand first. Buy new parts only when a real gap is found, and record why.
+- Keep costs low, and keep the research transparent: publish measurements, dead ends and costs along with the successes.
+- Stay open to feedback and suggestions. See [contributing](CONTRIBUTING.md).
 - Prove the input and BLE HID path on a breadboard before designing a PCB.
 - Keep hardware backends interchangeable where practical.
 - Reuse the existing [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) for host-side HID observation and testing rather than duplicating it.
@@ -36,8 +41,14 @@ See [hardware inventory](docs/hardware-inventory.md).
 5. Expose calibrated axes and buttons over BLE HID.
 6. Exercise the device using the existing HIL project.
 
+## Credits and inspiration
+
+This project builds on the work of many open gamepad, firmware and library projects, including GP2040-CE, Alpakka, PhobGCC, Hand Held Legend, ESP32-BLE-Gamepad, Bluepad32 and TinyUSB. See [acknowledgements](docs/acknowledgements.md) for the full list and what each one taught us. If you need a finished open controller today, one of those projects is likely a better fit.
+
 ## Repository layout
 
+- `docs/journey.md` — why build when you can buy; costs and lessons learned
+- `docs/acknowledgements.md` — open projects credited as inspiration
 - `docs/project-plan.md` — phases and deliverables
 - `docs/architecture.md` — modular firmware architecture
 - `docs/breadboard-prototype.md` — safe proof-of-concept sequence
