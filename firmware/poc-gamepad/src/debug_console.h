@@ -16,7 +16,7 @@
 //   HELP                 -> command list
 //   ID?                  -> firmware identity and capabilities
 //   CONN?                -> CONN usb=0|1 ble=0|1 active=USB|BLE|none
-//   STATE?               -> STATE src=gpio|serial buttons=0x.. x=.. y=..
+//   STATE?               -> STATE src=gpio|serial buttons=0x.. x=.. y=.. (the state being sent)
 //   DEBUG?               -> DEBUG 0|1
 //   DEBUG ON|OFF         -> serial (1) or GPIO (0) input source
 //   PRESS <n>            -> press button n (1..5); switches to DEBUG ON
@@ -31,6 +31,7 @@
 //   DEFAULTS             -> reset settings in memory (SAVE to persist)
 //   REBOOT               -> restart the device
 //   PROTO?               -> proto <profile-id> <version> (NUS companion-app identity)
+//   AUTH / LEVEL? / LOGOUT -> access control, see below
 //
 // The same commands work on every channel: the "COM" serial port and, when
 // enabled, the BLE Nordic UART Service (see nus_console.h). Replies go to the
@@ -41,7 +42,25 @@
 constexpr const char *kProfileId = "open-gamepad/poc";
 constexpr int kProtoVersion = 1;
 
-void debugConsoleAddChannel(Stream &io);
+// Access levels (kLevel* in settings.h): 0 none, 1 read, 2 control, 3 admin.
+// level 0: PING HELP PROTO? AUTH LEVEL? LOGOUT
+// level 1: ID? CONN? STATE? DEBUG? SETTINGS? GET (and log lines)
+// level 2: PRESS RELEASE AXIS RESET DEBUG
+// level 3: SET SAVE DEFAULTS REBOOT
+//
+//   AUTH <pin>  -> OK level=N | ERR auth | ERR locked (3 failures: 30 s) | ERR insecure
+//   LEVEL?      -> LEVEL N
+//   LOGOUT      -> back to the channel's default level
+//
+// A level raised by AUTH drops back to the default after 5 minutes without
+// commands, and on a new NUS subscriber.
+// fixedLevel channels ("COM", physical access) keep their level and need no
+// AUTH. Other channels start at the "nusdefault" setting; linkSecure, if
+// given, must return true for AUTH to be accepted (encrypted link).
+void debugConsoleAddChannel(Stream &io, uint8_t level, bool fixedLevel, bool (*linkSecure)() = nullptr);
+
+// Reset a non-fixed channel to its default level, e.g. on a new NUS client.
+void debugConsoleResetLevel(Stream &io);
 void debugConsolePoll();
 
 // printf-style log line (no trailing newline needed) to every channel.
@@ -49,7 +68,10 @@ void consoleLog(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 
 // True when the serial console, not GPIO, is the input source.
 bool debugActive();
-void debugSetActive(bool on);  // set the input source without logging
+void debugSetActive(bool on);
+
+// Count of HID reports sent since boot (defined in main.cpp), for STATS?.
+uint32_t pocReportsSent();  // set the input source without logging
 
 // When debug mode is active, replace the GPIO-read state with the serial state.
 void debugApply(GamepadState &state);

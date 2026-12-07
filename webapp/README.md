@@ -1,0 +1,41 @@
+# Open Gamepad setup page
+
+A browser page for setting up and testing the PoC gamepad. It talks to the firmware's console ([command set](../docs/command-set.md)), over USB or Bluetooth, with nothing to install.
+
+- **Device:** name, firmware, active link, uptime, temperature, memory, reports sent, access level.
+- **Live state:** buttons and stick position, as being sent to the host.
+- **Test controls:** press buttons and move the stick from the page, without wired inputs.
+- **Settings:** edit, apply, save, reset to defaults, reboot, factory reset; set the Bluetooth console PINs.
+- **Access:** unlock control or admin level over Bluetooth with a PIN.
+- **Console:** the raw command log, and a box for typing commands.
+
+## Run it
+
+Web Serial and Web Bluetooth only work in **Chrome or Edge on a desktop**, and only on `localhost` or `https://` pages.
+
+```sh
+cd webapp
+python3 -m http.server 8000
+```
+
+Open <http://localhost:8000>, then:
+
+- **Connect over USB serial (COM):** pick the board's "COM" port (CH340, e.g. `cu.usbserial-…`). Opening the port restarts the board; the page waits for it. You have full (admin) access.
+- **Connect over Bluetooth (NUS):** pick "Open Gamepad PoC" or "OpenPad". Access starts at the `nusdefault` level (read-only by default); enter the control or admin PIN under **Access** to do more. The PIN is accepted only once the board is paired with this computer, so the link is encrypted.
+
+## Files
+
+- `index.html`, `styles.css`, `app.js`: the page.
+- `console-client.js`: the protocol client (line framing, one command at a time, reply matching, parsing) and the Web Serial and Web Bluetooth transports. It has no browser dependencies apart from the transports, so it can be tested in Node.
+
+## Testing status
+
+- `console-client.js` was tested in Node against a simulated firmware (split replies, interleaved logs and greetings, timeouts, parsing), and against the real board over "COM" (all commands the page uses).
+- The page was smoke-tested in headless Chrome against a simulated serial port: connect, live state, button press and stick slider.
+- **Not yet tested in a real browser with the real board**, over either Web Serial or Web Bluetooth.
+
+## Planned
+
+- **WebHID:** a vendor-defined HID interface on the "USB" port, carrying the same commands, so the page can work without the "COM" port (for a future PCB without the CH340).
+- **Calibration:** capture stick centre and range, once a stick is wired.
+- **Firmware updates:** flash from the page using Espressif's esptool-js over the "USB" port.

@@ -1,0 +1,199 @@
+// Line-based client for the Open Gamepad console (HIL-style serial protocol).
+// Transport-independent: works over Web Serial, Web Bluetooth (NUS) or a test
+// double. See docs/command-set.md for the command set.
+
+export const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+export const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // we write here
+export const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // device notifies here
+
+// Which reply line answers a command. Anything else that arrives while a
+// command is pending (boot messages, greetings, logs) is treated as a log.
+export function replyMatcher(cmd) {
+  const word = cmd.trim().split(/\s+/)[0].toUpperCase();
+  const isErr = (l) => l.startsWith('ERR');
+  if (word === 'PING') return (l) => l === 'PONG' || isErr(l);
+  if (word === 'GET') return (l) => l.startsWith('VAL ') || isErr(l);
+  if (word === 'PROTO?') return (l) => l.startsWith('proto ') || isErr(l);
+  if (word.endsWith('?')) {
+    const name = word.slice(0, -1) + ' ';
+    return (l) => l.startsWith(name) || isErr(l);
+  }
+  return (l) => l === 'OK' || l.startsWith('OK ') || isErr(l);
+}
+
+export function isLogLine(line) {
+  // "#" = firmware log, "[" = Arduino core log, ESP-ROM boot text, greetings.
+  return line === '' || line.startsWith('#') || line.startsWith('[') ||
+    line.startsWith('hello ') || /^(ESP-ROM|rst:|configsip|clk_drv|mode:|load:|entry |Build:|SPIWP)/.test(line);
+}
+
+// Parse "SETTINGS k=v k=v ... blename="name with spaces"" into an object.
+export function parseSettings(line) {
+  const out = {};
+  const body = line.replace(/^SETTINGS\s+/, '');
+  const re = /(\w+)=("([^"]*)"|\S+)/g;
+  let m;
+  while ((m = re.exec(body))) out[m[1]] = m[3] !== undefined ? m[3] : m[2];
+  return out;
+}
+
+// Parse "STATE src=gpio buttons=0x05 x=0 y=-127" style lines into an object.
+export function parseKeyValues(line) {
+  const out = {};
+  for (const m of line.matchAll(/(\w+)=(\S+)/g)) out[m[1]] = m[2];
+  return out;
+}
+
+export class ConsoleClient {
+  // transport: { write(text): Promise, close(): Promise }; call feed() with
+  // incoming text. onLog(line) receives log lines; onClose() on disconnect.
+  constructor(transport, { onLog = () => {}, onTraffic = () => {} } = {}) {
+    this.transport = transport;
+    this.onLog = onLog;
+    this.onTraffic = onTraffic;
+    this.buffer = '';
+    this.queue = [];
+    this.pending = null;
+  }
+
+  feed(text) {
+    this.buffer += text;
+    let i;
+    while ((i = this.buffer.indexOf('\n')) >= 0) {
+      const line = this.buffer.slice(0, i).replace(/\r$/, '');
+      this.buffer = this.buffer.slice(i + 1);
+      this.handleLine(line);
+    }
+  }
+
+  handleLine(line) {
+    if (this.pending && !isLogLine(line) && this.pending.match(line)) {
+      const p = this.pending;
+      this.pending = null;
+      clearTimeout(p.timer);
+      this.onTraffic('rx', line);
+      p.resolve(line);
+      this.pump();
+      return;
+    }
+    if (line !== '') this.onLog(line);
+  }
+
+  // Send one command and resolve with its reply line. Commands are sent one
+  // at a time, in order.
+  command(cmd, timeoutMs = 2500) {
+    return new Promise((resolve, reject) => {
+      this.queue.push({ cmd, timeoutMs, resolve, reject, match: replyMatcher(cmd) });
+      this.pump();
+    });
+  }
+
+  pump() {
+    if (this.pending || this.queue.length === 0) return;
+    const p = this.queue.shift();
+    this.pending = p;
+    p.timer = setTimeout(() => {
+      if (this.pending === p) {
+        this.pending = null;
+        p.reject(new Error(`timeout: ${p.cmd}`));
+        this.pump();
+      }
+    }, p.timeoutMs);
+    this.onTraffic('tx', p.cmd);
+    this.transport.write(p.cmd + '\n').catch((err) => {
+      if (this.pending === p) {
+        clearTimeout(p.timer);
+        this.pending = null;
+        p.reject(err);
+        this.pump();
+      }
+    });
+  }
+
+  failAll(err) {
+    const all = this.pending ? [this.pending, ...this.queue] : [...this.queue];
+    this.pending = null;
+    this.queue = [];
+    for (const p of all) {
+      clearTimeout(p.timer);
+      p.reject(err);
+    }
+  }
+
+  async close() {
+    this.failAll(new Error('closed'));
+    await this.transport.close();
+  }
+}
+
+// --- Browser transports ---------------------------------------------------
+
+// Web Serial: the board's "COM" (CH340) port. Note that opening the port
+// resets the board on many hosts; wait for it to boot before sending.
+export async function openSerial({ onText, onClose }) {
+  const port = await navigator.serial.requestPort();
+  await port.open({ baudRate: 115200 });
+  try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch { /* optional */ }
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  let reader = port.readable.getReader();
+  let open = true;
+  (async () => {
+    try {
+      while (open) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        onText(decoder.decode(value, { stream: true }));
+      }
+    } catch { /* port lost */ }
+    open = false;
+    onClose();
+  })();
+  return {
+    kind: 'serial',
+    async write(text) {
+      const writer = port.writable.getWriter();
+      try { await writer.write(encoder.encode(text)); } finally { writer.releaseLock(); }
+    },
+    async close() {
+      open = false;
+      try { await reader.cancel(); } catch { /* ignore */ }
+      try { reader.releaseLock(); } catch { /* ignore */ }
+      try { await port.close(); } catch { /* ignore */ }
+    },
+  };
+}
+
+// Web Bluetooth: the Nordic UART Service console.
+export async function openBluetooth({ onText, onClose }) {
+  const device = await navigator.bluetooth.requestDevice({
+    filters: [{ services: [NUS_SERVICE] }, { namePrefix: 'Open Gamepad' }, { namePrefix: 'OpenPad' }],
+    optionalServices: [NUS_SERVICE],
+  });
+  device.addEventListener('gattserverdisconnected', () => onClose());
+  const server = await device.gatt.connect();
+  const service = await server.getPrimaryService(NUS_SERVICE);
+  const rx = await service.getCharacteristic(NUS_RX);
+  const tx = await service.getCharacteristic(NUS_TX);
+  const decoder = new TextDecoder();
+  tx.addEventListener('characteristicvaluechanged', (e) => onText(decoder.decode(e.target.value, { stream: true })));
+  await tx.startNotifications();
+  const encoder = new TextEncoder();
+  let chain = Promise.resolve();
+  return {
+    kind: 'ble',
+    name: device.name,
+    write(text) {
+      // Serialise writes and split into 20-byte chunks (the minimum BLE MTU).
+      const bytes = encoder.encode(text);
+      chain = chain.then(async () => {
+        for (let i = 0; i < bytes.length; i += 20) await rx.writeValueWithResponse(bytes.slice(i, i + 20));
+      });
+      return chain;
+    },
+    async close() {
+      try { await tx.stopNotifications(); } catch { /* ignore */ }
+      if (device.gatt.connected) device.gatt.disconnect();
+    },
+  };
+}

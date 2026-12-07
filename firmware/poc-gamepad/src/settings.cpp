@@ -1,6 +1,7 @@
 #include "settings.h"
 
 #include <Preferences.h>
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -41,6 +42,9 @@ Settings makeDefaults() {
     s.debugDefault = POC_DEBUG_DEFAULT;
     s.nusEnabled = POC_NUS_ENABLED;
     strlcpy(s.bleName, "Open Gamepad PoC", sizeof s.bleName);
+    s.nusDefault = kLevelRead;
+    s.pinCtrl[0] = '\0';
+    s.pinAdmin[0] = '\0';
     return s;
 }
 
@@ -90,7 +94,11 @@ void settingsLoad() {
             current.deadzone = p.getUShort("deadzone", current.deadzone);
             current.debugDefault = p.getBool("dbgdefault", current.debugDefault);
             current.nusEnabled = p.getBool("nus", current.nusEnabled);
-            p.getString("blename", current.bleName, sizeof current.bleName);
+            if (p.isKey("blename")) p.getString("blename", current.bleName, sizeof current.bleName);
+            current.nusDefault = p.getUChar("nusdefault", current.nusDefault);
+            // isKey() first: the core logs an error for a missing string key.
+            if (p.isKey("pinctrl")) p.getString("pinctrl", current.pinCtrl, sizeof current.pinCtrl);
+            if (p.isKey("pinadmin")) p.getString("pinadmin", current.pinAdmin, sizeof current.pinAdmin);
         }
         p.end();
     }
@@ -98,6 +106,7 @@ void settingsLoad() {
     if (reservedPin(current.ledPin) || current.ledPin > 48) current.ledPin = POC_BOARD_LED_PIN;
     if (current.ledBright == 0) current.ledBright = POC_LED_BRIGHTNESS;
     if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble)) current.outMode = OutputMode::Auto;
+    if (current.nusDefault > kLevelControl) current.nusDefault = kLevelRead;
     if (current.bleName[0] == '\0') strlcpy(current.bleName, "Open Gamepad PoC", sizeof current.bleName);
     dirty = false;
 }
@@ -112,7 +121,11 @@ bool settingsSave() {
               p.putUShort("deadzone", current.deadzone) &&
               p.putBool("dbgdefault", current.debugDefault) &&
               p.putBool("nus", current.nusEnabled) &&
-              p.putString("blename", current.bleName);
+              p.putString("blename", current.bleName) &&
+              p.putUChar("nusdefault", current.nusDefault) &&
+              // putString returns 0 for "", so check the empty case separately.
+              (current.pinCtrl[0] ? p.putString("pinctrl", current.pinCtrl) > 0 : (p.remove("pinctrl"), true)) &&
+              (current.pinAdmin[0] ? p.putString("pinadmin", current.pinAdmin) > 0 : (p.remove("pinadmin"), true));
     p.end();
     if (ok) dirty = false;
     return ok;
@@ -165,6 +178,22 @@ SetResult settingsSet(const char *key, const char *value) {
         strlcpy(current.bleName, value, sizeof current.bleName);
         dirty = true;
         return SetResult::OkReboot;
+    } else if (!strcasecmp(key, "nusdefault")) {
+        // Admin is never granted without a PIN.
+        if (!parseLong(value, n) || n < kLevelNone || n > kLevelControl) return SetResult::BadValue;
+        current.nusDefault = static_cast<uint8_t>(n);
+    } else if (!strcasecmp(key, "pinctrl") || !strcasecmp(key, "pinadmin")) {
+        char *dest = !strcasecmp(key, "pinctrl") ? current.pinCtrl : current.pinAdmin;
+        if (!strcmp(value, "-")) {
+            dest[0] = '\0';  // clear
+        } else {
+            size_t len = strlen(value);
+            if (len < kPinMin || len > kPinMax) return SetResult::BadValue;
+            for (size_t i = 0; i < len; ++i) {
+                if (!isalnum(static_cast<unsigned char>(value[i]))) return SetResult::BadValue;
+            }
+            strlcpy(dest, value, kPinMax + 1);
+        }
     } else {
         return SetResult::BadKey;
     }
@@ -181,12 +210,25 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
     else if (!strcasecmp(key, "dbgdefault")) snprintf(out, outLen, "%d", current.debugDefault);
     else if (!strcasecmp(key, "nus")) snprintf(out, outLen, "%d", current.nusEnabled);
     else if (!strcasecmp(key, "blename")) snprintf(out, outLen, "%s", current.bleName);
+    else if (!strcasecmp(key, "nusdefault")) snprintf(out, outLen, "%u", current.nusDefault);
+    else if (!strcasecmp(key, "pinctrl")) snprintf(out, outLen, "%s", current.pinCtrl[0] ? "set" : "unset");
+    else if (!strcasecmp(key, "pinadmin")) snprintf(out, outLen, "%s", current.pinAdmin[0] ? "set" : "unset");
     else return false;
     return true;
 }
 
 void settingsPrintAll(Print &out) {
-    out.printf("SETTINGS ledpin=%u ledbright=%u outmode=%s deadzone=%u dbgdefault=%d nus=%d dirty=%d blename=\"%s\"\n",
+    out.printf("SETTINGS ledpin=%u ledbright=%u outmode=%s deadzone=%u dbgdefault=%d nus=%d "
+               "nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
                current.ledPin, current.ledBright, outModeName(current.outMode), current.deadzone,
-               current.debugDefault, current.nusEnabled, dirty, current.bleName);
+               current.debugDefault, current.nusEnabled, current.nusDefault,
+               current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty,
+               current.bleName);
+}
+
+uint8_t settingsCheckPin(const char *pin) {
+    if (!pin || !*pin) return kLevelNone;
+    if (current.pinAdmin[0] && !strcmp(pin, current.pinAdmin)) return kLevelAdmin;
+    if (current.pinCtrl[0] && !strcmp(pin, current.pinCtrl)) return kLevelControl;
+    return kLevelNone;
 }

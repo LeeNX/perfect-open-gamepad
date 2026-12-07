@@ -7,6 +7,7 @@
 #include <NuSerial.hpp>
 
 #include "debug_console.h"
+#include "settings.h"
 
 namespace {
 
@@ -20,6 +21,19 @@ constexpr uint32_t kGreetDelayMs = 500;
 bool nusStarted = false;
 size_t lastSubscribers = 0;
 uint32_t greetAt = 0;  // 0 = no greeting pending
+
+// True only when every BLE connection is encrypted. NUS cannot tell which
+// connection sent a line, so a PIN is accepted only if no link could expose it.
+bool nusLinkSecure() {
+    NimBLEServer *server = NimBLEDevice::getServer();
+    if (!server) return false;
+    std::vector<uint16_t> peers = server->getPeerDevices();
+    if (peers.empty()) return false;
+    for (uint16_t handle : peers) {
+        if (!server->getPeerInfoByHandle(handle).isEncrypted()) return false;
+    }
+    return true;
+}
 
 }  // namespace
 
@@ -56,7 +70,7 @@ void nusConsoleBegin(bool enabled) {
     // Advertise the gamepad and NUS together.
     adv->start();
 
-    debugConsoleAddChannel(NuSerial);
+    debugConsoleAddChannel(NuSerial, settings().nusDefault, false, nusLinkSecure);
     Serial.println("# NUS console enabled");
 }
 
@@ -66,9 +80,14 @@ void nusConsolePoll() {
     // Greet after a short delay so the client's notify handler is attached.
     size_t subs = NuSerial.subscriberCount();
     if (subs == 0) {
-        if (lastSubscribers > 0) Serial.println("# NUS: all subscribers gone");
+        if (lastSubscribers > 0) {
+            Serial.println("# NUS: all subscribers gone");
+            debugConsoleResetLevel(NuSerial);
+        }
         greetAt = 0;
     } else if (subs > lastSubscribers) {
+        // A new client: drop any level granted to an earlier one.
+        debugConsoleResetLevel(NuSerial);
         greetAt = millis() + kGreetDelayMs;
         if (greetAt == 0) greetAt = 1;
         Serial.println("# NUS: subscriber connected");

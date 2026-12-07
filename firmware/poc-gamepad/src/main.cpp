@@ -39,6 +39,7 @@ GamepadState lastSent;
 Output activeOutput = Output::None;
 uint32_t lastSendMs = 0;
 uint32_t lastPollMs = 0;
+uint32_t reportsSent = 0;
 
 LinkStatus toLinkStatus(Output o) {
     switch (o) {
@@ -61,11 +62,14 @@ Output chooseOutput() {
 }
 
 void send(Output o, const GamepadState &s) {
+    ++reportsSent;
     if (o == Output::Usb) usbOutputSend(s);
     else if (o == Output::Ble) bleOutputSend(s);
 }
 
 }  // namespace
+
+uint32_t pocReportsSent() { return reportsSent; }
 
 void setup() {
     Serial.begin(115200);
@@ -78,7 +82,7 @@ void setup() {
     inputsBegin();
     usbOutputBegin();
     bleOutputBegin();
-    debugConsoleAddChannel(Serial);
+    debugConsoleAddChannel(Serial, kLevelAdmin, true);  // physical access: always admin
     nusConsoleBegin(settings().nusEnabled);  // after the gamepad: starts advertising
 
     Serial.printf("# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);

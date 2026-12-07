@@ -76,6 +76,9 @@ The platform is pinned to the same pioarduino commit as the ESP32 BLE Gamepad HI
 
 ## Debug console
 
+For a graphical way to use it, see the [setup page](../../webapp/README.md).
+
+
 The "COM" port takes one command per line, in the same style as the [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) runner. Replies are one line: `OK`, `ERR <reason>`, or a `<NAME> ...` line for queries ending in `?`. Log lines start with `# `, so scripts can skip them. Commands are case-insensitive.
 
 | Command | Reply / effect |
@@ -83,8 +86,8 @@ The "COM" port takes one command per line, in the same style as the [ESP32 BLE G
 | `PING` | `PONG` |
 | `HELP` | Command list |
 | `ID?` | Firmware identity and capabilities |
-| `CONN?` | `CONN usb=0/1 ble=0/1 active=USB/BLE/none` |
-| `STATE?` | Serial-controlled state: `STATE src=gpio/serial buttons=0x.. x=.. y=..` |
+| `CONN?` | `CONN 0/1` (HIL format); `LINK?` gives `LINK usb=0/1 ble=0/1 active=USB/BLE/none` |
+| `STATE?` | The state being sent, from either source: `STATE src=gpio/serial buttons=0x.. x=.. y=..` |
 | `DEBUG?` / `DEBUG ON` / `DEBUG OFF` | Query or choose the input source: serial (on) or GPIO (off) |
 | `PRESS <1-5>` / `RELEASE <1-5>` | Press or release a button; switches to serial input |
 | `AXIS <x/y> <-32767..32767>` | Set a left-stick axis; switches to serial input |
@@ -105,7 +108,7 @@ OK
 AXIS x 32767
 OK
 CONN?
-CONN usb=1 ble=0 active=USB
+CONN 1
 RESET
 OK
 DEBUG OFF
@@ -126,6 +129,9 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 | `dbgdefault` | 0 | 0/1: start with serial as the input source | After `REBOOT` |
 | `nus` | 1 | 0/1: offer the console over BLE NUS | After `REBOOT` |
 | `blename` | `Open Gamepad PoC` | 1–29 printable characters, spaces allowed, no `"` | After `REBOOT` |
+| `nusdefault` | 1 | 0–2: access level for new NUS sessions | Immediately (new sessions) |
+| `pinctrl` | unset | 4–16 letters/digits, `-` clears; reported only as `set`/`unset` | Immediately |
+| `pinadmin` | unset | 4–16 letters/digits, `-` clears; reported only as `set`/`unset` | Immediately |
 
 ```
 SETTINGS?
@@ -150,7 +156,24 @@ The same console is available over BLE through the Nordic UART Service, using [N
 - Replies go to the channel that sent the command. Log lines such as output and input-source changes go to both channels; per-input logs stay on "COM" to avoid flooding the BLE link.
 - Turn off with `SET nus 0`, `SAVE`, `REBOOT`; remove from the build entirely with `-DPOC_NUS_ENABLED=0`.
 
-> **Security:** NUS currently has no access control. Any nearby device that can connect can drive the gamepad and run every command. Access levels (read / control / admin) are planned before NUS is used outside testing.
+### Access levels
+
+"COM" requires physical access, so it is always admin. NUS sessions start at the `nusdefault` level (default 1, read-only) and use `AUTH <pin>` to go higher:
+
+| Level | Allows | How |
+|---|---|---|
+| 0 | `PING`, `HELP`, `PROTO?`, `AUTH`, `LEVEL?`, `LOGOUT` | Always |
+| 1, read | Queries (`STATE?`, `SETTINGS?`, `STATS?`, …) and log lines | `nusdefault` ≥ 1 |
+| 2, control | `PRESS`, `RELEASE`, `AXIS`, `RESET`, `DEBUG` | `AUTH <pinctrl>` or `nusdefault 2` |
+| 3, admin | `SET`, `SAVE`, `DEFAULTS`, `REBOOT`, `NAME`, `FACTORYRESET`, `CLEARBONDS` | `AUTH <pinadmin>` only |
+
+- Set PINs from "COM": `SET pinctrl <pin>`, `SET pinadmin <pin>` (4–16 letters or digits; `-` clears), then `SAVE`. With no PIN set, that level can't be reached over NUS. PINs are never displayed; queries show only `set` or `unset`.
+- `AUTH` is refused with `ERR insecure` unless every BLE connection is encrypted (paired), so a PIN never travels over an unencrypted link.
+- After 3 wrong PINs, `AUTH` is locked for 30 seconds (`ERR locked`).
+- A raised level drops back to `nusdefault` on `LOGOUT`, when a new NUS client subscribes, or after 5 minutes without commands.
+- Limitation: NUS can't tell which connected host sent a command, so the level applies to the NUS channel as a whole. On macOS, a second app on a host that is already connected may not appear as a new client; the idle timeout bounds how long a level lasts.
+
+The full command list, and how it maps to the HIL protocol, is in [docs/command-set.md](../../docs/command-set.md).
 
 ## Testing
 
@@ -171,6 +194,8 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 | 2026-12-07 | macOS | USB | Pass: enumerates as HID gamepad `303a:1001`; `poc_check.py` 8/8 |
 | 2026-12-07 | macOS | BLE | Pass: pairs as `e502:bbab`; `poc_check.py` 8/8 |
 | 2026-12-07 | macOS | Settings | Pass: `SET`/`GET`/`SAVE`/`DEFAULTS`, validation errors, and values persist across `REBOOT`; BLE check 8/8 afterwards |
+| 2026-12-07 | macOS | NUS access levels | Pass: read-only by default; `PRESS`/`SET` denied; control and admin PINs grant levels 2 and 3; `LOGOUT`; lockout after 3 wrong PINs |
+| 2026-12-07 | macOS | HIL-compatible queries | Pass: `CONN?`, `LINK?`, `CONFIG?`, `NAME?`, `ADDR?`, `BONDS?`, `LED?`, `TEMP?`, `STATS?` |
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
