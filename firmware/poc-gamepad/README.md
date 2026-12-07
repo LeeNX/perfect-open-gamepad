@@ -55,14 +55,22 @@ The stick is disabled by default, because floating ADC pins produce noise. Befor
 
 ## Build, flash and monitor
 
-Connect both cables. Flashing and logs use "COM"; the gamepad appears on "USB".
+Connect both cables. Logs and the debug console use "COM"; the gamepad appears on "USB".
 
 ```sh
 cd firmware/poc-gamepad
 pio run                      # build
 pio run -t upload            # flash over COM
-pio device monitor           # logs over COM
+pio device monitor           # logs and debug console over COM
 ```
+
+If flashing over "COM" is unreliable (see the known quirks in the [hardware inventory](../../docs/hardware-inventory.md)), flash over the native "USB" port instead:
+
+1. Hold BOOT, press and release RST, release BOOT. A "USB JTAG_serial debug unit" port appears.
+2. `pio run -t upload --upload-port /dev/cu.usbmodemXXXX` (that port's name).
+3. Press RST to start the new firmware.
+
+Opening "COM" resets the board on macOS, so expect a reboot each time a monitor connects.
 
 The platform is pinned to the same pioarduino commit as the ESP32 BLE Gamepad HIL project (Arduino core 3.3.12).
 
@@ -107,6 +115,27 @@ OK
 The same command handler is intended to be reused for a BLE NUS console later.
 
 ## Testing
+
+### Automated end-to-end check
+
+[`tools/poc_check.py`](tools/poc_check.py) drives the gamepad through the debug console and checks the HID reports this computer receives:
+
+```sh
+pip install hidapi pyserial
+python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link usb   # "USB" connected
+python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unplugged, paired
+```
+
+### Results
+
+| Date | Host | Link | Result |
+|---|---|---|---|
+| 2026-12-07 | macOS | USB | Pass: enumerates as HID gamepad `303a:1001`; buttons and axes correct (checked manually, before the script existed) |
+| 2026-12-07 | macOS | BLE | Pass: pairs as `e502:bbab`; `poc_check.py` 8/8 |
+
+On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
+
+### Manual checks
 
 1. **USB:** with "USB" connected, the host should show a gamepad named "Open Gamepad PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers").
 2. **BLE:** unplug the "USB" cable (power through "COM"), pair with "Open Gamepad PoC", and repeat the checks. Use the HIL project to observe and record the BLE reports.

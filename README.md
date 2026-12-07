@@ -60,4 +60,4 @@ This project builds on the work of many open gamepad, firmware and library proje
 
 ## Status
 
-Planning and early prototyping. A BLE + USB HID proof-of-concept firmware builds, but it has not yet been tested on hardware. No production pinout, BOM or PCB layout is included yet.
+Planning and early prototyping. A BLE + USB HID proof-of-concept firmware runs on the ESP32-S3 board and passes end-to-end checks over USB and BLE on macOS, driven from a serial debug console. No production pinout, BOM or PCB layout is included yet.

@@ -36,7 +36,16 @@ The factory or previously loaded firmware already enumerates on the native port 
 
 The connector labels on the back of the board were confirmed by unplugging "COM": the CH340 port disappeared and the native USB port remained.
 
-On-board RGB LED: expected to be a WS2812-type LED on GPIO48 (some v1.1 boards use GPIO38); to be confirmed when firmware is first flashed.
+On-board RGB LED: WS2812-type LED on **GPIO48**, confirmed by the PoC firmware on 2026-12-07.
+
+### Known quirks (macOS host, through an Anker USB hub)
+
+- **Reads over "COM" are corrupted.** `esptool read-flash` over the CH340 lost a few bytes in every 4 KB block at all speeds from 921600 down to 115200. Writes were not tested over "COM". The cause is not yet known: the macOS CH340 driver or the hub are suspects. Try a direct connection, or WCH's own driver, to narrow it down.
+- **Flashing and reading over the native "USB" port is reliable.** Put the chip in ROM download mode (hold BOOT, press and release RST, release BOOT); it appears as "USB JTAG_serial debug unit" (`303a:1001`). A full 16 MB read took about 2 minutes, and a flash about 20 seconds.
+- **After flashing in download mode, press RST** (or replug). esptool's reset over the native port left the chip in the bootloader.
+- **Opening the "COM" port resets the board**, even with DTR and RTS held low. Expect a reboot, and a USB/BLE reconnect, each time a serial monitor or script connects.
+
+A full backup of the original firmware was saved locally (not in git) as `firmware/backups/esp32s3-n16r8-original-20261207.bin`, SHA-256 `d73b6dd5a15e469a30629798664fb6e9e5c0ee30ef2679d75858d97a72b6fb15`, verified against the chip.
 
 Pins to avoid for gamepad inputs on this board: GPIO19/20 (USB), GPIO35–37 (octal PSRAM), and strapping pins GPIO0, 3, 45 and 46 (GPIO0 may still be used for the BOOT button). Use ADC1 pins (GPIO1–10) for analogue inputs.
 

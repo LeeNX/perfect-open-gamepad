@@ -94,7 +94,7 @@ Pick one or two commercial controllers as reference points, and measure them wit
 
 Add dated entries as the project progresses: what surprised us, what turned out harder or easier than expected, and what we now understand about why commercial controllers are built the way they are.
 
-- _No entries yet._
+- **2026-12-07: first PoC flashed.** A BLE + USB gamepad ran within a day, using only the dev board and its on-board LED and BOOT button; nothing was wired. Open libraries (ESP32-BLE-Gamepad, TinyUSB, NimBLE) and the HIL project's command style did most of the work. The time went into tooling quirks: the core's USB library missing a dependency, unreliable reads over the CH340 serial port, and the board staying in the bootloader after flashing. Commercial controllers hide all of this behind a production line and a single integrated board.
 
 ## Related
 

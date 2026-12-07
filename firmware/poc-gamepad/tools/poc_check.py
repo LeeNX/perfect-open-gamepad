@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""End-to-end check for the Open Gamepad PoC.
+
+Drives the gamepad through the serial debug console on the "COM" port and
+reads the resulting HID input reports on this computer, over USB or BLE.
+
+Requirements: pip install hidapi pyserial
+
+Usage:
+    python poc_check.py --port /dev/cu.usbserial-1130 --link usb
+    python poc_check.py --port /dev/cu.usbserial-1130 --link ble   # pair first
+
+Notes:
+  - On macOS, opening the CH340 "COM" port resets the board, even with DTR and
+    RTS held low. The script waits for the HID device to come back first.
+  - For BLE, unplug the "USB" cable (the firmware prefers USB when present)
+    and pair "Open Gamepad PoC" with this computer before running.
+"""
+
+import argparse
+import sys
+import time
+
+import hid
+import serial
+
+# (vendor_id, product_id) for each link.
+LINKS = {
+    "usb": (0x303A, 0x1001),  # Arduino core TinyUSB defaults
+    "ble": (0xE502, 0xBBAB),  # ESP32-BLE-Gamepad defaults
+}
+
+
+def decode(link, r):
+    """Decode a report into (buttons, x, y) in each link's native units."""
+    if link == "usb":
+        # id, x, y, z, rz, rx, ry, hat, buttons (u32 LE); axes are int8
+        x = int.from_bytes(r[1:2], "little", signed=True)
+        y = int.from_bytes(r[2:3], "little", signed=True)
+        buttons = int.from_bytes(r[8:12], "little")
+    else:
+        # id, buttons (u8 for <= 8 buttons), x (u16 LE), y (u16 LE); 0..32767
+        buttons = r[1]
+        x = int.from_bytes(r[2:4], "little")
+        y = int.from_bytes(r[4:6], "little")
+    return buttons, x, y
+
+
+# (command, expected buttons, expected x, expected y) per link.
+STEPS = [
+    ("RESET",         0b000, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
+    ("PRESS 1",       0b001, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
+    ("PRESS 3",       0b101, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
+    ("RELEASE 1",     0b100, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
+    ("AXIS x 32767",  0b100, {"usb": 127, "ble": 32767},  {"usb": 0, "ble": 16383}),
+    ("AXIS y -32767", 0b100, {"usb": 127, "ble": 32767},  {"usb": -127, "ble": 0}),
+    ("AXIS x -16000", 0b100, {"usb": -62, "ble": 8383},   {"usb": -127, "ble": 0}),
+    ("RESET",         0b000, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
+]
+
+
+def find_gamepad(vid, pid):
+    for d in hid.enumerate(vid, pid):
+        if d["usage_page"] == 1 and d["usage"] == 5:
+            return d
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--port", required=True, help='serial port of the "COM" connector')
+    ap.add_argument("--link", choices=LINKS, required=True)
+    ap.add_argument("--timeout", type=float, default=30.0, help="seconds to wait for the HID device")
+    args = ap.parse_args()
+    vid, pid = LINKS[args.link]
+
+    s = serial.Serial()
+    s.port, s.baudrate, s.timeout = args.port, 115200, 0.2
+    s.dtr = s.rts = False
+    s.open()
+
+    # The board may have reset on open: wait for the device to (re)appear.
+    time.sleep(1.0)
+    deadline = time.time() + args.timeout
+    dev = None
+    while time.time() < deadline and not (dev := find_gamepad(vid, pid)):
+        time.sleep(0.2)
+    if not dev:
+        print(f"FAIL: no {args.link.upper()} gamepad {vid:04x}:{pid:04x} found within {args.timeout:.0f}s")
+        return 1
+    time.sleep(3.0 if args.link == "ble" else 1.5)  # let the link settle
+    s.reset_input_buffer()
+
+    h = hid.device()
+    h.open_path(dev["path"])
+    h.set_nonblocking(True)
+
+    def drain():
+        last = None
+        while r := h.read(64):
+            last = r
+        return last
+
+    # The firmware sends on change, plus a heartbeat every second, so wait for
+    # one report as a baseline. A command that changes nothing (e.g. the first
+    # RESET) produces no new report; compare against the last one instead.
+    time.sleep(1.2)
+    last = drain()
+    failures = 0
+    for cmd, eb, ex, ey in STEPS:
+        s.write((cmd + "\n").encode())
+        time.sleep(0.2)
+        replies = [l for l in s.read(2048).decode(errors="replace").splitlines() if l and not l.startswith("#")]
+        r = drain() or last
+        if not r:
+            print(f"FAIL {cmd:15} reply={'|'.join(replies)} report=(none)")
+            failures += 1
+            continue
+        last = r
+        got = decode(args.link, r)
+        want = (eb, ex[args.link], ey[args.link])
+        ok = replies[-1:] == ["OK"] and got == want
+        failures += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} {cmd:15} reply={'|'.join(replies):4} buttons={got[0]:#04x} x={got[1]:6} y={got[2]:6}"
+              + ("" if ok else f"  expected buttons={want[0]:#04x} x={want[1]} y={want[2]}"))
+
+    s.write(b"DEBUG OFF\n")
+    h.close()
+    s.close()
+    print(f"{args.link.upper()}: {'PASS' if failures == 0 else f'{failures} FAILED'}")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
