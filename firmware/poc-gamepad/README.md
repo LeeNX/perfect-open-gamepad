@@ -10,6 +10,30 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 - **BLE HID** advertised as **"Open Gamepad PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
 - **Output policy:** if the "USB" port is connected to a host, reports go over USB; otherwise over BLE. BLE keeps advertising either way.
 - **Serial logs** on the **"COM"** port (CH340) at 115200 baud: output changes and every input change.
+- **Debug console** on "COM": serial commands can press buttons and move the stick, so USB and BLE can be tested before anything is wired.
+- **Status LED:** the on-board RGB LED shows link status and button presses; an optional 12-LED ring can be added (see below).
+
+## Status LED
+
+| On-board LED | Meaning |
+|---|---|
+| Dim white | Booting |
+| Blue, blinking | Waiting for a host (BLE advertising, USB not connected) |
+| Blue, steady | Connected over BLE |
+| Green, steady | Connected over USB |
+| White | A button is held (works without a host, for testing wiring) |
+
+The on-board LED is a WS2812-type LED on GPIO48 on most DevKitC-1 clones. If it stays dark, try `-DPOC_BOARD_LED_PIN=38` in `platformio.ini` (used on some v1.1 boards).
+
+### Optional 12-LED ring
+
+Disabled by default. When enabled, the whole ring shows the link colour dimly, brightens while a button is held, and the LED nearest the stick direction lights white.
+
+1. Wire ring **DIN** to GPIO21, **GND** to GND and **5V/VCC** to the board's 5V pin. Confirm the ring's supply voltage first, and add a 300–500 Ω resistor in series with DIN if you have one on hand.
+2. Set `-DPOC_RING_ENABLED=1` in `platformio.ini`.
+3. Once the ring is mounted, set `POC_RING_OFFSET` to the index of the LED that should point "up".
+
+Brightness is deliberately low: a 12-LED ring at full white can draw over 0.5 A, which is more than a USB port or the board's regulator should be asked to supply. WS2812 LEDs powered at 5 V sometimes miss a 3.3 V data signal; if the ring flickers or shows the wrong colours, try powering it from 3.3 V (dimmer, but usually reliable for a few LEDs at low brightness).
 
 ## Wiring
 
@@ -24,6 +48,8 @@ Buttons are active-low with internal pull-ups: wire a button, or just touch a ju
 | Button 5 | GPIO14 | |
 | Left stick X | GPIO1 (ADC1) | Only with `POC_STICK_ENABLED=1` |
 | Left stick Y | GPIO2 (ADC1) | Only with `POC_STICK_ENABLED=1` |
+| On-board RGB LED | GPIO48 | Already on the board |
+| LED ring DIN | GPIO21 | Only with `POC_RING_ENABLED=1` |
 
 The stick is disabled by default, because floating ADC pins produce noise. Before enabling it, confirm the module's supply voltage and pinout, and make sure its outputs stay within 0–3.3 V. Keep the stick at rest during boot: its centre is captured then.
 
@@ -40,6 +66,46 @@ pio device monitor           # logs over COM
 
 The platform is pinned to the same pioarduino commit as the ESP32 BLE Gamepad HIL project (Arduino core 3.3.12).
 
+## Debug console
+
+The "COM" port takes one command per line, in the same style as the [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) runner. Replies are one line: `OK`, `ERR <reason>`, or a `<NAME> ...` line for queries ending in `?`. Log lines start with `# `, so scripts can skip them. Commands are case-insensitive.
+
+| Command | Reply / effect |
+|---|---|
+| `PING` | `PONG` |
+| `HELP` | Command list |
+| `ID?` | Firmware identity and capabilities |
+| `CONN?` | `CONN usb=0/1 ble=0/1 active=USB/BLE/none` |
+| `STATE?` | Serial-controlled state: `STATE src=gpio/serial buttons=0x.. x=.. y=..` |
+| `DEBUG?` / `DEBUG ON` / `DEBUG OFF` | Query or choose the input source: serial (on) or GPIO (off) |
+| `PRESS <1-5>` / `RELEASE <1-5>` | Press or release a button; switches to serial input |
+| `AXIS <x/y> <-32767..32767>` | Set a left-stick axis; switches to serial input |
+| `RESET` | Release all buttons and centre the stick |
+| `LEDPIN?` / `LEDPIN <gpio>` | Query or move the on-board LED pin at run time, to find it without reflashing (USB and PSRAM pins are refused) |
+
+In debug mode, the serial state replaces the GPIO inputs entirely. Set `-DPOC_DEBUG_DEFAULT=1` to start in debug mode.
+
+Example session in `pio device monitor`:
+
+```
+PING
+PONG
+PRESS 2
+# input source: serial
+OK
+AXIS x 32767
+OK
+CONN?
+CONN usb=1 ble=0 active=USB
+RESET
+OK
+DEBUG OFF
+# input source: gpio
+OK
+```
+
+The same command handler is intended to be reused for a BLE NUS console later.
+
 ## Testing
 
 1. **USB:** with "USB" connected, the host should show a gamepad named "Open Gamepad PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers").
@@ -47,6 +113,14 @@ The platform is pinned to the same pioarduino commit as the ESP32 BLE Gamepad HI
 3. After changing the report layout, remove or forget the device on the host. Hosts cache HID descriptors and BLE pairings, and a stale cache can make a working device look broken.
 
 macOS and iOS support for generic HID gamepads is limited; test on Windows, Linux or Android first.
+
+## Running from a USB power bank
+
+For wireless testing before battery work, power the board from a USB power bank instead of a computer. Plug it into either port: with no computer on the "USB" port, USB never connects, so the firmware uses BLE. Use the debug console from a computer only while a cable is connected to "COM".
+
+Many power banks switch off automatically when the current draw is low, and the ESP32-S3 with BLE may draw little enough to trigger this. If the board resets or turns off after a while, try a power bank with an "always on" or "low current" mode, or keep another small load on the power bank.
+
+A power bank is also a candidate supply for the LED ring, since it can supply more current than a computer's USB port. Keep the brightness low anyway, and confirm the ring's supply voltage first.
 
 ## Known limitations
 

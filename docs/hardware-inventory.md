@@ -11,6 +11,8 @@ This is an initial inventory based on parts reported as available. It is not a v
 | Xbox TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
 | PlayStation TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
 | Other joystick modules | Possible | Identify and document |
+| 12-LED RGB ring (likely WS2812-type) | Available | Exact LED type, supply voltage, current at chosen brightness, whether 3.3 V data is reliable |
+| USB power bank | Available | Output current, whether it has an "always on" or low-current mode (some switch off at low load) |
 | Motors | Available, unidentified | Motor type, rated voltage/current, stall current, dimensions |
 | Battery | Not in first prototype | Chemistry, voltage range, protection and charging strategy |
 
@@ -33,6 +35,8 @@ Checked on 2026-12-07 with both USB-C ports connected to a macOS host, and `espt
 The factory or previously loaded firmware already enumerates on the native port using the TinyUSB stack (PID `0x4001`), which suggests native USB is correctly routed to the connector.
 
 The connector labels on the back of the board were confirmed by unplugging "COM": the CH340 port disappeared and the native USB port remained.
+
+On-board RGB LED: expected to be a WS2812-type LED on GPIO48 (some v1.1 boards use GPIO38); to be confirmed when firmware is first flashed.
 
 Pins to avoid for gamepad inputs on this board: GPIO19/20 (USB), GPIO35–37 (octal PSRAM), and strapping pins GPIO0, 3, 45 and 46 (GPIO0 may still be used for the BOOT button). Use ADC1 pins (GPIO1–10) for analogue inputs.
 

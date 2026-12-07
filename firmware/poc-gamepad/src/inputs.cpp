@@ -57,7 +57,7 @@ void inputsBegin() {
     analogReadResolution(12);
     centreX = averageRead(kStickXPin, kCalSamples);
     centreY = averageRead(kStickYPin, kCalSamples);
-    Serial.printf("Stick centre captured: X=%d Y=%d\n", centreX, centreY);
+    Serial.printf("# stick centre captured: X=%d Y=%d\n", centreX, centreY);
 #endif
 }
 

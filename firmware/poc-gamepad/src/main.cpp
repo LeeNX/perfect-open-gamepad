@@ -3,12 +3,17 @@
 // Output policy: if the native "USB" port is connected to a host, reports go
 // over USB; otherwise they go over BLE. BLE keeps advertising either way.
 // Serial logs go to the "COM" port at 115200 baud.
+// The on-board RGB LED (and optional LED ring) shows link status; see status_led.h.
+// A serial debug console on "COM" can drive the outputs without wired inputs;
+// see debug_console.h. Log lines start with "# ".
 
 #include <Arduino.h>
 
 #include "ble_output.h"
+#include "debug_console.h"
 #include "gamepad_state.h"
 #include "inputs.h"
+#include "status_led.h"
 #include "usb_output.h"
 
 namespace {
@@ -32,6 +37,14 @@ Output activeOutput = Output::None;
 uint32_t lastSendMs = 0;
 uint32_t lastPollMs = 0;
 
+LinkStatus toLinkStatus(Output o) {
+    switch (o) {
+        case Output::Usb: return LinkStatus::Usb;
+        case Output::Ble: return LinkStatus::Ble;
+        default: return LinkStatus::Waiting;
+    }
+}
+
 Output chooseOutput() {
     if (usbOutputMounted()) return Output::Usb;
     if (bleOutputConnected()) return Output::Ble;
@@ -48,16 +61,20 @@ void send(Output o, const GamepadState &s) {
 void setup() {
     Serial.begin(115200);
     delay(200);
-    Serial.println("\nOpen Gamepad PoC starting");
+    Serial.println("\n# Open Gamepad PoC starting");
 
+    statusLedBegin();
     inputsBegin();
     usbOutputBegin();
     bleOutputBegin();
 
-    Serial.println("Advertising over BLE as \"Open Gamepad PoC\"; USB HID on the native port");
+    Serial.println("# advertising over BLE as \"Open Gamepad PoC\"; USB HID on the native port");
+    debugConsoleBegin(Serial);
 }
 
 void loop() {
+    debugConsolePoll();
+
     uint32_t now = millis();
     if (now - lastPollMs < kPollIntervalMs) {
         return;
@@ -65,13 +82,16 @@ void loop() {
     lastPollMs = now;
 
     inputsRead(current);
+    debugApply(current);
 
     Output o = chooseOutput();
     bool outputChanged = o != activeOutput;
     if (outputChanged) {
-        Serial.printf("Output: %s -> %s\n", outputName(activeOutput), outputName(o));
+        Serial.printf("# output: %s -> %s\n", outputName(activeOutput), outputName(o));
         activeOutput = o;
     }
+
+    statusLedUpdate(toLinkStatus(o), current, now);
 
     if (o == Output::None) {
         return;
@@ -79,7 +99,7 @@ void loop() {
 
     if (outputChanged || current != lastSent || now - lastSendMs >= kHeartbeatMs) {
         if (current != lastSent) {
-            Serial.printf("[%s] buttons=0x%02lx lx=%6d ly=%6d\n", outputName(o),
+            Serial.printf("# [%s] buttons=0x%02lx lx=%6d ly=%6d\n", outputName(o),
                           static_cast<unsigned long>(current.buttons), current.lx, current.ly);
         }
         send(o, current);

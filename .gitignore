@@ -4,3 +4,6 @@
 # Editor
 .vscode/
 .DS_Store
+
+# Local flash backups (large binaries, board-specific)
+firmware/backups/
