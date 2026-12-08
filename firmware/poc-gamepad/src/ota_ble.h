@@ -30,4 +30,4 @@ void otaBleBegin();  // register the service; call once the BLE server exists, b
 void otaBlePoll();   // from loop(): write queued packets to flash, send acknowledgements
 void otaBleTune();
 // " ble=<packets>/<max queued>/<dropped>/<gaps>/<failed notifies> itvl=<ms> mtu=<n>" for OTA?
-void otaBleDescribe(class Print &out);   // on OTA BEGIN: ask connected hosts for a short interval and long packets
+void otaBleDescribe(class Print &out);  // on OTA BEGIN: ask connected hosts for a short interval and long packets

@@ -18,6 +18,8 @@ Both images come from the CI firmware build (see [CONTRIBUTING.md](../CONTRIBUTI
 
 ## Standard update
 
+![Update flow: send the new version into the spare slot, check it, restart on a 15-second trial, then keep it or roll back to the old version by itself](images/firmware-update-flow.svg)
+
 The board has two app slots of 6.25 MB each (`default_16MB.csv`), and the firmware is about 730 KB. An update writes the new image into the slot that isn't running, checks it, and switches to it on the next start. The running firmware isn't touched until the new one has proven itself.
 
 Flow:

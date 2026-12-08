@@ -6,9 +6,8 @@
 
 const esp_partition_t *slotPartition(int idx) {
     if (idx < 0 || idx > 15) return nullptr;
-    return esp_partition_find_first(ESP_PARTITION_TYPE_APP,
-                                    static_cast<esp_partition_subtype_t>(ESP_PARTITION_SUBTYPE_APP_OTA_MIN + idx),
-                                    nullptr);
+    return esp_partition_find_first(
+        ESP_PARTITION_TYPE_APP, static_cast<esp_partition_subtype_t>(ESP_PARTITION_SUBTYPE_APP_OTA_MIN + idx), nullptr);
 }
 
 int slotCount() {

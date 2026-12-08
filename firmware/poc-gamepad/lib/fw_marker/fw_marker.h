@@ -36,13 +36,13 @@ bool parseBody(const char *body, size_t len, Marker &out);
 // marker split across pieces. Prefix matches that don't parse (such as the
 // prefix constant itself) are skipped.
 class Scanner {
-   public:
+public:
     void reset();
     void feed(const uint8_t *data, size_t len);
     bool found() const { return found_; }
     const Marker &marker() const { return marker_; }
 
-   private:
+private:
     static constexpr size_t kKeep = kPrefixLen + kBodyMax;  // bytes kept between pieces
     void scan(const uint8_t *buf, size_t len, bool final);
     uint8_t tail_[kKeep] = {};

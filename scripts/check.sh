@@ -18,7 +18,9 @@ RUFF=ruff@0.17.6
 PLATFORMIO=platformio==6.2.0
 
 FW=firmware/poc-gamepad
-cpp_files() { git ls-files -- "$FW/*.cpp" "$FW/*.h"; }
+# Tracked files plus new ones not yet added (but not ignored ones), so a
+# local run checks the same files CI will see after the next commit.
+cpp_files() { git ls-files --cached --others --exclude-standard -- "$FW/*.cpp" "$FW/*.h"; }
 
 step() { printf '\n== %s\n' "$*"; }
 

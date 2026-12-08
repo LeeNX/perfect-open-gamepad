@@ -37,6 +37,8 @@ Brightness is deliberately low: a 12-LED ring at full white can draw over 0.5 A,
 
 ## Wiring
 
+![Wiring: buttons 2–5 from GPIO11–14 to GND; optional stick on GPIO1/GPIO2, 3V3 and GND; optional LED ring on GPIO21 through a resistor, 5V and GND](../../docs/images/poc-wiring.svg)
+
 Buttons are active-low with internal pull-ups: wire a button, or just touch a jumper wire, between the pin and GND.
 
 | Logical input | Pin | Notes |
@@ -56,6 +58,8 @@ The stick is disabled by default, because floating ADC pins produce noise. Befor
 ## Build, flash and monitor
 
 Connect both cables. Logs and the debug console use "COM"; the gamepad appears on "USB".
+
+![The two ports: "COM" for the console, logs, flashing and updates; "USB" for the gamepad; and how to enter download mode with BOOT and RST](../../docs/images/board-ports.svg)
 
 ```sh
 cd firmware/poc-gamepad

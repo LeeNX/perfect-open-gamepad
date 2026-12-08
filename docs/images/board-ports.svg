@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 600" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>The board's two USB-C ports, "COM" and "USB", and the BOOT and RST buttons</title>
+  <rect width="920" height="600" fill="#ffffff"/>
+  <text x="460" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">Which port is which</text>
+  <text x="460" y="54" text-anchor="middle" font-size="12" fill="#666">Simplified drawing: positions on your board may differ. "COM" and "USB" are printed on the back, next to each port</text>
+
+  <!-- Board -->
+  <rect x="330" y="80" width="260" height="300" rx="10" fill="#1f4e3d" stroke="#123026" stroke-width="2"/>
+  <rect x="410" y="130" width="100" height="100" rx="4" fill="#bfc5c9" stroke="#6b7378" stroke-width="2"/>
+  <text x="460" y="176" text-anchor="middle" font-size="13" font-weight="bold" fill="#333">ESP32-S3</text>
+  <text x="460" y="194" text-anchor="middle" font-size="11" fill="#333">N16R8</text>
+  <!-- buttons -->
+  <rect x="360" y="270" width="34" height="26" rx="4" fill="#ddd" stroke="#555" stroke-width="2"/>
+  <circle cx="377" cy="283" r="7" fill="#333"/>
+  <text x="377" y="315" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">BOOT</text>
+  <rect x="526" y="270" width="34" height="26" rx="4" fill="#ddd" stroke="#555" stroke-width="2"/>
+  <circle cx="543" cy="283" r="7" fill="#333"/>
+  <text x="543" y="315" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff">RST</text>
+  <!-- RGB LED -->
+  <rect x="452" y="262" width="16" height="16" rx="2" fill="#fff" stroke="#888"/>
+  <circle cx="460" cy="270" r="5" fill="#58a6ff"/>
+  <text x="460" y="295" text-anchor="middle" font-size="10" fill="#cfe8dc">RGB LED</text>
+  <!-- ports -->
+  <rect x="368" y="360" width="64" height="30" rx="12" fill="#9aa3a8" stroke="#4a5257" stroke-width="2"/>
+  <rect x="380" y="370" width="40" height="10" rx="5" fill="#2c3236"/>
+  <rect x="488" y="360" width="64" height="30" rx="12" fill="#9aa3a8" stroke="#4a5257" stroke-width="2"/>
+  <rect x="500" y="370" width="40" height="10" rx="5" fill="#2c3236"/>
+  <text x="400" y="412" text-anchor="middle" font-size="16" font-weight="bold" fill="#c0392b">COM</text>
+  <text x="520" y="412" text-anchor="middle" font-size="16" font-weight="bold" fill="#2b6cb0">USB</text>
+
+  <!-- leader lines -->
+  <polyline points="368,375 300,375 300,200 290,200" fill="none" stroke="#c0392b" stroke-width="2.5"/>
+  <polyline points="552,375 620,375 620,200 630,200" fill="none" stroke="#2b6cb0" stroke-width="2.5"/>
+
+  <!-- COM card -->
+  <rect x="20" y="80" width="270" height="300" rx="10" fill="#fdf0ee" stroke="#c0392b" stroke-width="2"/>
+  <text x="38" y="110" font-size="18" font-weight="bold" fill="#c0392b">"COM": the work port</text>
+  <text x="38" y="130" font-size="12" fill="#666">CH340 USB-serial chip</text>
+  <g font-size="13.5" fill="#222">
+    <text x="38" y="162">• Console: type HELP</text>
+    <text x="38" y="186">• Logs from the firmware</text>
+    <text x="38" y="210">• Flashing with PlatformIO</text>
+    <text x="38" y="234">• Firmware updates (fw_update.py)</text>
+    <text x="38" y="258">• Workbench over USB serial</text>
+  </g>
+  <g font-size="12.5" fill="#555">
+    <text x="38" y="292">Opening it restarts the board.</text>
+    <text x="38" y="316">macOS: /dev/cu.usbserial-…</text>
+    <text x="38" y="336">Linux: /dev/ttyUSB0</text>
+    <text x="38" y="356">Windows: COM3, COM4, … ("CH340")</text>
+  </g>
+
+  <!-- USB card -->
+  <rect x="630" y="80" width="270" height="300" rx="10" fill="#eef4fb" stroke="#2b6cb0" stroke-width="2"/>
+  <text x="648" y="110" font-size="18" font-weight="bold" fill="#2b6cb0">"USB": the gamepad port</text>
+  <text x="648" y="130" font-size="12" fill="#666">ESP32-S3's own USB</text>
+  <g font-size="13.5" fill="#222">
+    <text x="648" y="162">• Plug into a computer and it</text>
+    <text x="664" y="182">appears as a USB gamepad</text>
+    <text x="648" y="208">• With nothing on this port, the</text>
+    <text x="664" y="228">gamepad uses Bluetooth</text>
+    <text x="648" y="254">• Recovery and flashing in</text>
+    <text x="664" y="274">download mode (below)</text>
+  </g>
+  <g font-size="12.5" fill="#555">
+    <text x="648" y="316">Not a serial port in normal use.</text>
+    <text x="648" y="336">Either port can power the board,</text>
+    <text x="648" y="356">e.g. from a USB power bank.</text>
+  </g>
+
+  <!-- Download mode -->
+  <rect x="20" y="440" width="880" height="140" rx="10" fill="#f6f6f6" stroke="#999" stroke-width="1.5"/>
+  <text x="38" y="468" font-size="16" font-weight="bold" fill="#222">Download mode (for recovery, or flashing over "USB")</text>
+  <g font-size="13.5" fill="#222">
+    <circle cx="62" cy="510" r="16" fill="#222"/><text x="62" y="515" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+    <text x="88" y="507" font-weight="bold">Hold BOOT</text>
+    <circle cx="282" cy="510" r="16" fill="#222"/><text x="282" y="515" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+    <text x="308" y="507" font-weight="bold">Press and release RST</text>
+    <circle cx="542" cy="510" r="16" fill="#222"/><text x="542" y="515" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+    <text x="568" y="507" font-weight="bold">Release BOOT</text>
+    <text x="88" y="525" font-size="12" fill="#555">keep holding it…</text>
+    <text x="308" y="525" font-size="12" fill="#555">the board restarts into its bootloader</text>
+    <text x="568" y="525" font-size="12" fill="#555">"USB JTAG_serial debug unit" appears</text>
+  </g>
+  <g fill="none" stroke="#999" stroke-width="2">
+    <line x1="210" y1="510" x2="258" y2="510"/><polyline points="250,504 258,510 250,516"/>
+    <line x1="470" y1="510" x2="518" y2="510"/><polyline points="510,504 518,510 510,516"/>
+  </g>
+  <text x="38" y="562" font-size="12.5" fill="#555">After flashing in download mode, press RST to start the new firmware. Settings are kept unless the whole flash is written (recovery).</text>
+</svg>

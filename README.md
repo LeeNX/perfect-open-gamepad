@@ -45,6 +45,14 @@ See [hardware inventory](docs/hardware-inventory.md).
 
 This project builds on the work of many open gamepad, firmware and library projects, including GP2040-CE, Alpakka, PhobGCC, Hand Held Legend, ESP32-BLE-Gamepad, Bluepad32 and TinyUSB. See [acknowledgements](docs/acknowledgements.md) for the full list and what each one taught us. If you need a finished open controller today, one of those projects is likely a better fit.
 
+## At a glance
+
+![The two ports: "COM" for the console, logs, flashing and updates; "USB" for the gamepad](docs/images/board-ports.svg)
+
+![Wiring: buttons 2–5 to GPIO11–14 and GND, optional stick and LED ring](docs/images/poc-wiring.svg)
+
+More detail: [firmware README](firmware/poc-gamepad/README.md) (wiring, flashing, console) and [how firmware updates work](docs/firmware-updates.md#standard-update). The drawings show pins by name; the board's physical layout isn't confirmed yet.
+
 ## Repository layout
 
 - `firmware/poc-gamepad/` — BLE + USB HID gamepad proof of concept (PlatformIO)
@@ -53,6 +61,7 @@ This project builds on the work of many open gamepad, firmware and library proje
 - `docs/firmware-update-research.md` — research notes on updates: what was tried and measured, and open questions
 - `docs/planned-features.md` — host slots (quick reconnect), LED ring displays, power measurement, secondary buttons
 - `workbench/` — Open Gamepad Workbench (WB), the browser tool for setting up and testing the gamepad (Web Serial / Web Bluetooth): live state, test controls, calibration, settings
+- `docs/images/` — drawings (SVG): wiring, ports, update flow
 - `docs/command-set.md` — console commands and HIL protocol compatibility
 - `docs/journey.md` — why build when you can buy; costs and lessons learned
 - `docs/acknowledgements.md` — open projects credited as inspiration

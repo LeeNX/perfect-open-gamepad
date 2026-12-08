@@ -129,8 +129,7 @@ void fwBegin() {
     int want = prefsGetInt("want", -1);
     if (want >= 0 && want != runningSlot) {
         rolledBack = true;
-        consoleLog("# firmware: slot %d failed its trial; rolled back to slot %d (%s)", want, runningSlot,
-                   fwVersion());
+        consoleLog("# firmware: slot %d failed its trial; rolled back to slot %d (%s)", want, runningSlot, fwVersion());
         prefsPutInt("want", -1);
     }
 

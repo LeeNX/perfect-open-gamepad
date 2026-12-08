@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>How a firmware update works: two slots, a trial, and automatic rollback</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <rect width="920" height="560" fill="#ffffff"/>
+  <text x="460" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">How a firmware update works</text>
+  <text x="460" y="54" text-anchor="middle" font-size="12.5" fill="#666">The board has two firmware slots. The new firmware goes into the spare one; the old one stays as a fallback.</text>
+
+  <!-- Step boxes: each shows the two slots -->
+  <!-- Step 1 -->
+  <g>
+    <rect x="20" y="80" width="200" height="220" rx="10" fill="#f6f6f6" stroke="#999"/>
+    <circle cx="44" cy="104" r="14" fill="#222"/><text x="44" y="109" text-anchor="middle" fill="#fff" font-weight="bold">1</text>
+    <text x="66" y="109" font-weight="bold" fill="#222">Send</text>
+    <rect x="40" y="130" width="160" height="50" rx="6" fill="#d9f2e3" stroke="#2f9e5b" stroke-width="2"/>
+    <text x="120" y="152" text-anchor="middle" font-weight="bold" fill="#1d6b3c">Slot 0: version 1</text>
+    <text x="120" y="170" text-anchor="middle" font-size="12" fill="#1d6b3c">running</text>
+    <rect x="40" y="190" width="160" height="50" rx="6" fill="#fff8e1" stroke="#d4a017" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="120" y="212" text-anchor="middle" font-weight="bold" fill="#8a6500">Slot 1: version 2</text>
+    <text x="120" y="230" text-anchor="middle" font-size="12" fill="#8a6500">being written</text>
+    <text x="34" y="262" font-size="12" fill="#444">Over "COM" or Bluetooth.</text>
+    <text x="34" y="280" font-size="12" fill="#444">The gamepad keeps working.</text>
+  </g>
+  <!-- Step 2 -->
+  <g>
+    <rect x="250" y="80" width="200" height="220" rx="10" fill="#f6f6f6" stroke="#999"/>
+    <circle cx="274" cy="104" r="14" fill="#222"/><text x="274" y="109" text-anchor="middle" fill="#fff" font-weight="bold">2</text>
+    <text x="296" y="109" font-weight="bold" fill="#222">Check</text>
+    <g font-size="13" fill="#222">
+      <text x="270" y="140">✓ Complete and unchanged</text>
+      <text x="288" y="157" font-size="11.5" fill="#666">(SHA-256 of the flash copy)</text>
+      <text x="270" y="182">✓ A valid ESP32-S3 program</text>
+      <text x="270" y="207">✓ Made for this gamepad</text>
+      <text x="288" y="224" font-size="11.5" fill="#666">(profile and chip match)</text>
+    </g>
+    <text x="264" y="262" font-size="12" fill="#444">Any check fails: nothing</text>
+    <text x="264" y="280" font-size="12" fill="#444">changes, version 1 stays.</text>
+  </g>
+  <!-- Step 3 -->
+  <g>
+    <rect x="480" y="80" width="200" height="220" rx="10" fill="#f6f6f6" stroke="#999"/>
+    <circle cx="504" cy="104" r="14" fill="#222"/><text x="504" y="109" text-anchor="middle" fill="#fff" font-weight="bold">3</text>
+    <text x="526" y="109" font-weight="bold" fill="#222">Restart and try</text>
+    <rect x="500" y="130" width="160" height="50" rx="6" fill="#eeeeee" stroke="#888" stroke-width="2"/>
+    <text x="580" y="152" text-anchor="middle" font-weight="bold" fill="#444">Slot 0: version 1</text>
+    <text x="580" y="170" text-anchor="middle" font-size="12" fill="#444">fallback, untouched</text>
+    <rect x="500" y="190" width="160" height="50" rx="6" fill="#fff8e1" stroke="#d4a017" stroke-width="2"/>
+    <text x="580" y="212" text-anchor="middle" font-weight="bold" fill="#8a6500">Slot 1: version 2</text>
+    <text x="580" y="230" text-anchor="middle" font-size="12" fill="#8a6500">on trial, 15 seconds</text>
+    <text x="494" y="262" font-size="12" fill="#444">A watchdog restarts it if it</text>
+    <text x="494" y="280" font-size="12" fill="#444">stops responding.</text>
+  </g>
+
+  <!-- arrows between steps -->
+  <line x1="222" y1="190" x2="246" y2="190" stroke="#555" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="452" y1="190" x2="476" y2="190" stroke="#555" stroke-width="2.5" marker-end="url(#arr)"/>
+
+  <!-- Outcomes -->
+  <line x1="682" y1="125" x2="770" y2="125" stroke="#2f9e5b" stroke-width="2.5" marker-end="url(#arr)"/>
+  <line x1="682" y1="280" x2="770" y2="280" stroke="#c0392b" stroke-width="2.5" marker-end="url(#arr)"/>
+  <text x="726" y="116" text-anchor="middle" font-size="11.5" fill="#2f9e5b">runs fine</text>
+  <text x="726" y="271" text-anchor="middle" font-size="11.5" fill="#c0392b">crashes or hangs</text>
+
+  <g>
+    <rect x="772" y="80" width="130" height="90" rx="10" fill="#d9f2e3" stroke="#2f9e5b" stroke-width="2"/>
+    <text x="837" y="106" text-anchor="middle" font-weight="bold" fill="#1d6b3c">Kept</text>
+    <text x="837" y="128" text-anchor="middle" font-size="12" fill="#1d6b3c">Version 2 runs</text>
+    <text x="837" y="144" text-anchor="middle" font-size="12" fill="#1d6b3c">from now on</text>
+  </g>
+  <g>
+    <rect x="772" y="230" width="130" height="100" rx="10" fill="#fbe3e0" stroke="#c0392b" stroke-width="2"/>
+    <text x="837" y="256" text-anchor="middle" font-weight="bold" fill="#962d22">Rolled back</text>
+    <text x="837" y="278" text-anchor="middle" font-size="12" fill="#962d22">Back to version 1,</text>
+    <text x="837" y="294" text-anchor="middle" font-size="12" fill="#962d22">by itself; FW? says</text>
+    <text x="837" y="310" text-anchor="middle" font-size="12" fill="#962d22">rollback=1</text>
+  </g>
+
+  <!-- Bottom notes -->
+  <rect x="20" y="340" width="882" height="200" rx="10" fill="#fff" stroke="#ddd"/>
+  <text x="38" y="368" font-size="15" font-weight="bold" fill="#222">Good to know</text>
+  <g font-size="13" fill="#333">
+    <text x="38" y="396">• Settings and Bluetooth pairings are kept.</text>
+    <text x="38" y="420">• If the link drops while sending, nothing changes: start the update again.</text>
+    <text x="38" y="444">• While a new version is on trial, another update is refused, so the fallback can't be overwritten.</text>
+    <text x="38" y="468">• BOOT 0 or BOOT 1 switches between the two slots by hand, with the same trial.</text>
+    <text x="38" y="492">• Time for about 730 KB, measured on macOS: about 85 s over Bluetooth, about 130 s over "COM".</text>
+    <text x="38" y="516">• A board that won't start at all needs recovery instead, which erases settings (see firmware-updates.md).</text>
+  </g>
+</svg>

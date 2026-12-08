@@ -32,7 +32,7 @@ void fwPoll(uint32_t now);  // from loop(): trial timer, abandoned-update timeou
 void fwDescribe(Print &out);
 
 // Console commands. Each returns nullptr on success, else an error token for "ERR <token>".
-const char *otaBegin(uint32_t size, const char *sha256Hex);           // OTA BEGIN <size> <sha256>
+const char *otaBegin(uint32_t size, const char *sha256Hex);             // OTA BEGIN <size> <sha256>
 const char *otaData(uint32_t offset, const char *b64, uint32_t &next);  // OTA DATA <offset> <base64>
 // Binary data at offset (the Bluetooth data path, ota_ble.h); same rules as OTA DATA.
 const char *otaWrite(uint32_t offset, const uint8_t *buf, size_t n, uint32_t &next);
@@ -41,9 +41,9 @@ uint32_t otaPosition();  // bytes received so far
 // OTA SUM <offset> <length>: SHA-256 of received data as written to flash, to
 // check a transfer (or find where it went wrong) before OTA END.
 const char *otaSum(uint32_t offset, uint32_t len, uint8_t out[32]);
-const char *otaEnd(int &slot);                                         // OTA END: on success, slot boots next
-void otaAbort();                                                       // OTA ABORT
-void otaDescribe(Print &out);  // OTA idle | OTA receiving <received>/<size> | OTA ready slot=<n> (no newline)
+const char *otaEnd(int &slot);  // OTA END: on success, slot boots next
+void otaAbort();                // OTA ABORT
+void otaDescribe(Print &out);   // OTA idle | OTA receiving <received>/<size> | OTA ready slot=<n> (no newline)
 
 // BOOT <n> [WIPE], also recorded so a failed switch is reported as a rollback.
 const char *fwBootSlot(int idx, bool wipe);
