@@ -39,6 +39,27 @@ bool axisValid(const AxisCal &a, int32_t minSpan) {
     return a.min < a.centre && a.centre < a.max && (a.centre - a.min) >= minSpan && (a.max - a.centre) >= minSpan;
 }
 
+bool parseAxis(const char *text, AxisCal &out, int32_t adcMax) {
+    if (!text) return false;
+    int32_t v[3];
+    const char *p = text;
+    for (int i = 0; i < 3; ++i) {
+        if (*p < '0' || *p > '9') return false;
+        int32_t n = 0;
+        while (*p >= '0' && *p <= '9') {
+            n = n * 10 + (*p++ - '0');
+            if (n > adcMax) return false;
+        }
+        v[i] = n;
+        if (i < 2 && *p++ != '/') return false;
+    }
+    if (*p != '\0') return false;
+    AxisCal a{v[0], v[1], v[2]};
+    if (!axisValid(a)) return false;
+    out = a;
+    return true;
+}
+
 float normalise(int32_t raw, const AxisCal &a) {
     int32_t d = raw - a.centre;
     if (d == 0) return 0.0f;

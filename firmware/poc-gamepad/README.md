@@ -211,6 +211,7 @@ Calibration is stored with the other settings (`SAVE` to keep it). Without a sto
 | `RAW?` | read | `RAW src=adc/inject/none x=.. y=.. cx=.. cy=..`: last raw reading and the calibrated output |
 | `CAL CENTRE` | admin | Average 64 readings with the stick at rest as the centre |
 | `CAL RANGE START` / `STOP` / `CANCEL` | admin | Record the extremes while the stick is moved round its full travel; `STOP` stores them |
+| `CAL SET <min>/<centre>/<max> <min>/<centre>/<max>` | admin | Set X and Y directly, in `CAL?`'s format (restoring a saved calibration). `ERR range` unless each axis is 0–4095 with the centre at least 100 from each end |
 | `CAL RESET` | admin | Back to the default (uncalibrated) values |
 | `RAW <x> <y>` / `RAW OFF` | control | Inject raw readings (0–4095) in place of the ADC, and switch to wired inputs; `OFF` returns to the ADC |
 
@@ -271,6 +272,7 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 | 2026-12-07 | macOS | Stick calibration (injected) | Pass: `CAL CENTRE`, `CAL RANGE`, full travel gives ±32767, dead zone, curve, persists across `REBOOT`; Workbench's `stick-cal.js` matches the board's output; `pio test -e native` 12/12 |
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 | 2026-12-08 | macOS | Firmware updates | Pass: over "COM" (130 s) and Bluetooth (84 s), verified and kept; crashing and hanging images roll back by themselves; `BOOT` switches slots; wrong images and hashes refused. Details in [firmware updates](../../docs/firmware-updates.md#tested-on-the-board-macos-2026-12-08) |
+| 2026-12-08 | macOS | `CAL SET` | Pass: valid calibration applied and read back; centre outside the range and values over 4095 give `ERR range`; one axis only gives `ERR args`; `pio test -e native` 20/20 |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
 

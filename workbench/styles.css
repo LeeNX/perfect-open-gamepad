@@ -514,3 +514,29 @@ table.slots td code {
 .auto-label {
   margin: 0 0 6px;
 }
+
+/* Compare and restore */
+dialog#restore-dialog {
+  max-width: min(900px, 95vw);
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  padding: 16px 20px;
+}
+dialog#restore-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.restore-table tr.diff td:first-child {
+  border-left: 3px solid var(--accent);
+  padding-left: 6px;
+}
+.restore-table tr.same {
+  color: var(--muted);
+}
+.restore-table .note {
+  display: block;
+  font-size: 0.85em;
+  color: var(--muted);
+}

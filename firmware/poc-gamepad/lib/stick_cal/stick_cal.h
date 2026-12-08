@@ -51,6 +51,11 @@ Config defaults(int32_t adcMax = 4095);
 // travel on each side to be meaningful.
 bool axisValid(const AxisCal &a, int32_t minSpan = 100);
 
+// Parse "<min>/<centre>/<max>" (the CAL? format) into an axis calibration.
+// False unless all three are whole numbers in 0..adcMax and the result is
+// axisValid(), so a restored calibration is never one capture would refuse.
+bool parseAxis(const char *text, AxisCal &out, int32_t adcMax = 4095);
+
 // Normalise one raw reading to -1..1 using an axis calibration.
 float normalise(int32_t raw, const AxisCal &a);
 

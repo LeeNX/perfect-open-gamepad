@@ -11,6 +11,7 @@ import {
 } from './console-client.js';
 import { parseCal, shape } from './stick-cal.js';
 import { STICK_PATTERNS, BUTTON_PATTERNS, CYCLE, CYCLE_LABEL, sample } from './simulator.js';
+import { readSettingsFile, compareSettings, restoreResult } from './settings-file.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON_COUNT = 5;
@@ -627,6 +628,106 @@ function downloadLog() {
   download(`open-gamepad-log-${fileStamp()}.txt`, header.concat(sessionLog).join('\n') + '\n', 'text/plain');
 }
 
+// --- Compare and restore -----------------------------------------------------
+
+let restoreFile = null; // parsed settings file being compared
+let restoreRows = [];
+
+async function readBoardForCompare() {
+  const s = await send('SETTINGS?');
+  const c = await send('CAL?');
+  if (!s.startsWith('SETTINGS') || !c.startsWith('CAL ')) throw new Error('the board did not send its settings');
+  return { settings: parseSettings(s), calibration: parseKeyValues(c) };
+}
+
+async function openSettingsFile(file) {
+  const { data, error } = readSettingsFile(await file.text());
+  if (error) {
+    $('settings-msg').textContent = error;
+    return;
+  }
+  restoreFile = data;
+  $('restore-msg').textContent = '';
+  await renderCompare();
+  $('restore-dialog').showModal();
+}
+
+async function renderCompare() {
+  const board = await readBoardForCompare();
+  restoreRows = compareSettings(restoreFile, board);
+  const d = restoreFile;
+  const when = d.exported ? new Date(d.exported).toLocaleString() : 'unknown time';
+  const fileFw = d.device && d.device.firmware ? d.device.firmware.version : 'unknown';
+  const boardFw = fw ? fw.info.version : '?';
+  const diffs = restoreRows.filter((r) => !r.same).length;
+  const admin = level >= 3;
+  $('restore-summary').textContent =
+    `File saved ${when} from "${(d.device && d.device.name) || 'unknown'}", firmware ${fileFw}. ` +
+    `This board: "${$('f-name').textContent}", firmware ${boardFw}. ` +
+    (diffs ? `${diffs} setting${diffs === 1 ? '' : 's'} differ.` : 'Everything matches the board.') +
+    (admin ? '' : ' Compare only: unlock admin level (Access) to restore.');
+
+  const body = $('restore-body');
+  body.replaceChildren();
+  for (const r of restoreRows) {
+    if (r.same && !$('restore-all').checked) continue;
+    const tr = document.createElement('tr');
+    tr.className = r.same ? 'same' : 'diff';
+    const name = document.createElement('td');
+    name.textContent = r.label;
+    if (r.note) {
+      const note = document.createElement('span');
+      note.className = 'note';
+      note.textContent = r.note;
+      name.append(note);
+    }
+    const b = document.createElement('td');
+    b.textContent = r.board;
+    const f = document.createElement('td');
+    f.textContent = r.file;
+    const pick = document.createElement('td');
+    if (r.restore && !r.same) {
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.checked = true;
+      box.disabled = !admin;
+      box.dataset.key = r.key;
+      box.setAttribute('aria-label', `Restore ${r.label}`);
+      pick.append(box);
+    } else pick.textContent = r.same ? 'same' : '–';
+    tr.append(name, b, f, pick);
+    body.append(tr);
+  }
+  $('btn-restore').disabled = !admin || !body.querySelector('input:checked');
+  $('btn-restore-save').disabled = !admin;
+}
+
+async function restoreSelected() {
+  const keys = [...$('restore-body').querySelectorAll('input:checked')].map((el) => el.dataset.key);
+  const rows = restoreRows.filter((r) => keys.includes(r.key));
+  if (!rows.length) return;
+  $('btn-restore').disabled = true;
+  const done = [];
+  const failed = [];
+  let reboot = false;
+  for (const r of rows) {
+    for (const cmd of r.restore) {
+      const res = restoreResult(await send(cmd).catch((e) => `ERR ${e.message}`));
+      if (res.ok) {
+        done.push(r.label);
+        reboot ||= Boolean(res.reboot);
+      } else failed.push(`${r.label}: ${res.why}`);
+    }
+  }
+  await renderCompare().catch(() => {});
+  await refreshSettings().catch(() => {});
+  await refreshCal().catch(() => {});
+  $('restore-msg').textContent =
+    (done.length ? `Restored: ${done.join(', ')}. Press "Save on the board" to keep them after a restart.` : '') +
+    (reboot ? ' Some take effect only after Save and a restart (Reboot).' : '') +
+    (failed.length ? ` Not restored: ${failed.join('; ')}.` : '');
+}
+
 // --- Settings ------------------------------------------------------------------
 
 async function applySettings(e) {
@@ -905,6 +1006,23 @@ function init() {
     exportSettings().catch((e) => ($('settings-msg').textContent = `Could not read the settings: ${e.message}`)),
   );
   $('btn-log-download').addEventListener('click', downloadLog);
+  $('btn-compare').addEventListener('click', () => $('restore-file').click());
+  $('restore-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = ''; // so choosing the same file again still fires
+    if (file)
+      openSettingsFile(file).catch((err) => ($('settings-msg').textContent = `Could not compare: ${err.message}`));
+  });
+  $('restore-all').addEventListener('change', () => renderCompare().catch(() => {}));
+  $('btn-restore').addEventListener('click', () =>
+    restoreSelected().catch((err) => ($('restore-msg').textContent = err.message)),
+  );
+  $('btn-restore-save').addEventListener('click', async () => {
+    const reply = await send('SAVE').catch((e) => `ERR ${e.message}`);
+    $('restore-msg').textContent = reply === 'OK' ? 'Saved on the board.' : `Save: ${reply}`;
+    await refreshSettings().catch(() => {});
+  });
+  $('btn-restore-close').addEventListener('click', () => $('restore-dialog').close());
   $('btn-log-clear').addEventListener('click', () => {
     sessionLog.length = 0;
     $('log').replaceChildren();

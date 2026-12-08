@@ -162,7 +162,9 @@ void printHelp() {
     reply("# keys: ledpin ledbright outmode(auto|usb|ble) dbgdefault nus blename");
     reply("#       nusdefault(0-2) pinctrl pinadmin (4-16 letters/digits, - to clear)");
     reply("#       dzinner dzouter (0-500 per mille) dzmode(radial|axial) curve(0-100)");
-    reply("# CAL? | CAL CENTRE | CAL RANGE START|STOP|CANCEL | CAL RESET | RAW? | RAW <x> <y> | RAW OFF");
+    reply(
+        "# CAL? | CAL CENTRE | CAL RANGE START|STOP|CANCEL | CAL SET <x min/c/max> <y …> | CAL RESET | RAW? | RAW <x> "
+        "<y> | RAW OFF");
     reply("# firmware: FW? | SLOTS? | OTA? (read); BOOT <n> [WIPE] | OTA BEGIN <size> <sha256> |");
     reply("#   OTA DATA <offset> <base64> | OTA END | OTA ABORT (admin)");
     reply("OK");
@@ -485,6 +487,19 @@ void handle(char *cmdLine) {
         };
         if (n == 2 && !strcasecmp(t[1], "CENTRE")) {
             result(inputsCalCentre());
+            return;
+        }
+        if (n == 4 && !strcasecmp(t[1], "SET")) {
+            // CAL SET <min>/<centre>/<max> <min>/<centre>/<max>: restore a
+            // calibration, e.g. from a WB settings file (same format as CAL?).
+            stickcal::AxisCal x, y;
+            if (!stickcal::parseAxis(t[2], x) || !stickcal::parseAxis(t[3], y)) {
+                reply("ERR range");
+                return;
+            }
+            inputsCalRangeCancel();
+            settingsSetCalibration(x, y);
+            reply("OK");
             return;
         }
         if (n == 2 && !strcasecmp(t[1], "RESET")) {

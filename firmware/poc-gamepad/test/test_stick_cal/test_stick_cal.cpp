@@ -133,6 +133,30 @@ void test_axis_valid() {
     TEST_ASSERT_FALSE(axisValid({4095, 2048, 0}));     // reversed
 }
 
+void test_parse_axis() {
+    stickcal::AxisCal a{};
+    TEST_ASSERT_TRUE(stickcal::parseAxis("150/2048/3950", a));
+    TEST_ASSERT_EQUAL_INT32(150, a.min);
+    TEST_ASSERT_EQUAL_INT32(2048, a.centre);
+    TEST_ASSERT_EQUAL_INT32(3950, a.max);
+    stickcal::AxisCal untouched{1, 2, 3};
+    const char *bad[] = {"",
+                         "1/2",
+                         "1/2/3/4",
+                         "150/2048/3950x",
+                         "-1/2048/3950",
+                         "150/2048/4096",
+                         "150 /2048/3950",
+                         "2048/150/3950",
+                         "2000/2048/2100",
+                         "a/b/c"};
+    for (const char *s : bad) {
+        TEST_ASSERT_FALSE_MESSAGE(stickcal::parseAxis(s, untouched), s);
+        TEST_ASSERT_EQUAL_INT32(1, untouched.min);
+    }
+    TEST_ASSERT_FALSE(stickcal::parseAxis(nullptr, untouched));
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_centre_is_zero);
@@ -147,5 +171,6 @@ int main(int, char **) {
     RUN_TEST(test_curve_softens_middle_keeps_ends);
     RUN_TEST(test_output_is_monotonic);
     RUN_TEST(test_axis_valid);
+    RUN_TEST(test_parse_axis);
     return UNITY_END();
 }
