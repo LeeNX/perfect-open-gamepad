@@ -96,6 +96,7 @@
           </div>
           <progress id="fw-progress" max="1" value="0" hidden></progress>
           <p id="fw-progress-text" class="small" role="status"></p>
+          <p id="fw-progress-time" class="small muted" hidden></p>
         </div>
       </section>
 
@@ -282,6 +283,10 @@
             <button id="btn-compare" type="button">Compare or restore from a file…</button>
             <input id="restore-file" type="file" accept=".json,application/json" hidden />
           </div>
+          <p id="settings-unsaved" class="warning small" hidden>
+            Applied but not saved: these changes, including any PINs, are lost when the board restarts (also after a
+            firmware update). Press <strong>Save</strong> to keep them.
+          </p>
           <p id="settings-msg" class="small" role="status"></p>
         </form>
       </section>

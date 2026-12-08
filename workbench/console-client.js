@@ -72,8 +72,10 @@ export function parseSlots(line) {
 export class ConsoleClient {
   // transport: { write(text): Promise, close(): Promise }; call feed() with
   // incoming text. onLog(line) receives log lines; onClose() on disconnect.
-  constructor(transport, { onLog = () => {}, onTraffic = () => {} } = {}) {
+  // timeoutMs: how long a command waits for its reply unless it says otherwise.
+  constructor(transport, { onLog = () => {}, onTraffic = () => {}, timeoutMs = 2500 } = {}) {
     this.transport = transport;
+    this.timeoutMs = timeoutMs;
     this.onLog = onLog;
     this.onTraffic = onTraffic;
     this.buffer = '';
@@ -82,7 +84,9 @@ export class ConsoleClient {
   }
 
   feed(text) {
-    this.buffer += text;
+    // NUL bytes are never part of the protocol; older firmware sent one after
+    // its Bluetooth greeting, which hid the next reply.
+    this.buffer += text.replaceAll('\0', '');
     let i;
     while ((i = this.buffer.indexOf('\n')) >= 0) {
       const line = this.buffer.slice(0, i).replace(/\r$/, '');
@@ -106,7 +110,7 @@ export class ConsoleClient {
 
   // Send one command and resolve with its reply line. Commands are sent one
   // at a time, in order.
-  command(cmd, timeoutMs = 2500) {
+  command(cmd, timeoutMs = this.timeoutMs) {
     return new Promise((resolve, reject) => {
       this.queue.push({ cmd, timeoutMs, resolve, reject, match: replyMatcher(cmd) });
       this.pump();

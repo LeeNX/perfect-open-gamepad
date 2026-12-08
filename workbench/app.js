@@ -38,6 +38,8 @@ let quietReply = false; // the next reply belongs to a hidden command
 let lastBle = null; // the Bluetooth device last connected, for reconnecting after a restart
 let sessionPin = null; // the last PIN that unlocked, in memory only, to unlock again after a restart
 let keepConnected = false; // reconnect by itself when Bluetooth drops (during an update)
+let expectRestart = false; // OTA END sent: the board restarts, and a dropped link is expected
+let reconnectNote = ''; // what reconnecting is up to, for the Firmware card
 let updating = null; // the Updater while an update runs
 let fwImage = null; // { bytes, marker, sha, name } chosen for installing
 
@@ -118,21 +120,36 @@ function setConnectedUi(connected) {
     $('slots-body').replaceChildren();
     $('fw-rollback').hidden = true;
     $('fw-msg').textContent = '';
+    $('settings-unsaved').hidden = true;
   }
 }
 
 // Returns true once connected. `device`: reconnect to this Bluetooth device
 // without the chooser (after a restart), and unlock again with sessionPin.
-async function connect(kind, { device = null } = {}) {
+// `quiet`: a failure is one of several reconnect attempts, so it is reported as
+// information rather than an error.
+async function connect(kind, { device = null, quiet = false } = {}) {
   try {
-    setStatus(device ? 'Reconnecting…' : kind === 'serial' ? "Choose the board's COM port…" : 'Choose "POG PoC"…');
+    setStatus(
+      device
+        ? reconnectNote || 'Reconnecting…'
+        : kind === 'serial'
+          ? "Choose the board's COM port…"
+          : 'Choose "POG PoC"…',
+    );
     const handlers = {
       onText: (text) => client && client.feed(text),
       onClose: () => disconnected('Connection closed.'),
     };
     transport = kind === 'serial' ? await openSerial(handlers) : await openBluetooth({ ...handlers, device });
     if (transport.device) lastBle = transport.device;
-    client = new ConsoleClient(transport, { onLog: (l) => log(l, l.startsWith('#') ? 'info' : ''), onTraffic });
+    client = new ConsoleClient(transport, {
+      onLog: (l) => log(l, l.startsWith('#') ? 'info' : ''),
+      onTraffic,
+      // Bluetooth replies can take a few seconds just after connecting, while
+      // the computer sets up encryption and the connection.
+      timeoutMs: kind === 'ble' ? 6000 : 2500,
+    });
     setConnectedUi(true);
     setStatus('Connected, waiting for the board…');
 
@@ -148,7 +165,20 @@ async function connect(kind, { device = null } = {}) {
     }
     if (!alive) throw new Error('The board did not answer PING.');
 
-    if (device && sessionPin) await send(`AUTH ${sessionPin}`).catch(() => {});
+    if (device && sessionPin) {
+      const reply = await send(`AUTH ${sessionPin}`).catch((e) => `ERR ${e.message}`);
+      if (!reply.startsWith('OK')) {
+        sessionPin = null;
+        const why =
+          reply === 'ERR auth'
+            ? 'the PIN no longer matches (a PIN that was set but not saved is lost when the board restarts)'
+            : reply === 'ERR insecure'
+              ? 'the Bluetooth link is not encrypted yet'
+              : reply;
+        log(`# WB: reconnected, but could not unlock again: ${why}. Enter a PIN under Access.`, 'err');
+        $('auth-msg').textContent = `Not unlocked after the restart: ${why}.`;
+      }
+    }
     await refreshAll();
     linkKind = kind;
     setStatus(`Connected over ${kind === 'serial' ? 'USB serial (COM)' : 'Bluetooth (NUS)'}.`, true);
@@ -160,19 +190,32 @@ async function connect(kind, { device = null } = {}) {
       setStatus('No device chosen.');
       return false;
     }
-    log(String(err && err.message ? err.message : err), 'err');
+    const msg = String(err && err.message ? err.message : err);
     await disconnect();
-    setStatus('Could not connect: ' + (err && err.message ? err.message : err));
+    if (quiet) {
+      log(`# WB: not back yet (${msg}); trying again.`, 'info');
+      return false;
+    }
+    log(msg, 'err');
+    setStatus('Could not connect: ' + msg);
     return false;
   }
 }
 
 // After a restart over Bluetooth: try to reconnect for about half a minute.
 async function reconnectBle() {
-  for (let i = 0; i < 12 && keepConnected && !client; i++) {
+  const tries = 12;
+  for (let i = 1; i <= tries && keepConnected && !client; i++) {
+    reconnectNote = `${expectRestart ? 'The board is restarting; reconnecting' : 'Reconnecting'} (attempt ${i} of ${tries})…`;
+    setStatus(reconnectNote);
     await sleep(2500);
-    if (!client && (await connect('ble', { device: lastBle }))) return;
+    if (!client && (await connect('ble', { device: lastBle, quiet: true }))) {
+      reconnectNote = '';
+      log('# WB: reconnected.', 'info');
+      return;
+    }
   }
+  reconnectNote = '';
   if (!client) setStatus('Could not reconnect by itself; connect again with the button above.');
 }
 
@@ -189,6 +232,9 @@ async function disconnect() {
 
 function disconnected(reason) {
   if (!client) return;
+  if (expectRestart)
+    reason =
+      '# WB: the connection dropped because the board is restarting into the new firmware, as expected; reconnecting by itself.';
   log(reason, 'info');
   disconnect().then(() => {
     setStatus(reason);
@@ -198,9 +244,19 @@ function disconnected(reason) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// A question ("…?") that gets no reply in time is asked once more before
+// giving up: over Bluetooth a reply is now and then held up for a few seconds,
+// and one slow reply shouldn't drop the connection.
 async function send(cmd, timeoutMs) {
   if (!client) throw new Error('Not connected');
-  return client.command(cmd, timeoutMs);
+  try {
+    return await client.command(cmd, timeoutMs);
+  } catch (err) {
+    const question = cmd.trim().split(/\s+/)[0].endsWith('?');
+    if (!question || !client || !/^timeout/.test(err.message)) throw err;
+    log(`# WB: no reply to ${cmd} in time; asking again.`, 'info');
+    return client.command(cmd, timeoutMs);
+  }
 }
 
 // --- Data ------------------------------------------------------------------
@@ -256,7 +312,8 @@ async function refreshSettings() {
       input.placeholder = value === 'set' ? 'set (unchanged)' : 'not set';
     } else input.value = value;
   }
-  $('settings-msg').textContent = loadedSettings.dirty === '1' ? 'There are applied changes not yet saved.' : '';
+  $('settings-unsaved').hidden = loadedSettings.dirty !== '1';
+  $('settings-msg').textContent = '';
   applyLevel();
 }
 
@@ -509,6 +566,48 @@ function fwInstallMessage(text, cls = '') {
   $('fw-progress-text').className = `small ${cls}`.trim();
 }
 
+// Time spent on an install, shown under the progress bar and updated every
+// second: elapsed in all phases, and while sending an estimate of the time left
+// (from the average rate so far, once there is enough to go on).
+let installTime = null;
+const ETA_MIN_BYTES = 4096;
+const ETA_MIN_MS = 2000;
+
+function mmss(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function startInstallTime() {
+  installTime = { started: Date.now(), sendStart: 0, sendEnd: 0, done: 0, total: 0, rate: 0, at: 0 };
+  $('fw-progress-time').hidden = false;
+  installTime.timer = setInterval(showInstallTime, 1000);
+  showInstallTime();
+}
+
+function showInstallTime() {
+  if (!installTime) return;
+  const t = installTime;
+  const now = Date.now();
+  let text = `${mmss(now - t.started)} so far`;
+  if (t.sendStart && !t.sendEnd) {
+    if (t.done < ETA_MIN_BYTES || now - t.sendStart < ETA_MIN_MS || t.rate <= 0)
+      text += ' · working out the time left…';
+    else text += ` · about ${mmss(((t.total - t.done) / t.rate) * 1000 - (now - t.at))} left`;
+  }
+  $('fw-progress-time').textContent = text;
+}
+
+function stopInstallTime() {
+  if (!installTime) return null;
+  clearInterval(installTime.timer);
+  const t = installTime;
+  installTime = null;
+  const sent = t.sendStart && t.sendEnd ? `, sending ${mmss(t.sendEnd - t.sendStart)}` : '';
+  $('fw-progress-time').textContent = `Took ${mmss(Date.now() - t.started)} in all${sent}.`;
+  return t;
+}
+
 function updateInstallButton() {
   const why = !fwImage
     ? 'Choose a firmware file first'
@@ -557,7 +656,21 @@ async function installFirmware() {
         'The board keeps running while it receives the file, then restarts into the new firmware, which runs on ' +
         'trial for 15 seconds. If it crashes or hangs, the board goes back to the current firmware by itself. ' +
         'Settings and pairings are kept.' +
-        (viaBle ? '\n\nOver Bluetooth this takes a minute or two; keep this tab open and the computer awake.' : ''),
+        (viaBle
+          ? '\n\nOver Bluetooth this takes a minute or two; keep this tab open and the computer awake. ' +
+            'When the board restarts the Bluetooth connection drops for a few seconds; the WB reconnects by itself ' +
+            '(this can take up to half a minute) and then follows the trial.'
+          : '\n\nWhen the board restarts, the console goes quiet for a few seconds; the WB waits for it.'),
+    )
+  )
+    return;
+
+  if (
+    loadedSettings &&
+    loadedSettings.dirty === '1' &&
+    !confirm(
+      'The board has settings changes that are applied but not saved (PINs included). The restart at the end of ' +
+        'the update discards them.\n\nInstall anyway? (Cancel, then press Save in the Settings card, to keep them.)',
     )
   )
     return;
@@ -573,16 +686,27 @@ async function installFirmware() {
       const bar = $('fw-progress');
       bar.hidden = false;
       bar.value = total ? done / total : 0;
+      const t = installTime;
       if (phase === 'begin') fwInstallMessage('Starting…');
       else if (phase === 'send') {
-        const left = rate > 0 ? Math.ceil((total - done) / rate) : 0;
+        if (t) {
+          if (!t.sendStart) t.sendStart = Date.now();
+          Object.assign(t, { done, total, rate, at: Date.now() });
+        }
         fwInstallMessage(
-          `Sending: ${Math.floor((done / total) * 100)} %, ${(rate / 1024).toFixed(1)} KB/s, about ${left} s left.`,
+          `Sending: ${Math.floor((done / total) * 100)} % (${Math.floor(done / 1024)} of ${Math.ceil(total / 1024)} KB), ${(rate / 1024).toFixed(1)} KB/s.`,
         );
-      } else if (phase === 'verify') fwInstallMessage('Checking the board’s copy against the file…');
-      else if (phase === 'end') fwInstallMessage('Installing…');
+      } else if (phase === 'verify') {
+        if (t && !t.sendEnd) t.sendEnd = Date.now();
+        fwInstallMessage('Checking the board’s copy against the file…');
+      } else if (phase === 'end') {
+        expectRestart = true;
+        fwInstallMessage('Installing…');
+      }
+      showInstallTime();
     },
   });
+  startInstallTime();
   $('btn-fw-cancel').hidden = false;
   updateInstallButton();
   if (viaBle && !(transport && transport.dataPath))
@@ -600,6 +724,7 @@ async function installFirmware() {
   $('btn-fw-cancel').hidden = true;
   if (!result.ok) {
     keepConnected = false;
+    expectRestart = false;
     fwInstallMessage(result.message, 'err-text');
     finishInstall();
     return;
@@ -607,15 +732,24 @@ async function installFirmware() {
 
   const secs = ((Date.now() - started) / 1000).toFixed(0);
   log(`# WB: firmware sent and checked in ${secs} s; the board is restarting into slot ${result.slot}.`, 'info');
-  fwInstallMessage(`Sent and checked in ${secs} s. Restarting into slot ${result.slot}…`);
+  fwInstallMessage(
+    `Sent and checked in ${secs} s. The board is restarting into slot ${result.slot}: ` +
+      (viaBle
+        ? 'the Bluetooth connection drops for a few seconds and the WB reconnects by itself.'
+        : 'the console goes quiet for a few seconds.'),
+    'warning',
+  );
   const outcome = await watchTrial(oldSlot, fwImage.marker.version);
   keepConnected = false;
+  expectRestart = false;
   fwInstallMessage(outcome.text, outcome.ok ? 'ok-text' : 'err-text');
   log(`# WB: ${outcome.text}`, 'info');
   finishInstall();
 }
 
 function finishInstall() {
+  const t = stopInstallTime();
+  if (t) log(`# WB: ${$('fw-progress-time').textContent}`, 'info');
   updating = null;
   $('btn-fw-cancel').hidden = true;
   if (client) startPolling(linkKind === 'serial' ? 300 : 600);
@@ -629,12 +763,16 @@ async function watchTrial(oldSlot, version) {
   const deadline = Date.now() + TRIAL_MS + 60000;
   while (Date.now() < deadline) {
     await sleep(1500);
-    if (!client) continue; // Bluetooth reconnecting
+    if (!client) {
+      // Bluetooth reconnecting
+      if (reconnectNote) fwInstallMessage(reconnectNote, 'warning');
+      continue;
+    }
     let info;
     try {
       info = parseKeyValues(await send('FW?', 2000));
     } catch {
-      fwInstallMessage('Waiting for the board…');
+      fwInstallMessage('Waiting for the board to finish restarting…', 'warning');
       continue;
     }
     if (!info.version) continue;
@@ -1243,7 +1381,10 @@ function init() {
     $('auth-pin').value = '';
     if (reply.startsWith('OK')) sessionPin = pin; // kept in memory only, to unlock again after an update's restart
     const messages = {
-      'ERR auth': 'Wrong PIN.',
+      'ERR auth':
+        loadedSettings && loadedSettings.pinctrl === 'unset' && loadedSettings.pinadmin === 'unset'
+          ? 'The board has no PIN set (one set but not saved is lost when it restarts). Set one over "COM" and press Save.'
+          : 'Wrong PIN.',
       'ERR locked': 'Too many wrong PINs; try again in 30 seconds.',
       'ERR insecure': 'The Bluetooth link is not encrypted. Pair the board with this computer first.',
     };

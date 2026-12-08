@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <NimBLEDevice.h>
 #include <NuSerial.hpp>
+#include <algorithm>
 
 #include "debug_console.h"
 #include "ota_ble.h"
@@ -20,6 +21,8 @@ constexpr const char *kScanName = "POG PoC";
 constexpr uint32_t kGreetDelayMs = 500;
 
 bool nusStarted = false;
+
+void sendLine(const char *text, size_t len) { NuSerial.write(reinterpret_cast<const uint8_t *>(text), len); }
 size_t lastSubscribers = 0;
 uint32_t greetAt = 0;  // 0 = no greeting pending
 
@@ -96,8 +99,13 @@ void nusConsolePoll() {
     } else if (greetAt != 0 && static_cast<int32_t>(millis() - greetAt) >= 0) {
         greetAt = 0;
         // One write per line: each write is a notification (see debug_console.cpp).
-        NuSerial.printf("hello %s %d\n", kProfileId, kProtoVersion);
-        NuSerial.printf("# POG PoC console. Send HELP for commands.\n");
+        // Not NuSerial.printf: it also sends the string's closing NUL, which
+        // then starts the next line and hid the reply that followed.
+        char line[64];
+        int n = snprintf(line, sizeof line, "hello %s %d\n", kProfileId, kProtoVersion);
+        if (n > 0) sendLine(line, std::min(static_cast<size_t>(n), sizeof line - 1));
+        static const char kGreeting[] = "# POG PoC console. Send HELP for commands.\n";
+        sendLine(kGreeting, sizeof kGreeting - 1);
     }
     lastSubscribers = subs;
 }

@@ -570,3 +570,6 @@ dialog#restore-dialog::backdrop {
   color: var(--muted);
   vertical-align: middle;
 }
+.muted {
+  color: var(--muted);
+}
