@@ -1,8 +1,16 @@
 // Open Gamepad Workbench (WB): connects over Web Serial ("COM") or Web Bluetooth
 // (NUS) and drives the firmware's console. See docs/command-set.md.
 
-import { ConsoleClient, openSerial, openBluetooth, parseSettings, parseKeyValues } from './console-client.js';
+import {
+  ConsoleClient,
+  openSerial,
+  openBluetooth,
+  parseSettings,
+  parseKeyValues,
+  parseSlots,
+} from './console-client.js';
 import { parseCal, shape } from './stick-cal.js';
+import { STICK_PATTERNS, BUTTON_PATTERNS, CYCLE, CYCLE_LABEL, sample } from './simulator.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON_COUNT = 5;
@@ -18,10 +26,22 @@ let loadedSettings = {};
 let pressed = 0; // bitmask of buttons pressed from this page
 let cal = null; // parsed CAL? reply
 let pollEvery = 1; // poll RAW? every N ticks (more often over serial)
+let fw = null; // parsed FW? and SLOTS? replies
+let fwTimer = null; // refreshes the firmware card when a trial ends
+let linkKind = null; // 'serial' or 'ble'
+const auto = { timer: null, start: 0, busy: false, mask: 0, x: null, y: null, shown: '', ticks: 0, trail: [] }; // simulator
+const SIM_COMMANDS = new Set(['AXIS', 'PRESS', 'RELEASE']);
+let quietReply = false; // the next reply belongs to a hidden command
 
 // --- Log -------------------------------------------------------------------
 
+// Everything shown in the console this session, with times, for "Download log".
+const sessionLog = [];
+const SESSION_LOG_MAX = 20000;
+
 function log(text, cls = '') {
+  sessionLog.push(`${new Date().toISOString()} ${text}`);
+  if (sessionLog.length > SESSION_LOG_MAX) sessionLog.splice(0, sessionLog.length - SESSION_LOG_MAX);
   const el = $('log');
   const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 4;
   const line = document.createElement('div');
@@ -34,6 +54,15 @@ function log(text, cls = '') {
 
 function onTraffic(dir, line) {
   const word = line.split(/\s+/)[0].toUpperCase();
+  // While the simulator runs, hide its stream of commands and their replies.
+  if (!$('show-polls').checked) {
+    if (dir === 'tx') quietReply = auto.timer !== null && SIM_COMMANDS.has(word);
+    else if (quietReply) {
+      quietReply = false;
+      return;
+    }
+    if (quietReply) return;
+  }
   if (!$('show-polls').checked && (POLL_COMMANDS.has(word) || lastPollReply(word, dir, line))) return;
   log((dir === 'tx' ? '> ' : '') + line, dir === 'tx' ? 'tx' : line.startsWith('ERR') ? 'err' : '');
 }
@@ -55,6 +84,7 @@ function setConnectedUi(connected) {
   $('btn-ble').hidden = connected;
   $('btn-disconnect').hidden = !connected;
   if (!connected) {
+    stopAuto(false, 'Stopped: disconnected.');
     level = 0;
     applyLevel();
     for (const id of [
@@ -69,8 +99,15 @@ function setConnectedUi(connected) {
       'f-src',
       'f-x',
       'f-y',
+      'f-fwver',
+      'f-fwstate',
     ])
       $(id).textContent = '–';
+    clearTimeout(fwTimer);
+    fw = null;
+    $('slots-body').replaceChildren();
+    $('fw-rollback').hidden = true;
+    $('fw-msg').textContent = '';
   }
 }
 
@@ -99,6 +136,7 @@ async function connect(kind) {
     if (!alive) throw new Error('The board did not answer PING.');
 
     await refreshAll();
+    linkKind = kind;
     setStatus(`Connected over ${kind === 'serial' ? 'USB serial (COM)' : 'Bluetooth (NUS)'}.`, true);
     pollEvery = kind === 'serial' ? 1 : 2;
     startPolling(kind === 'serial' ? 300 : 600);
@@ -149,6 +187,7 @@ async function refreshAll() {
     await refreshSettings();
     await refreshStats();
     await refreshCal();
+    await refreshFirmware();
   }
 }
 
@@ -169,7 +208,8 @@ function applyLevel() {
     for (const ctl of el.querySelectorAll('button, input, select')) {
       // Settings inputs are readable at level 1 but editable only at 3.
       const needed = ctl.closest('[data-level="3"]') || (el.id === 'card-settings' && !ctl.closest('.row')) ? 3 : need;
-      ctl.disabled = !(client && level >= needed);
+      // data-blocked: not allowed right now whatever the level (e.g. the running slot).
+      ctl.disabled = !(client && level >= needed) || ctl.dataset.blocked === '1';
     }
   }
 }
@@ -214,16 +254,145 @@ function formatUptime(ms) {
   return h ? `${h} h ${m} min` : m ? `${m} min ${s % 60} s` : `${s} s`;
 }
 
+const stickTrail = []; // recent Live state positions, newest first
+
 function showState(st) {
   const buttons = parseInt(st.buttons, 16) || 0;
   for (let i = 0; i < BUTTON_COUNT; i++) $(`ind-${i + 1}`).classList.toggle('on', Boolean(buttons & (1 << i)));
   const x = Number(st.x) || 0;
   const y = Number(st.y) || 0;
-  $('stick-dot').style.left = `${50 + (x / 32767) * 42}%`;
-  $('stick-dot').style.top = `${50 + (y / 32767) * 42}%`;
+  const pos = [`${50 + (x / 32767) * 42}%`, `${50 + (y / 32767) * 42}%`];
+  // Trail: each ghost takes the position the one before it had.
+  stickTrail.unshift(pos);
+  stickTrail.length = Math.min(stickTrail.length, 4);
+  ['stick-dot', 'stick-ghost-1', 'stick-ghost-2', 'stick-ghost-3'].forEach((id, i) => {
+    const [left, top] = stickTrail[Math.min(i, stickTrail.length - 1)];
+    $(id).style.left = left;
+    $(id).style.top = top;
+  });
   $('f-src').textContent = st.src === 'serial' ? 'test controls' : 'wired inputs';
   $('f-x').textContent = x;
   $('f-y').textContent = y;
+  $('auto-actual').setAttribute('cx', (x / 32767).toFixed(3));
+  $('auto-actual').setAttribute('cy', (y / 32767).toFixed(3));
+}
+
+// --- Firmware slots ----------------------------------------------------------
+
+const SLOT_STATES = {
+  pending: 'on trial',
+  valid: 'kept (passed its trial)',
+  undefined: 'flashed directly (no trial)',
+  new: 'installed, not started yet',
+  invalid: 'failed its trial',
+  aborted: 'failed its trial',
+  none: 'unknown',
+};
+
+async function refreshFirmware() {
+  const info = parseKeyValues(await send('FW?'));
+  const slotsReply = await send('SLOTS?');
+  if (!info.version || !slotsReply.startsWith('SLOTS')) return;
+  fw = { info, ...parseSlots(slotsReply) };
+  renderFirmware();
+  // During a trial, look again once it should be over.
+  clearTimeout(fwTimer);
+  const left = Number(info.trial_ms || 0);
+  if (left > 0) fwTimer = setTimeout(() => client && refreshFirmware().catch(() => {}), left + 1500);
+}
+
+function renderFirmware() {
+  const { info, running, boot, slots } = fw;
+  const left = Number(info.trial_ms || 0);
+  $('f-fwver').textContent = `${info.version} (${info.profile}, ${info.chip})`;
+  $('f-fwstate').textContent =
+    info.state === 'pending'
+      ? `On trial in slot ${running}: kept after ${Math.ceil(left / 1000)} more seconds if it keeps running`
+      : `Running from slot ${running}, ${SLOT_STATES[info.state] || info.state}`;
+  const rb = $('fw-rollback');
+  rb.hidden = info.rollback !== '1';
+  rb.textContent =
+    'The last update or slot switch failed its trial, so the board went back to this firmware by itself.';
+
+  const onTrial = info.state === 'pending';
+  const body = $('slots-body');
+  body.replaceChildren();
+  for (const s of slots) {
+    const tr = document.createElement('tr');
+    const version = info[String(s.index)];
+    const cells = [document.createElement('td'), document.createElement('td'), document.createElement('td')];
+    cells[0].textContent = String(s.index);
+    if (s.index === running) cells[0].append(tag('running', 'running'));
+    if (s.index === boot && boot !== running) cells[0].append(tag('starts next'));
+
+    if (s.empty) cells[1].textContent = 'empty';
+    else {
+      cells[1].textContent = version && version !== 'unknown' ? version : 'not recorded';
+      const code = document.createElement('code');
+      code.textContent = s.sha.slice(0, 12);
+      code.title = `SHA-256 ${s.sha}`;
+      cells[1].append(document.createElement('br'), code);
+    }
+
+    let state = s.empty ? '–' : SLOT_STATES[s.state] || s.state;
+    if (!s.empty && s.index !== running && (s.state === 'valid' || s.state === 'undefined'))
+      state += onTrial ? '; fallback if the trial fails' : '; previous version';
+    cells[2].textContent = state;
+
+    const action = document.createElement('td');
+    action.dataset.level = '3';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Start this slot';
+    const why =
+      s.index === running
+        ? 'Already running'
+        : s.empty
+          ? 'Nothing installed in this slot'
+          : onTrial
+            ? 'Wait until the current firmware has finished its trial'
+            : s.state === 'invalid' || s.state === 'aborted'
+              ? 'This firmware failed its trial'
+              : '';
+    b.dataset.blocked = why ? '1' : '0';
+    b.title = why || `Restart into slot ${s.index}`;
+    b.addEventListener('click', () => bootSlot(s.index, cells[1].firstChild.textContent));
+    action.append(b);
+
+    tr.append(...cells, action);
+    body.append(tr);
+  }
+  applyLevel();
+}
+
+function tag(text, cls = '') {
+  const span = document.createElement('span');
+  span.className = `slot-tag ${cls}`.trim();
+  span.textContent = text;
+  return span;
+}
+
+const BOOT_ERRORS = {
+  'ERR no_such_slot': 'There is no such slot.',
+  'ERR slot_empty': 'Nothing is installed in that slot.',
+  'ERR image_invalid': 'The firmware in that slot is damaged or not a valid program.',
+  'ERR busy': 'An update is being received; wait for it to finish or abort it.',
+  'ERR denied': 'Needs admin access.',
+};
+
+async function bootSlot(index, version) {
+  if (
+    !confirm(
+      `Restart into slot ${index} (${version})?\n\nIt runs on trial for 15 seconds. If it crashes or hangs, the board ` +
+        'goes back to the current firmware by itself. Settings and pairings are kept.',
+    )
+  )
+    return;
+  const reply = await send(`BOOT ${index}`).catch((e) => `ERR ${e.message}`);
+  $('fw-msg').textContent =
+    reply === 'OK'
+      ? 'Restarting into the other slot. Reconnect once the board is back (a few seconds).'
+      : BOOT_ERRORS[reply] || reply;
 }
 
 // --- Polling ---------------------------------------------------------------
@@ -302,6 +471,160 @@ function resetControls() {
   for (const b of $('press-buttons').querySelectorAll('button')) b.setAttribute('aria-pressed', 'false');
   $('ctl-x').value = 0;
   $('ctl-y').value = 0;
+}
+
+// --- Simulator -----------------------------------------------------------------
+
+function autoOptions() {
+  return { stick: $('auto-stick').value, buttons: $('auto-buttons').value };
+}
+
+async function startAuto() {
+  if (!client || auto.timer) return;
+  const reply = await send('RESET').catch((e) => `ERR ${e.message}`);
+  if (reply !== 'OK') {
+    $('auto-msg').textContent = reply === 'ERR denied' ? 'Needs control access.' : reply;
+    return;
+  }
+  resetControls();
+  Object.assign(auto, {
+    start: performance.now(),
+    busy: false,
+    mask: 0,
+    x: null,
+    y: null,
+    shown: '',
+    ticks: 0,
+    trail: [],
+  });
+  // Bluetooth round trips are slower: sample less often there.
+  auto.timer = setInterval(autoTick, linkKind === 'ble' ? 100 : 40);
+  $('btn-auto').textContent = 'Stop simulator';
+}
+
+async function autoTick() {
+  if (!client || auto.busy) return;
+  auto.busy = true;
+  try {
+    const s = sample(
+      (performance.now() - auto.start) / 1000,
+      Number($('auto-speed').value),
+      autoOptions(),
+      BUTTON_COUNT,
+    );
+    const label = `Running: ${STICK_PATTERNS[s.stick].label.toLowerCase()}, buttons ${BUTTON_PATTERNS[s.buttons].label.toLowerCase()}.`;
+    if (label !== auto.shown) $('auto-msg').textContent = auto.shown = label;
+    $('ctl-x').value = s.x;
+    $('ctl-y').value = s.y;
+    showAutoTarget(s);
+    const cmds = [];
+    if (s.x !== auto.x) cmds.push([`AXIS x ${s.x}`, () => (auto.x = s.x)]);
+    if (s.y !== auto.y) cmds.push([`AXIS y ${s.y}`, () => (auto.y = s.y)]);
+    for (let i = 0; i < BUTTON_COUNT; i++) {
+      const bit = 1 << i;
+      if ((s.mask ^ auto.mask) & bit) {
+        const on = Boolean(s.mask & bit);
+        cmds.push([
+          `${on ? 'PRESS' : 'RELEASE'} ${i + 1}`,
+          () => (auto.mask = on ? auto.mask | bit : auto.mask & ~bit),
+        ]);
+      }
+    }
+    for (const [cmd, done] of cmds) {
+      if (!auto.timer) break;
+      const reply = await send(cmd);
+      if (reply === 'OK') done();
+      else if (reply === 'ERR denied') return stopAuto(false, 'Stopped: needs control access.');
+    }
+    // Read back what the board is sending far more often than the normal
+    // poll, so short presses show in Live state too.
+    if (auto.timer && ++auto.ticks % (linkKind === 'ble' ? 2 : 1) === 0)
+      showState(parseKeyValues(await send('STATE?')));
+  } catch {
+    /* a timeout: try again on the next tick */
+  } finally {
+    auto.busy = false;
+  }
+}
+
+function showAutoTarget(s) {
+  const x = s.x / 32767;
+  const y = s.y / 32767;
+  $('auto-target').setAttribute('cx', x.toFixed(3));
+  $('auto-target').setAttribute('cy', y.toFixed(3));
+  auto.trail.push(`${x.toFixed(3)},${y.toFixed(3)}`);
+  if (auto.trail.length > 40) auto.trail.shift();
+  $('auto-trail').setAttribute('points', auto.trail.join(' '));
+  for (let i = 0; i < BUTTON_COUNT; i++) {
+    const on = Boolean(s.mask & (1 << i));
+    $(`auto-ind-${i + 1}`).classList.toggle('on', on);
+    // The test-control toggles follow the simulator too.
+    $('press-buttons').children[i].setAttribute('aria-pressed', String(on));
+  }
+}
+
+async function stopAuto(release = true, message = 'Stopped.') {
+  if (!auto.timer) return;
+  clearInterval(auto.timer);
+  auto.timer = null;
+  $('btn-auto').textContent = 'Start simulator';
+  $('auto-msg').textContent = message;
+  if (release && client) await send('RESET').catch(() => {});
+  resetControls();
+  auto.trail = [];
+  $('auto-trail').setAttribute('points', '');
+  showAutoTarget({ x: 0, y: 0, mask: 0 });
+  auto.trail = [];
+}
+
+// --- Downloads -----------------------------------------------------------------
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// 2026-12-08T09-15-02, safe in file names on every OS.
+const fileStamp = () => new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+
+// Settings, calibration and firmware details, read fresh from the board. PINs
+// are never sent by the board (SETTINGS? only says whether each one is set).
+async function exportSettings() {
+  const raw = {};
+  for (const cmd of ['ID?', 'NAME?', 'SETTINGS?', 'CAL?', 'FW?', 'SLOTS?', 'CONFIG?', 'LINK?'])
+    raw[cmd] = await send(cmd).catch((e) => `ERR ${e.message}`);
+  const data = {
+    format: 'open-gamepad-settings',
+    version: 1,
+    exported: new Date().toISOString(),
+    link: linkKind,
+    device: {
+      id: raw['ID?'].replace(/^ID\s+/, ''),
+      name: raw['NAME?'].replace(/^NAME\s+/, ''),
+      firmware: parseKeyValues(raw['FW?']),
+    },
+    settings: raw['SETTINGS?'].startsWith('SETTINGS') ? parseSettings(raw['SETTINGS?']) : null,
+    calibration: raw['CAL?'].startsWith('CAL ') ? parseKeyValues(raw['CAL?']) : null,
+    slots: raw['SLOTS?'].startsWith('SLOTS') ? parseSlots(raw['SLOTS?']) : null,
+    replies: raw, // the board's own words, for bug reports
+  };
+  download(`open-gamepad-settings-${fileStamp()}.json`, JSON.stringify(data, null, 2) + '\n', 'application/json');
+  $('settings-msg').textContent = 'Settings downloaded. PINs are not included.';
+}
+
+function downloadLog() {
+  const header = [
+    '# Open Gamepad Workbench console log',
+    `# Saved ${new Date().toISOString()}`,
+    `# Board: ${$('f-id').textContent} (${$('f-name').textContent}), link: ${linkKind || 'not connected'}`,
+    `# Polling commands ${$('show-polls').checked ? 'shown' : 'hidden'}; lines are "time text", "> " marks commands sent`,
+    '',
+  ];
+  download(`open-gamepad-log-${fileStamp()}.txt`, header.concat(sessionLog).join('\n') + '\n', 'text/plain');
 }
 
 // --- Settings ------------------------------------------------------------------
@@ -545,15 +868,47 @@ function init() {
     sendY(0);
   });
   $('btn-reset').addEventListener('click', async () => {
+    await stopAuto(false);
     await send('RESET').catch(() => {});
     resetControls();
   });
   $('btn-gpio').addEventListener('click', async () => {
+    await stopAuto();
     await send('DEBUG OFF').catch(() => {});
     resetControls();
   });
 
+  // Simulator
+  for (const [id, patterns] of [
+    ['auto-stick', STICK_PATTERNS],
+    ['auto-buttons', BUTTON_PATTERNS],
+  ]) {
+    $(id).append(new Option(CYCLE_LABEL, CYCLE));
+    for (const [key, p] of Object.entries(patterns)) $(id).append(new Option(p.label, key));
+    $(id).value = CYCLE;
+  }
+  for (let i = 1; i <= BUTTON_COUNT; i++) {
+    const ind = document.createElement('span');
+    ind.id = `auto-ind-${i}`;
+    ind.textContent = i;
+    $('auto-buttons-ind').appendChild(ind);
+  }
+  $('auto-speed').addEventListener('input', () => ($('o-auto-speed').textContent = `${$('auto-speed').value}×`));
+  $('btn-auto').addEventListener('click', () => (auto.timer ? stopAuto() : startAuto()));
+
+  $('btn-fw-refresh').addEventListener('click', () =>
+    refreshFirmware().catch((e) => ($('fw-msg').textContent = e.message)),
+  );
+
   $('settings-form').addEventListener('submit', applySettings);
+  $('btn-export').addEventListener('click', () =>
+    exportSettings().catch((e) => ($('settings-msg').textContent = `Could not read the settings: ${e.message}`)),
+  );
+  $('btn-log-download').addEventListener('click', downloadLog);
+  $('btn-log-clear').addEventListener('click', () => {
+    sessionLog.length = 0;
+    $('log').replaceChildren();
+  });
   $('btn-save').addEventListener('click', () => simple('SAVE'));
   $('btn-reload').addEventListener('click', () => refreshSettings().catch(() => {}));
   $('btn-defaults').addEventListener('click', () =>

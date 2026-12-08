@@ -51,6 +51,21 @@ export function parseKeyValues(line) {
   return out;
 }
 
+// "SLOTS running=0 boot=0 count=2 0=<sha256>/<state>/<project>/<version> 1=empty"
+export function parseSlots(line) {
+  const kv = parseKeyValues(line);
+  const slots = [];
+  for (let i = 0; i < Number(kv.count || 0); i++) {
+    const v = kv[String(i)];
+    if (!v || v === 'empty') slots.push({ index: i, empty: true });
+    else {
+      const [sha, state] = v.split('/');
+      slots.push({ index: i, empty: false, sha, state });
+    }
+  }
+  return { running: Number(kv.running), boot: Number(kv.boot), slots };
+}
+
 export class ConsoleClient {
   // transport: { write(text): Promise, close(): Promise }; call feed() with
   // incoming text. onLog(line) receives log lines; onClose() on disconnect.

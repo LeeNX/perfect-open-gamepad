@@ -208,6 +208,31 @@ select {
     left 80ms linear,
     top 80ms linear;
 }
+/* Trail: the last three positions, fainter and slower the older they are, so
+   they drift after the dot and fade into it when the stick stops. */
+.stick-ghost {
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+}
+.stick-ghost.g1 {
+  opacity: 0.45;
+  transition:
+    left 250ms ease-out,
+    top 250ms ease-out;
+}
+.stick-ghost.g2 {
+  opacity: 0.28;
+  transition:
+    left 450ms ease-out,
+    top 450ms ease-out;
+}
+.stick-ghost.g3 {
+  opacity: 0.14;
+  transition:
+    left 700ms ease-out,
+    top 700ms ease-out;
+}
 
 .buttons {
   display: flex;
@@ -403,4 +428,89 @@ footer {
   stroke-width: 1;
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
+}
+
+/* Firmware slots */
+table.slots {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+table.slots caption {
+  text-align: left;
+  caption-side: bottom;
+  padding-top: 6px;
+}
+table.slots th,
+table.slots td {
+  text-align: left;
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+table.slots th {
+  font-weight: 600;
+  color: var(--muted);
+}
+table.slots td code {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.slot-tag {
+  display: inline-block;
+  font-size: 0.8em;
+  padding: 0 6px;
+  margin-left: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.slot-tag.running {
+  border-color: var(--on);
+  color: var(--on);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Simulator */
+.auto-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.auto-layout > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.auto-plot {
+  flex: 0 1 240px;
+}
+.auto-box {
+  stroke-dasharray: 0.04 0.04;
+}
+.auto-trail {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+.auto-target {
+  fill: var(--accent);
+}
+.auto-actual {
+  fill: none;
+  stroke: var(--on);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.auto-label {
+  margin: 0 0 6px;
 }

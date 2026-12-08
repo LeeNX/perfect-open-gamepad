@@ -41,11 +41,44 @@
         </dl>
       </section>
 
+      <section id="card-fw" class="card" aria-labelledby="h-fw" data-level="1">
+        <h2 id="h-fw">Firmware</h2>
+        <dl class="facts">
+          <dt>Version</dt>
+          <dd id="f-fwver">–</dd>
+          <dt>Status</dt>
+          <dd id="f-fwstate">–</dd>
+        </dl>
+        <p id="fw-rollback" class="warning" hidden></p>
+        <table class="slots">
+          <caption class="small">
+            The board has two firmware slots: an update goes into the one that isn't running, and the other stays as a
+            fallback.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Slot</th>
+              <th scope="col">Version</th>
+              <th scope="col">State</th>
+              <th scope="col"><span class="visually-hidden">Action</span></th>
+            </tr>
+          </thead>
+          <tbody id="slots-body"></tbody>
+        </table>
+        <div class="row">
+          <button id="btn-fw-refresh" type="button">Refresh</button>
+        </div>
+        <p id="fw-msg" class="small" role="status"></p>
+      </section>
+
       <section id="card-live" class="card" aria-labelledby="h-live">
         <h2 id="h-live">Live state</h2>
         <div class="live">
           <div class="stick" aria-label="Left stick position">
             <div class="stick-cross"></div>
+            <div id="stick-ghost-3" class="stick-dot stick-ghost g3" aria-hidden="true"></div>
+            <div id="stick-ghost-2" class="stick-dot stick-ghost g2" aria-hidden="true"></div>
+            <div id="stick-ghost-1" class="stick-dot stick-ghost g1" aria-hidden="true"></div>
             <div id="stick-dot" class="stick-dot"></div>
           </div>
           <div>
@@ -146,7 +179,10 @@
 
       <section id="card-control" class="card" aria-labelledby="h-control" data-level="2">
         <h2 id="h-control">Test controls</h2>
-        <p class="small">Drive the gamepad from here without wired inputs. Switches the input source to serial.</p>
+        <p class="small">
+          Drive the gamepad from here without wired inputs. Switches the input source to serial. To run patterns by
+          themselves, use the <a href="#card-sim">Simulator</a> below.
+        </p>
         <div id="press-buttons" class="press-buttons"></div>
         <label class="slider">Stick X <input id="ctl-x" type="range" min="-32767" max="32767" value="0" /></label>
         <label class="slider">Stick Y <input id="ctl-y" type="range" min="-32767" max="32767" value="0" /></label>
@@ -213,6 +249,9 @@
             <button id="btn-reboot" type="button">Reboot</button>
             <button id="btn-factory" type="button" class="danger">Factory reset</button>
           </div>
+          <div class="row">
+            <button id="btn-export" type="button">Download settings</button>
+          </div>
           <p id="settings-msg" class="small" role="status"></p>
         </form>
       </section>
@@ -231,6 +270,54 @@
         <p id="auth-msg" class="small" role="status"></p>
       </section>
 
+      <section id="card-sim" class="card wide" aria-labelledby="h-sim" data-level="2">
+        <h2 id="h-sim">Simulator</h2>
+        <p class="small">
+          Moves the stick and presses buttons in patterns by itself, for testing hosts, games and the Bluetooth link
+          without touching anything. It uses the same commands as Test controls. The
+          <a href="#card-live">Live state</a> card at the top shows the same thing as the ring here: what the board is
+          actually sending to the host.
+        </p>
+        <div class="auto-layout">
+          <figure class="plot auto-plot">
+            <svg id="auto-svg" viewBox="-1.15 -1.15 2.3 2.3" aria-label="Simulator stick target and actual position">
+              <circle cx="0" cy="0" r="1" class="plot-frame"></circle>
+              <rect x="-1" y="-1" width="2" height="2" class="plot-frame auto-box"></rect>
+              <line x1="-1" y1="0" x2="1" y2="0" class="plot-frame"></line>
+              <line x1="0" y1="-1" x2="0" y2="1" class="plot-frame"></line>
+              <polyline id="auto-trail" class="auto-trail"></polyline>
+              <circle id="auto-target" r="0.09" class="auto-target" cx="0" cy="0"></circle>
+              <circle id="auto-actual" r="0.14" class="auto-actual" cx="0" cy="0"></circle>
+            </svg>
+            <figcaption>
+              Filled dot and trail: where the simulator is steering. Ring: what the board reports it is sending.
+            </figcaption>
+          </figure>
+          <div>
+            <p class="small auto-label">Buttons, as the simulator presses them:</p>
+            <div id="auto-buttons-ind" class="buttons" aria-label="Simulated buttons"></div>
+            <div class="grid">
+              <label
+                >Stick pattern
+                <select id="auto-stick"></select
+              ></label>
+              <label
+                >Button pattern
+                <select id="auto-buttons"></select
+              ></label>
+            </div>
+            <label class="slider"
+              >Speed <input id="auto-speed" type="range" min="0.25" max="3" step="0.25" value="1" />
+              <output id="o-auto-speed">1×</output></label
+            >
+            <div class="row">
+              <button id="btn-auto" type="button">Start simulator</button>
+            </div>
+            <p id="auto-msg" class="small" role="status"></p>
+          </div>
+        </div>
+      </section>
+
       <section id="card-console" class="card wide" aria-labelledby="h-console">
         <h2 id="h-console">Console</h2>
         <pre id="log" class="log" aria-live="off"></pre>
@@ -239,6 +326,10 @@
           <button type="submit">Send</button>
           <label class="check"><input id="show-polls" type="checkbox" /> Show polling</label>
         </form>
+        <div class="row">
+          <button id="btn-log-download" type="button">Download log</button>
+          <button id="btn-log-clear" type="button">Clear</button>
+        </div>
       </section>
     </main>
 
