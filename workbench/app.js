@@ -694,7 +694,7 @@ async function installFirmware() {
           Object.assign(t, { done, total, rate, at: Date.now() });
         }
         fwInstallMessage(
-          `Sending: ${Math.floor((done / total) * 100)} % (${Math.floor(done / 1024)} of ${Math.ceil(total / 1024)} KB), ${(rate / 1024).toFixed(1)} KB/s.`,
+          `Sending: ${Math.floor((done / total) * 100)} % (${Math.floor(done / 1024)} KB of ${Math.ceil(total / 1024)} KB), ${(rate / 1024).toFixed(1)} KB/s.`,
         );
       } else if (phase === 'verify') {
         if (t && !t.sendEnd) t.sendEnd = Date.now();
