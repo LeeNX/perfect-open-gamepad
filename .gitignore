@@ -14,5 +14,8 @@ node_modules/
 # Python
 __pycache__/
 
+# GitLab CI cache (PlatformIO, uv, npm; see .gitlab-ci.yml)
+.cache/
+
 # Release packaging (scripts/make-release-artifacts.sh)
 dist/

@@ -1,7 +1,8 @@
 # Python lint and format settings (tools/ scripts). Version pinned in .github/workflows/ci.yml.
 line-length = 120
 target-version = "py310"
-extend-exclude = [".pio", "node_modules"]
+# .cache: the GitLab CI cache (PlatformIO, uv), kept inside the project folder.
+extend-exclude = [".pio", "node_modules", ".cache"]
 
 [lint]
 select = ["E", "F", "W", "I", "B", "UP"]
