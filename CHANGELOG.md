@@ -14,6 +14,8 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-12-08
+
 ### Added
 
 - **PoC firmware** for an ESP32-S3 N16R8 dual USB-C board: a gamepad over USB and Bluetooth LE at once (5 buttons, one analogue stick), with the on-board RGB LED showing the link, and an optional 12-LED ring.
