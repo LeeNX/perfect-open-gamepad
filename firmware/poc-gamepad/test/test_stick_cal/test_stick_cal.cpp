@@ -56,7 +56,7 @@ void test_beyond_calibrated_range_clamps() {
 }
 
 void test_inner_deadzone_zeroes_small_movement() {
-    Config c = defaults();  // 4 % inner
+    Config c = defaults();                                          // 4 % inner
     int32_t small = c.x.centre + (c.x.max - c.x.centre) * 3 / 100;  // 3 %
     Output o = apply(small, c.y.centre, c);
     TEST_ASSERT_EQUAL_INT16(0, o.x);

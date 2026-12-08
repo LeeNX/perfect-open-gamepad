@@ -36,7 +36,10 @@ export function apply(rawX, rawY, cfg) {
   let ox = nx * scale;
   let oy = ny * scale;
   const len = Math.hypot(ox, oy);
-  if (len > 1) { ox /= len; oy /= len; }
+  if (len > 1) {
+    ox /= len;
+    oy /= len;
+  }
   return { x: out(ox), y: out(oy) };
 }
 
@@ -44,7 +47,10 @@ export function apply(rawX, rawY, cfg) {
 export function parseCal(line) {
   const kv = {};
   for (const m of line.matchAll(/(\w+)=(\S+)/g)) kv[m[1]] = m[2];
-  const axis = (v) => { const [min, centre, max] = (v || '0/2047/4095').split('/').map(Number); return { min, centre, max }; };
+  const axis = (v) => {
+    const [min, centre, max] = (v || '0/2047/4095').split('/').map(Number);
+    return { min, centre, max };
+  };
   const pair = (v) => (v ? v.split('/').map(Number) : null);
   return {
     valid: kv.valid === '1',

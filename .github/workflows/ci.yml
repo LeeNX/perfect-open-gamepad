@@ -1,0 +1,42 @@
+# Formatting, lint and firmware unit tests. Runs on GitHub Actions and on Gitea
+# Actions (Gitea reads .github/workflows when there is no .gitea/workflows).
+# The checks themselves live in scripts/check.sh, so they run the same locally.
+#
+# One job with a step per check: runners that share a tool cache between jobs
+# (act, some Gitea set-ups) can't race on it, and tools are installed once.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # uv runs the pinned Python-packaged tools (clang-format, cppcheck, ruff,
+      # PlatformIO) and fetches a Python for them.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.13.13'
+
+      - name: Install Node tools
+        run: npm ci
+
+      - name: Formatting
+        if: ${{ !cancelled() }}
+        run: scripts/check.sh format
+
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: scripts/check.sh lint
+
+      - name: Firmware unit tests
+        if: ${{ !cancelled() }}
+        run: scripts/check.sh test

@@ -62,14 +62,18 @@ bool parseLong(const char *s, long &out) {
 }
 
 bool parseBool(const char *s, bool &out) {
-    if (!strcasecmp(s, "1") || !strcasecmp(s, "on") || !strcasecmp(s, "true")) { out = true; return true; }
-    if (!strcasecmp(s, "0") || !strcasecmp(s, "off") || !strcasecmp(s, "false")) { out = false; return true; }
+    if (!strcasecmp(s, "1") || !strcasecmp(s, "on") || !strcasecmp(s, "true")) {
+        out = true;
+        return true;
+    }
+    if (!strcasecmp(s, "0") || !strcasecmp(s, "off") || !strcasecmp(s, "false")) {
+        out = false;
+        return true;
+    }
     return false;
 }
 
-const char *dzModeName(stickcal::DeadzoneMode m) {
-    return m == stickcal::DeadzoneMode::Axial ? "axial" : "radial";
-}
+const char *dzModeName(stickcal::DeadzoneMode m) { return m == stickcal::DeadzoneMode::Axial ? "axial" : "radial"; }
 
 bool reservedPin(long pin) {
     // USB D-/D+ and octal PSRAM: driving these breaks USB or crashes.
@@ -95,7 +99,8 @@ void settingsLoad() {
             current.outMode = static_cast<OutputMode>(p.getUChar("outmode", static_cast<uint8_t>(current.outMode)));
             current.stick.innerPermille = p.getUShort("dzinner", current.stick.innerPermille);
             current.stick.outerPermille = p.getUShort("dzouter", current.stick.outerPermille);
-            current.stick.mode = static_cast<stickcal::DeadzoneMode>(p.getUChar("dzmode", static_cast<uint8_t>(current.stick.mode)));
+            current.stick.mode =
+                static_cast<stickcal::DeadzoneMode>(p.getUChar("dzmode", static_cast<uint8_t>(current.stick.mode)));
             current.stick.curve = p.getUChar("curve", current.stick.curve);
             current.calValid = p.getBool("calok", false);
             if (current.calValid) {
@@ -117,7 +122,8 @@ void settingsLoad() {
     // Guard against bad stored values.
     if (reservedPin(current.ledPin) || current.ledPin > 48) current.ledPin = POC_BOARD_LED_PIN;
     if (current.ledBright == 0) current.ledBright = POC_LED_BRIGHTNESS;
-    if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble)) current.outMode = OutputMode::Auto;
+    if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble))
+        current.outMode = OutputMode::Auto;
     if (current.nusDefault > kLevelControl) current.nusDefault = kLevelRead;
     if (current.stick.innerPermille > 500) current.stick.innerPermille = 500;
     if (current.stick.outerPermille > 500) current.stick.outerPermille = 500;
@@ -135,25 +141,20 @@ void settingsLoad() {
 bool settingsSave() {
     Preferences p;
     if (!p.begin(kNamespace, false)) return false;
-    bool ok = p.putUChar("schema", kSchemaVersion) &&
-              p.putUChar("ledpin", current.ledPin) &&
-              p.putUChar("ledbright", current.ledBright) &&
-              p.putUChar("outmode", static_cast<uint8_t>(current.outMode)) &&
-              p.putUShort("dzinner", current.stick.innerPermille) &&
-              p.putUShort("dzouter", current.stick.outerPermille) &&
-              p.putUChar("dzmode", static_cast<uint8_t>(current.stick.mode)) &&
-              p.putUChar("curve", current.stick.curve) &&
-              p.putBool("calok", current.calValid) &&
-              p.putInt("cxmin", current.stick.x.min) && p.putInt("cxmid", current.stick.x.centre) &&
-              p.putInt("cxmax", current.stick.x.max) && p.putInt("cymin", current.stick.y.min) &&
-              p.putInt("cymid", current.stick.y.centre) && p.putInt("cymax", current.stick.y.max) &&
-              p.putBool("dbgdefault", current.debugDefault) &&
-              p.putBool("nus", current.nusEnabled) &&
-              p.putString("blename", current.bleName) &&
-              p.putUChar("nusdefault", current.nusDefault) &&
-              // putString returns 0 for "", so check the empty case separately.
-              (current.pinCtrl[0] ? p.putString("pinctrl", current.pinCtrl) > 0 : (p.remove("pinctrl"), true)) &&
-              (current.pinAdmin[0] ? p.putString("pinadmin", current.pinAdmin) > 0 : (p.remove("pinadmin"), true));
+    bool ok =
+        p.putUChar("schema", kSchemaVersion) && p.putUChar("ledpin", current.ledPin) &&
+        p.putUChar("ledbright", current.ledBright) && p.putUChar("outmode", static_cast<uint8_t>(current.outMode)) &&
+        p.putUShort("dzinner", current.stick.innerPermille) && p.putUShort("dzouter", current.stick.outerPermille) &&
+        p.putUChar("dzmode", static_cast<uint8_t>(current.stick.mode)) && p.putUChar("curve", current.stick.curve) &&
+        p.putBool("calok", current.calValid) && p.putInt("cxmin", current.stick.x.min) &&
+        p.putInt("cxmid", current.stick.x.centre) && p.putInt("cxmax", current.stick.x.max) &&
+        p.putInt("cymin", current.stick.y.min) && p.putInt("cymid", current.stick.y.centre) &&
+        p.putInt("cymax", current.stick.y.max) && p.putBool("dbgdefault", current.debugDefault) &&
+        p.putBool("nus", current.nusEnabled) && p.putString("blename", current.bleName) &&
+        p.putUChar("nusdefault", current.nusDefault) &&
+        // putString returns 0 for "", so check the empty case separately.
+        (current.pinCtrl[0] ? p.putString("pinctrl", current.pinCtrl) > 0 : (p.remove("pinctrl"), true)) &&
+        (current.pinAdmin[0] ? p.putString("pinadmin", current.pinAdmin) > 0 : (p.remove("pinadmin"), true));
     p.remove("deadzone");  // replaced by dzinner/dzouter
     p.end();
     if (ok) dirty = false;
@@ -181,18 +182,27 @@ SetResult settingsSet(const char *key, const char *value) {
         if (!parseLong(value, n) || n < 1 || n > 255) return SetResult::BadValue;
         current.ledBright = static_cast<uint8_t>(n);
     } else if (!strcasecmp(key, "outmode")) {
-        if (!strcasecmp(value, "auto")) current.outMode = OutputMode::Auto;
-        else if (!strcasecmp(value, "usb")) current.outMode = OutputMode::Usb;
-        else if (!strcasecmp(value, "ble")) current.outMode = OutputMode::Ble;
-        else return SetResult::BadValue;
+        if (!strcasecmp(value, "auto"))
+            current.outMode = OutputMode::Auto;
+        else if (!strcasecmp(value, "usb"))
+            current.outMode = OutputMode::Usb;
+        else if (!strcasecmp(value, "ble"))
+            current.outMode = OutputMode::Ble;
+        else
+            return SetResult::BadValue;
     } else if (!strcasecmp(key, "dzinner") || !strcasecmp(key, "dzouter")) {
         if (!parseLong(value, n) || n < 0 || n > 500) return SetResult::BadValue;
-        if (!strcasecmp(key, "dzinner")) current.stick.innerPermille = static_cast<uint16_t>(n);
-        else current.stick.outerPermille = static_cast<uint16_t>(n);
+        if (!strcasecmp(key, "dzinner"))
+            current.stick.innerPermille = static_cast<uint16_t>(n);
+        else
+            current.stick.outerPermille = static_cast<uint16_t>(n);
     } else if (!strcasecmp(key, "dzmode")) {
-        if (!strcasecmp(value, "radial")) current.stick.mode = stickcal::DeadzoneMode::Radial;
-        else if (!strcasecmp(value, "axial")) current.stick.mode = stickcal::DeadzoneMode::Axial;
-        else return SetResult::BadValue;
+        if (!strcasecmp(value, "radial"))
+            current.stick.mode = stickcal::DeadzoneMode::Radial;
+        else if (!strcasecmp(value, "axial"))
+            current.stick.mode = stickcal::DeadzoneMode::Axial;
+        else
+            return SetResult::BadValue;
     } else if (!strcasecmp(key, "curve")) {
         if (!parseLong(value, n) || n < 0 || n > 100) return SetResult::BadValue;
         current.stick.curve = static_cast<uint8_t>(n);
@@ -240,31 +250,45 @@ SetResult settingsSet(const char *key, const char *value) {
 }
 
 bool settingsGet(const char *key, char *out, size_t outLen) {
-    if (!strcasecmp(key, "ledpin")) snprintf(out, outLen, "%u", current.ledPin);
-    else if (!strcasecmp(key, "ledbright")) snprintf(out, outLen, "%u", current.ledBright);
-    else if (!strcasecmp(key, "outmode")) snprintf(out, outLen, "%s", outModeName(current.outMode));
-    else if (!strcasecmp(key, "dzinner")) snprintf(out, outLen, "%u", current.stick.innerPermille);
-    else if (!strcasecmp(key, "dzouter")) snprintf(out, outLen, "%u", current.stick.outerPermille);
-    else if (!strcasecmp(key, "dzmode")) snprintf(out, outLen, "%s", dzModeName(current.stick.mode));
-    else if (!strcasecmp(key, "curve")) snprintf(out, outLen, "%u", current.stick.curve);
-    else if (!strcasecmp(key, "dbgdefault")) snprintf(out, outLen, "%d", current.debugDefault);
-    else if (!strcasecmp(key, "nus")) snprintf(out, outLen, "%d", current.nusEnabled);
-    else if (!strcasecmp(key, "blename")) snprintf(out, outLen, "%s", current.bleName);
-    else if (!strcasecmp(key, "nusdefault")) snprintf(out, outLen, "%u", current.nusDefault);
-    else if (!strcasecmp(key, "pinctrl")) snprintf(out, outLen, "%s", current.pinCtrl[0] ? "set" : "unset");
-    else if (!strcasecmp(key, "pinadmin")) snprintf(out, outLen, "%s", current.pinAdmin[0] ? "set" : "unset");
-    else return false;
+    if (!strcasecmp(key, "ledpin"))
+        snprintf(out, outLen, "%u", current.ledPin);
+    else if (!strcasecmp(key, "ledbright"))
+        snprintf(out, outLen, "%u", current.ledBright);
+    else if (!strcasecmp(key, "outmode"))
+        snprintf(out, outLen, "%s", outModeName(current.outMode));
+    else if (!strcasecmp(key, "dzinner"))
+        snprintf(out, outLen, "%u", current.stick.innerPermille);
+    else if (!strcasecmp(key, "dzouter"))
+        snprintf(out, outLen, "%u", current.stick.outerPermille);
+    else if (!strcasecmp(key, "dzmode"))
+        snprintf(out, outLen, "%s", dzModeName(current.stick.mode));
+    else if (!strcasecmp(key, "curve"))
+        snprintf(out, outLen, "%u", current.stick.curve);
+    else if (!strcasecmp(key, "dbgdefault"))
+        snprintf(out, outLen, "%d", current.debugDefault);
+    else if (!strcasecmp(key, "nus"))
+        snprintf(out, outLen, "%d", current.nusEnabled);
+    else if (!strcasecmp(key, "blename"))
+        snprintf(out, outLen, "%s", current.bleName);
+    else if (!strcasecmp(key, "nusdefault"))
+        snprintf(out, outLen, "%u", current.nusDefault);
+    else if (!strcasecmp(key, "pinctrl"))
+        snprintf(out, outLen, "%s", current.pinCtrl[0] ? "set" : "unset");
+    else if (!strcasecmp(key, "pinadmin"))
+        snprintf(out, outLen, "%s", current.pinAdmin[0] ? "set" : "unset");
+    else
+        return false;
     return true;
 }
 
 void settingsPrintAll(Print &out) {
-    out.printf("SETTINGS ledpin=%u ledbright=%u outmode=%s dzinner=%u dzouter=%u dzmode=%s curve=%u "
-               "dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
-               current.ledPin, current.ledBright, outModeName(current.outMode), current.stick.innerPermille,
-               current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve,
-               current.debugDefault, current.nusEnabled, current.nusDefault,
-               current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty,
-               current.bleName);
+    out.printf(
+        "SETTINGS ledpin=%u ledbright=%u outmode=%s dzinner=%u dzouter=%u dzmode=%s curve=%u "
+        "dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
+        current.ledPin, current.ledBright, outModeName(current.outMode), current.stick.innerPermille,
+        current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve, current.debugDefault,
+        current.nusEnabled, current.nusDefault, current.pinCtrl[0] ? "set" : "unset",
+        current.pinAdmin[0] ? "set" : "unset", dirty, current.bleName);
 }
 
 uint8_t settingsCheckPin(const char *pin) {

@@ -44,8 +44,7 @@ bool readRaw(int32_t &x, int32_t &y, int samples) {
             x = injectX;
             y = injectY;
             return true;
-        default:
-            return false;
+        default: return false;
     }
 }
 

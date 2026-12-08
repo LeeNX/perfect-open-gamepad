@@ -52,9 +52,7 @@ uint32_t white(uint8_t level) { return Adafruit_NeoPixel::Color(level, level, le
 #if POC_RING_ENABLED
 void updateRing(LinkStatus link, const GamepadState &state, bool blinkOn) {
     bool pressed = state.buttons != 0;
-    uint32_t base = (link == LinkStatus::Waiting && !blinkOn)
-                        ? 0
-                        : linkColour(link, pressed ? kLevelOn : kLevelDim);
+    uint32_t base = (link == LinkStatus::Waiting && !blinkOn) ? 0 : linkColour(link, pressed ? kLevelOn : kLevelDim);
     ring.fill(base);
 
     // Stick pointer: only when clearly deflected.

@@ -28,14 +28,14 @@ struct Settings {
     uint8_t ledPin;
     uint8_t ledBright;
     OutputMode outMode;
-    stickcal::Config stick;        // calibration, dead zones and curve
-    bool calValid;                 // stick calibration captured (else centre is taken at boot)
+    stickcal::Config stick;  // calibration, dead zones and curve
+    bool calValid;           // stick calibration captured (else centre is taken at boot)
     bool debugDefault;
     bool nusEnabled;
     char bleName[kBleNameMax + 1];
-    uint8_t nusDefault;            // level for new NUS sessions, 0..2
-    char pinCtrl[kPinMax + 1];     // empty = control level not reachable by AUTH
-    char pinAdmin[kPinMax + 1];    // empty = admin level not reachable by AUTH
+    uint8_t nusDefault;          // level for new NUS sessions, 0..2
+    char pinCtrl[kPinMax + 1];   // empty = control level not reachable by AUTH
+    char pinAdmin[kPinMax + 1];  // empty = admin level not reachable by AUTH
 };
 
 enum class SetResult : uint8_t { Ok, OkReboot, BadKey, BadValue, Reserved };

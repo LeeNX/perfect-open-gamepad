@@ -11,9 +11,9 @@
 
 #include "ble_output.h"
 #include "inputs.h"
-#include "stick_cal.h"
-#include "status_led.h"
 #include "settings.h"
+#include "status_led.h"
+#include "stick_cal.h"
 #include "usb_output.h"
 
 #ifndef POC_DEBUG_DEFAULT
@@ -31,15 +31,15 @@ constexpr uint8_t kMaxChannels = 2;  // "COM" serial and BLE NUS
 // command came from, while log lines go to every channel.
 struct Channel {
     Stream *stream = nullptr;
-    char line[kLineMax + 1];
+    char line[kLineMax + 1] = {};
     size_t len = 0;
     bool overflow = false;
-    uint8_t level = kLevelAdmin;      // current access level
-    bool fixedLevel = true;           // true for "COM": always admin, no AUTH
-    bool (*linkSecure)() = nullptr;   // AUTH allowed only when this returns true
+    uint8_t level = kLevelAdmin;     // current access level
+    bool fixedLevel = true;          // true for "COM": always admin, no AUTH
+    bool (*linkSecure)() = nullptr;  // AUTH allowed only when this returns true
     uint8_t authFails = 0;
-    uint32_t lockedUntil = 0;         // millis(); 0 = not locked
-    uint32_t lastActivity = 0;        // millis() of the last complete line
+    uint32_t lockedUntil = 0;   // millis(); 0 = not locked
+    uint32_t lastActivity = 0;  // millis() of the last complete line
 };
 
 constexpr uint8_t kMaxAuthFails = 3;
@@ -57,15 +57,17 @@ Print *io = nullptr;     // reply target for the command being handled
 // Minimum access level for each command; unknown commands need level 0 so
 // they get "ERR unknown" rather than "ERR denied".
 uint8_t requiredLevel(const char *c) {
-    static const char *const read[] = {"ID?", "CONN?", "LINK?", "STATE?", "DEBUG?", "SETTINGS?", "GET",
-                                       "CONFIG?", "NAME?", "ADDR?", "BONDS?", "LED?", "TEMP?", "STATS?",
-                                       "CAL?", "RAW?"};
+    static const char *const read[] = {"ID?",   "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",  "CONFIG?",
+                                       "NAME?", "ADDR?", "BONDS?", "LED?",   "TEMP?",  "STATS?",    "CAL?", "RAW?"};
     static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW"};
-    static const char *const admin[] = {"SET", "SAVE", "DEFAULTS", "REBOOT", "NAME", "FACTORYRESET", "CLEARBONDS",
-                                        "CAL"};
-    for (const char *k : admin) if (!strcmp(c, k)) return kLevelAdmin;
-    for (const char *k : control) if (!strcmp(c, k)) return kLevelControl;
-    for (const char *k : read) if (!strcmp(c, k)) return kLevelRead;
+    static const char *const admin[] = {"SET",  "SAVE",         "DEFAULTS",   "REBOOT",
+                                        "NAME", "FACTORYRESET", "CLEARBONDS", "CAL"};
+    for (const char *k : admin)
+        if (!strcmp(c, k)) return kLevelAdmin;
+    for (const char *k : control)
+        if (!strcmp(c, k)) return kLevelControl;
+    for (const char *k : read)
+        if (!strcmp(c, k)) return kLevelRead;
     return kLevelNone;
 }
 
@@ -148,7 +150,10 @@ void handle(char *cmdLine) {
     const char *c = t[0];
 
     // --- Access control ---
-    if (!strcmp(c, "LEVEL?")) { io->printf("LEVEL %u\n", cur->level); return; }
+    if (!strcmp(c, "LEVEL?")) {
+        io->printf("LEVEL %u\n", cur->level);
+        return;
+    }
 
     if (!strcmp(c, "LOGOUT")) {
         if (!cur->fixedLevel) cur->level = settings().nusDefault;
@@ -157,18 +162,32 @@ void handle(char *cmdLine) {
     }
 
     if (!strcmp(c, "AUTH")) {
-        if (n != 2) { reply("ERR args"); return; }
-        if (cur->fixedLevel) { io->printf("OK level=%u\n", cur->level); return; }
+        if (n != 2) {
+            reply("ERR args");
+            return;
+        }
+        if (cur->fixedLevel) {
+            io->printf("OK level=%u\n", cur->level);
+            return;
+        }
         uint32_t now = millis();
-        if (cur->lockedUntil && static_cast<int32_t>(now - cur->lockedUntil) < 0) { reply("ERR locked"); return; }
+        if (cur->lockedUntil && static_cast<int32_t>(now - cur->lockedUntil) < 0) {
+            reply("ERR locked");
+            return;
+        }
         cur->lockedUntil = 0;
         // Never accept a PIN over a link that is not encrypted.
-        if (cur->linkSecure && !cur->linkSecure()) { reply("ERR insecure"); return; }
+        if (cur->linkSecure && !cur->linkSecure()) {
+            reply("ERR insecure");
+            return;
+        }
         uint8_t granted = settingsCheckPin(t[1]);
         if (granted == kLevelNone) {
             if (++cur->authFails >= kMaxAuthFails) {
                 cur->authFails = 0;
                 cur->lockedUntil = now + kAuthLockoutMs;
+                // millis() wraps, so the sum can be 0, which means "not locked".
+                // cppcheck-suppress knownConditionTrueFalse
                 if (!cur->lockedUntil) cur->lockedUntil = 1;
                 Serial.println("# console: AUTH locked out after repeated failures");
             }
@@ -181,14 +200,26 @@ void handle(char *cmdLine) {
         return;
     }
 
-    if (cur->level < requiredLevel(c)) { reply("ERR denied"); return; }
+    if (cur->level < requiredLevel(c)) {
+        reply("ERR denied");
+        return;
+    }
 
-    if (!strcmp(c, "PING")) { reply("PONG"); return; }
-    if (!strcmp(c, "HELP")) { printHelp(); return; }
+    if (!strcmp(c, "PING")) {
+        reply("PONG");
+        return;
+    }
+    if (!strcmp(c, "HELP")) {
+        printHelp();
+        return;
+    }
 
     // Identity for NUS companion apps, per ESP32-BLE-Gamepad's NuS wire
     // contract (lower-case "proto <profile-id> <version>").
-    if (!strcmp(c, "PROTO?")) { io->printf("proto %s %d\n", kProfileId, kProtoVersion); return; }
+    if (!strcmp(c, "PROTO?")) {
+        io->printf("proto %s %d\n", kProfileId, kProtoVersion);
+        return;
+    }
 
     if (!strcmp(c, "ID?")) {
         io->printf("ID poc-gamepad buttons=%u axes=x,y built=%s %s\n", kButtonCount, __DATE__, __TIME__);
@@ -210,12 +241,17 @@ void handle(char *cmdLine) {
     // --- HIL-compatible queries ---
     if (!strcmp(c, "CONFIG?")) {
         // Axis values for AXIS are logical: -32767..32767, 0 = centre.
-        io->printf("CONFIG buttons=%u hats=0 axes=x,y special=- axesMin=-32767 axesMax=32767 "
-                   "vid=e502 pid=bbab profile=poc libsha=unknown\n", kButtonCount);
+        io->printf(
+            "CONFIG buttons=%u hats=0 axes=x,y special=- axesMin=-32767 axesMax=32767 "
+            "vid=e502 pid=bbab profile=poc libsha=unknown\n",
+            kButtonCount);
         return;
     }
 
-    if (!strcmp(c, "NAME?")) { io->printf("NAME %s\n", settings().bleName); return; }
+    if (!strcmp(c, "NAME?")) {
+        io->printf("NAME %s\n", settings().bleName);
+        return;
+    }
 
     if (!strcmp(c, "NAME")) {
         // HIL semantics: store the name and restart. "NAME -" restores the default.
@@ -223,11 +259,23 @@ void handle(char *cmdLine) {
         while (*v == ' ' || *v == '\t') ++v;
         while (*v && *v != ' ' && *v != '\t') ++v;
         while (*v == ' ' || *v == '\t') ++v;
-        if (!*v) { reply("ERR args"); return; }
+        if (!*v) {
+            reply("ERR args");
+            return;
+        }
         if (!strcmp(v, "-")) v = "Open Gamepad PoC";
-        if (!strcmp(v, settings().bleName)) { io->printf("OK name=%s unchanged\n", v); return; }
-        if (settingsSet("blename", v) != SetResult::OkReboot) { reply("ERR range"); return; }
-        if (!settingsSave()) { reply("ERR nvs"); return; }
+        if (!strcmp(v, settings().bleName)) {
+            io->printf("OK name=%s unchanged\n", v);
+            return;
+        }
+        if (settingsSet("blename", v) != SetResult::OkReboot) {
+            reply("ERR range");
+            return;
+        }
+        if (!settingsSave()) {
+            reply("ERR nvs");
+            return;
+        }
         io->printf("OK name=%s restarting\n", v);
         delay(200);
         ESP.restart();
@@ -261,16 +309,25 @@ void handle(char *cmdLine) {
         bool ok = p.begin("ogpad", false) && p.clear();
         p.end();
         NimBLEDevice::deleteAllBonds();
-        if (!ok) { reply("ERR nvs"); return; }
+        if (!ok) {
+            reply("ERR nvs");
+            return;
+        }
         reply("OK factoryreset restarting");
         delay(200);
         ESP.restart();
         return;
     }
 
-    if (!strcmp(c, "LED?")) { io->printf("LED rgb %u\n", statusLedBoardPin()); return; }
+    if (!strcmp(c, "LED?")) {
+        io->printf("LED rgb %u\n", statusLedBoardPin());
+        return;
+    }
 
-    if (!strcmp(c, "TEMP?")) { io->printf("TEMP %.1f\n", temperatureRead()); return; }
+    if (!strcmp(c, "TEMP?")) {
+        io->printf("TEMP %.1f\n", temperatureRead());
+        return;
+    }
 
     if (!strcmp(c, "STATS?")) {
         // A subset of HIL's STATS? fields, with the same names.
@@ -288,23 +345,45 @@ void handle(char *cmdLine) {
         return;
     }
 
-    if (!strcmp(c, "DEBUG?")) { io->printf("DEBUG %d\n", active); return; }
+    if (!strcmp(c, "DEBUG?")) {
+        io->printf("DEBUG %d\n", active);
+        return;
+    }
 
     if (!strcmp(c, "DEBUG")) {
-        if (n != 2) { reply("ERR args"); return; }
-        if (!strcasecmp(t[1], "ON") || !strcmp(t[1], "1")) { setActive(true); reply("OK"); return; }
-        if (!strcasecmp(t[1], "OFF") || !strcmp(t[1], "0")) { setActive(false); reply("OK"); return; }
+        if (n != 2) {
+            reply("ERR args");
+            return;
+        }
+        if (!strcasecmp(t[1], "ON") || !strcmp(t[1], "1")) {
+            setActive(true);
+            reply("OK");
+            return;
+        }
+        if (!strcasecmp(t[1], "OFF") || !strcmp(t[1], "0")) {
+            setActive(false);
+            reply("OK");
+            return;
+        }
         reply("ERR args");
         return;
     }
 
     if (!strcmp(c, "PRESS") || !strcmp(c, "RELEASE")) {
         long b;
-        if (n != 2 || !parseInt(t[1], b)) { reply("ERR args"); return; }
-        if (b < 1 || b > kButtonCount) { reply("ERR range"); return; }
+        if (n != 2 || !parseInt(t[1], b)) {
+            reply("ERR args");
+            return;
+        }
+        if (b < 1 || b > kButtonCount) {
+            reply("ERR range");
+            return;
+        }
         uint32_t mask = 1UL << (b - 1);
-        if (c[0] == 'P') serialState.buttons |= mask;
-        else serialState.buttons &= ~mask;
+        if (c[0] == 'P')
+            serialState.buttons |= mask;
+        else
+            serialState.buttons &= ~mask;
         setActive(true);
         reply("OK");
         return;
@@ -312,11 +391,22 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "AXIS")) {
         long v;
-        if (n != 3 || !parseInt(t[2], v)) { reply("ERR args"); return; }
-        if (v < -32767 || v > 32767) { reply("ERR range"); return; }
-        if (!strcasecmp(t[1], "x")) serialState.lx = static_cast<int16_t>(v);
-        else if (!strcasecmp(t[1], "y")) serialState.ly = static_cast<int16_t>(v);
-        else { reply("ERR axis"); return; }
+        if (n != 3 || !parseInt(t[2], v)) {
+            reply("ERR args");
+            return;
+        }
+        if (v < -32767 || v > 32767) {
+            reply("ERR range");
+            return;
+        }
+        if (!strcasecmp(t[1], "x"))
+            serialState.lx = static_cast<int16_t>(v);
+        else if (!strcasecmp(t[1], "y"))
+            serialState.ly = static_cast<int16_t>(v);
+        else {
+            reply("ERR axis");
+            return;
+        }
         setActive(true);
         reply("OK");
         return;
@@ -331,8 +421,8 @@ void handle(char *cmdLine) {
     // --- Stick calibration (see inputs.h, lib/stick_cal) ---
     if (!strcmp(c, "CAL?")) {
         const Settings &s = settings();
-        io->printf("CAL valid=%d x=%ld/%ld/%ld y=%ld/%ld/%ld dzinner=%u dzouter=%u dzmode=%s curve=%u",
-                   s.calValid, static_cast<long>(s.stick.x.min), static_cast<long>(s.stick.x.centre),
+        io->printf("CAL valid=%d x=%ld/%ld/%ld y=%ld/%ld/%ld dzinner=%u dzouter=%u dzmode=%s curve=%u", s.calValid,
+                   static_cast<long>(s.stick.x.min), static_cast<long>(s.stick.x.centre),
                    static_cast<long>(s.stick.x.max), static_cast<long>(s.stick.y.min),
                    static_cast<long>(s.stick.y.centre), static_cast<long>(s.stick.y.max), s.stick.innerPermille,
                    s.stick.outerPermille, s.stick.mode == stickcal::DeadzoneMode::Axial ? "axial" : "radial",
@@ -358,12 +448,29 @@ void handle(char *cmdLine) {
                 default: reply("ERR range"); break;
             }
         };
-        if (n == 2 && !strcasecmp(t[1], "CENTRE")) { result(inputsCalCentre()); return; }
-        if (n == 2 && !strcasecmp(t[1], "RESET")) { settingsResetCalibration(); reply("OK"); return; }
+        if (n == 2 && !strcasecmp(t[1], "CENTRE")) {
+            result(inputsCalCentre());
+            return;
+        }
+        if (n == 2 && !strcasecmp(t[1], "RESET")) {
+            settingsResetCalibration();
+            reply("OK");
+            return;
+        }
         if (n == 3 && !strcasecmp(t[1], "RANGE")) {
-            if (!strcasecmp(t[2], "START")) { result(inputsCalRangeStart()); return; }
-            if (!strcasecmp(t[2], "STOP")) { result(inputsCalRangeStop()); return; }
-            if (!strcasecmp(t[2], "CANCEL")) { inputsCalRangeCancel(); reply("OK"); return; }
+            if (!strcasecmp(t[2], "START")) {
+                result(inputsCalRangeStart());
+                return;
+            }
+            if (!strcasecmp(t[2], "STOP")) {
+                result(inputsCalRangeStop());
+                return;
+            }
+            if (!strcasecmp(t[2], "CANCEL")) {
+                inputsCalRangeCancel();
+                reply("OK");
+                return;
+            }
         }
         reply("ERR args");
         return;
@@ -375,16 +482,28 @@ void handle(char *cmdLine) {
         RawSource src = inputsRawSource();
         stickcal::Output o = stickcal::apply(x, y, settings().stick);
         io->printf("RAW src=%s x=%ld y=%ld cx=%d cy=%d\n",
-                   src == RawSource::Adc ? "adc" : src == RawSource::Inject ? "inject" : "none",
+                   src == RawSource::Adc      ? "adc"
+                   : src == RawSource::Inject ? "inject"
+                                              : "none",
                    static_cast<long>(x), static_cast<long>(y), o.x, o.y);
         return;
     }
 
     if (!strcmp(c, "RAW")) {
-        if (n == 2 && !strcasecmp(t[1], "OFF")) { inputsInjectOff(); reply("OK"); return; }
+        if (n == 2 && !strcasecmp(t[1], "OFF")) {
+            inputsInjectOff();
+            reply("OK");
+            return;
+        }
         long x, y;
-        if (n != 3 || !parseInt(t[1], x) || !parseInt(t[2], y)) { reply("ERR args"); return; }
-        if (x < 0 || x > 4095 || y < 0 || y > 4095) { reply("ERR range"); return; }
+        if (n != 3 || !parseInt(t[1], x) || !parseInt(t[2], y)) {
+            reply("ERR args");
+            return;
+        }
+        if (x < 0 || x > 4095 || y < 0 || y > 4095) {
+            reply("ERR range");
+            return;
+        }
         inputsInject(x, y);
         // Injected raw values feed the wired-input path, like a real stick.
         setActive(false);
@@ -393,18 +512,30 @@ void handle(char *cmdLine) {
     }
 
     // --- Settings (see settings.h) ---
-    if (!strcmp(c, "SETTINGS?")) { settingsPrintAll(*io); return; }
+    if (!strcmp(c, "SETTINGS?")) {
+        settingsPrintAll(*io);
+        return;
+    }
 
     if (!strcmp(c, "GET")) {
         char val[kBleNameMax + 1];
-        if (n != 2) { reply("ERR args"); return; }
-        if (!settingsGet(t[1], val, sizeof val)) { reply("ERR key"); return; }
+        if (n != 2) {
+            reply("ERR args");
+            return;
+        }
+        if (!settingsGet(t[1], val, sizeof val)) {
+            reply("ERR key");
+            return;
+        }
         io->printf("VAL %s %s\n", t[1], val);
         return;
     }
 
     if (!strcmp(c, "SET")) {
-        if (n < 3) { reply("ERR args"); return; }
+        if (n < 3) {
+            reply("ERR args");
+            return;
+        }
         // The value is the rest of the line after the key, so names may
         // contain spaces: "SET blename My Pad".
         const char *v = raw;
@@ -423,8 +554,15 @@ void handle(char *cmdLine) {
         return;
     }
 
-    if (!strcmp(c, "SAVE")) { reply(settingsSave() ? "OK" : "ERR nvs"); return; }
-    if (!strcmp(c, "DEFAULTS")) { settingsDefaults(); reply("OK"); return; }
+    if (!strcmp(c, "SAVE")) {
+        reply(settingsSave() ? "OK" : "ERR nvs");
+        return;
+    }
+    if (!strcmp(c, "DEFAULTS")) {
+        settingsDefaults();
+        reply("OK");
+        return;
+    }
 
     if (!strcmp(c, "REBOOT")) {
         reply(settingsDirty() ? "OK unsaved changes discarded" : "OK");
@@ -448,7 +586,7 @@ void debugConsoleAddChannel(Stream &stream, uint8_t level, bool fixedLevel, bool
     ch.linkSecure = linkSecure;
 }
 
-void debugConsoleResetLevel(Stream &stream) {
+void debugConsoleResetLevel(const Stream &stream) {
     for (uint8_t i = 0; i < channelCount; ++i) {
         Channel &ch = channels[i];
         if (ch.stream == &stream && !ch.fixedLevel) {
@@ -475,8 +613,10 @@ void debugConsolePoll() {
                 io = ch.stream;
                 cur = &ch;
                 ch.lastActivity = now;
-                if (ch.overflow) reply("ERR toolong");
-                else handle(ch.line);
+                if (ch.overflow)
+                    reply("ERR toolong");
+                else
+                    handle(ch.line);
                 ch.len = 0;
                 ch.overflow = false;
             } else if (ch.len < kLineMax) {

@@ -15,15 +15,10 @@ void onUsbEvent(void *, esp_event_base_t base, int32_t id, void *) {
     }
     switch (id) {
         case ARDUINO_USB_STARTED_EVENT:
-        case ARDUINO_USB_RESUME_EVENT:
-            mounted = true;
-            break;
+        case ARDUINO_USB_RESUME_EVENT: mounted = true; break;
         case ARDUINO_USB_STOPPED_EVENT:
-        case ARDUINO_USB_SUSPEND_EVENT:
-            mounted = false;
-            break;
-        default:
-            break;
+        case ARDUINO_USB_SUSPEND_EVENT: mounted = false; break;
+        default: break;
     }
 }
 
@@ -47,6 +42,5 @@ void usbOutputSend(const GamepadState &state) {
         return;
     }
     // x, y, z, rz, rx, ry, hat, buttons
-    usbGamepad.send(toUsbAxis(state.lx), toUsbAxis(state.ly), 0, 0, 0, 0,
-                    HAT_CENTER, state.buttons);
+    usbGamepad.send(toUsbAxis(state.lx), toUsbAxis(state.ly), 0, 0, 0, 0, HAT_CENTER, state.buttons);
 }

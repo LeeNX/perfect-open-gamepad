@@ -1,190 +1,255 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Open Gamepad setup</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <header>
-    <h1>Open Gamepad setup</h1>
-    <div class="connect">
-      <button id="btn-serial" type="button">Connect over USB serial (COM)</button>
-      <button id="btn-ble" type="button">Connect over Bluetooth (NUS)</button>
-      <button id="btn-disconnect" type="button" hidden>Disconnect</button>
-    </div>
-    <p id="status" class="status" role="status">Not connected.</p>
-    <p id="support" class="warning" hidden></p>
-  </header>
-
-  <main>
-    <section id="card-device" class="card" aria-labelledby="h-device">
-      <h2 id="h-device">Device</h2>
-      <dl class="facts">
-        <dt>Name</dt><dd id="f-name">–</dd>
-        <dt>Firmware</dt><dd id="f-id">–</dd>
-        <dt>Active link</dt><dd id="f-link">–</dd>
-        <dt>Uptime</dt><dd id="f-up">–</dd>
-        <dt>Temperature</dt><dd id="f-temp">–</dd>
-        <dt>Free memory</dt><dd id="f-heap">–</dd>
-        <dt>Reports sent</dt><dd id="f-reports">–</dd>
-        <dt>Access level</dt><dd id="f-level">–</dd>
-      </dl>
-    </section>
-
-    <section id="card-live" class="card" aria-labelledby="h-live">
-      <h2 id="h-live">Live state</h2>
-      <div class="live">
-        <div class="stick" aria-label="Left stick position">
-          <div class="stick-cross"></div>
-          <div id="stick-dot" class="stick-dot"></div>
-        </div>
-        <div>
-          <div id="buttons" class="buttons" aria-label="Buttons"></div>
-          <p class="small">Source: <span id="f-src">–</span>, X <span id="f-x">–</span>, Y <span id="f-y">–</span></p>
-        </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Gamepad setup</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Open Gamepad setup</h1>
+      <div class="connect">
+        <button id="btn-serial" type="button">Connect over USB serial (COM)</button>
+        <button id="btn-ble" type="button">Connect over Bluetooth (NUS)</button>
+        <button id="btn-disconnect" type="button" hidden>Disconnect</button>
       </div>
-    </section>
+      <p id="status" class="status" role="status">Not connected.</p>
+      <p id="support" class="warning" hidden></p>
+    </header>
 
-    <section id="card-cal" class="card wide" aria-labelledby="h-cal" data-level="1">
-      <h2 id="h-cal">Stick calibration</h2>
-      <div class="cal-layout">
-        <figure class="plot">
-          <svg id="raw-plot" viewBox="-60 -60 4215 4215" aria-label="Raw stick readings and calibrated range">
-            <rect x="0" y="0" width="4095" height="4095" class="plot-frame"></rect>
-            <rect id="raw-range" class="cal-range"></rect>
-            <polygon id="raw-dz-outer" class="dz-outer"></polygon>
-            <polygon id="raw-dz-inner" class="dz-inner"></polygon>
-            <rect id="raw-seen" class="cal-seen" hidden></rect>
-            <line id="raw-cx" class="cal-centre"></line>
-            <line id="raw-cy" class="cal-centre"></line>
-            <circle id="raw-dot" r="70" class="raw-dot"></circle>
-          </svg>
-          <figcaption>Raw readings (0–4095). Box: calibrated range; lines: centre; grey: inner dead zone and outer saturation edge<span id="seen-note" hidden>; green dashed: range seen so far</span>.</figcaption>
-        </figure>
-        <figure class="plot">
-          <svg id="curve-plot" viewBox="-0.05 -1.05 1.1 1.1" aria-label="Response curve">
-            <rect x="0" y="-1" width="1" height="1" class="plot-frame"></rect>
-            <line x1="0" y1="0" x2="1" y2="-1" class="plot-diag"></line>
-            <polyline id="curve-line" class="curve-line"></polyline>
-          </svg>
-          <figcaption>Response: stick travel (across) to output (up), after dead zones and curve.</figcaption>
-        </figure>
-        <div class="cal-side">
-          <dl class="facts">
-            <dt>Calibration</dt><dd id="f-cal">–</dd>
-            <dt>Raw source</dt><dd id="f-rawsrc">–</dd>
-            <dt>Raw X / Y</dt><dd id="f-raw">–</dd>
-          </dl>
-          <div class="row" data-level="3">
-            <button id="btn-cal-centre" type="button">Capture centre</button>
-            <button id="btn-cal-range" type="button">Start range capture</button>
-            <button id="btn-cal-cancel" type="button" hidden>Cancel</button>
-            <button id="btn-cal-reset" type="button">Reset calibration</button>
-            <button id="btn-cal-save" type="button">Save</button>
+    <main>
+      <section id="card-device" class="card" aria-labelledby="h-device">
+        <h2 id="h-device">Device</h2>
+        <dl class="facts">
+          <dt>Name</dt>
+          <dd id="f-name">–</dd>
+          <dt>Firmware</dt>
+          <dd id="f-id">–</dd>
+          <dt>Active link</dt>
+          <dd id="f-link">–</dd>
+          <dt>Uptime</dt>
+          <dd id="f-up">–</dd>
+          <dt>Temperature</dt>
+          <dd id="f-temp">–</dd>
+          <dt>Free memory</dt>
+          <dd id="f-heap">–</dd>
+          <dt>Reports sent</dt>
+          <dd id="f-reports">–</dd>
+          <dt>Access level</dt>
+          <dd id="f-level">–</dd>
+        </dl>
+      </section>
+
+      <section id="card-live" class="card" aria-labelledby="h-live">
+        <h2 id="h-live">Live state</h2>
+        <div class="live">
+          <div class="stick" aria-label="Left stick position">
+            <div class="stick-cross"></div>
+            <div id="stick-dot" class="stick-dot"></div>
           </div>
-          <p class="small" id="cal-msg" role="status">Centre: leave the stick at rest, then capture. Range: start, move the stick round its full travel a few times, then finish.</p>
-          <div class="cal-tuning" data-level="3">
-            <label class="slider">Inner dead zone <input id="cal-dzinner" type="range" min="0" max="300" step="5"> <output id="o-dzinner"></output></label>
-            <label class="slider">Outer dead zone <input id="cal-dzouter" type="range" min="0" max="200" step="5"> <output id="o-dzouter"></output></label>
-            <label class="slider">Curve <input id="cal-curve" type="range" min="0" max="100" step="5"> <output id="o-curve"></output></label>
-            <label class="slider">Dead zone shape
-              <select id="cal-dzmode"><option value="radial">Radial (round)</option><option value="axial">Axial (per axis)</option></select>
-            </label>
+          <div>
+            <div id="buttons" class="buttons" aria-label="Buttons"></div>
+            <p class="small">Source: <span id="f-src">–</span>, X <span id="f-x">–</span>, Y <span id="f-y">–</span></p>
           </div>
         </div>
-      </div>
-      <details class="simulate" data-level="2">
-        <summary>Simulate a stick (no stick wired)</summary>
-        <p class="small">Feeds raw readings into the calibration as if a stick were wired, and switches to wired inputs.</p>
-        <label class="slider">Raw X <input id="sim-x" type="range" min="0" max="4095" value="2048"> <output id="o-simx">2048</output></label>
-        <label class="slider">Raw Y <input id="sim-y" type="range" min="0" max="4095" value="2048"> <output id="o-simy">2048</output></label>
+      </section>
+
+      <section id="card-cal" class="card wide" aria-labelledby="h-cal" data-level="1">
+        <h2 id="h-cal">Stick calibration</h2>
+        <div class="cal-layout">
+          <figure class="plot">
+            <svg id="raw-plot" viewBox="-60 -60 4215 4215" aria-label="Raw stick readings and calibrated range">
+              <rect x="0" y="0" width="4095" height="4095" class="plot-frame"></rect>
+              <rect id="raw-range" class="cal-range"></rect>
+              <polygon id="raw-dz-outer" class="dz-outer"></polygon>
+              <polygon id="raw-dz-inner" class="dz-inner"></polygon>
+              <rect id="raw-seen" class="cal-seen" hidden></rect>
+              <line id="raw-cx" class="cal-centre"></line>
+              <line id="raw-cy" class="cal-centre"></line>
+              <circle id="raw-dot" r="70" class="raw-dot"></circle>
+            </svg>
+            <figcaption>
+              Raw readings (0–4095). Box: calibrated range; lines: centre; grey: inner dead zone and outer saturation
+              edge<span id="seen-note" hidden>; green dashed: range seen so far</span>.
+            </figcaption>
+          </figure>
+          <figure class="plot">
+            <svg id="curve-plot" viewBox="-0.05 -1.05 1.1 1.1" aria-label="Response curve">
+              <rect x="0" y="-1" width="1" height="1" class="plot-frame"></rect>
+              <line x1="0" y1="0" x2="1" y2="-1" class="plot-diag"></line>
+              <polyline id="curve-line" class="curve-line"></polyline>
+            </svg>
+            <figcaption>Response: stick travel (across) to output (up), after dead zones and curve.</figcaption>
+          </figure>
+          <div class="cal-side">
+            <dl class="facts">
+              <dt>Calibration</dt>
+              <dd id="f-cal">–</dd>
+              <dt>Raw source</dt>
+              <dd id="f-rawsrc">–</dd>
+              <dt>Raw X / Y</dt>
+              <dd id="f-raw">–</dd>
+            </dl>
+            <div class="row" data-level="3">
+              <button id="btn-cal-centre" type="button">Capture centre</button>
+              <button id="btn-cal-range" type="button">Start range capture</button>
+              <button id="btn-cal-cancel" type="button" hidden>Cancel</button>
+              <button id="btn-cal-reset" type="button">Reset calibration</button>
+              <button id="btn-cal-save" type="button">Save</button>
+            </div>
+            <p class="small" id="cal-msg" role="status">
+              Centre: leave the stick at rest, then capture. Range: start, move the stick round its full travel a few
+              times, then finish.
+            </p>
+            <div class="cal-tuning" data-level="3">
+              <label class="slider"
+                >Inner dead zone <input id="cal-dzinner" type="range" min="0" max="300" step="5" />
+                <output id="o-dzinner"></output
+              ></label>
+              <label class="slider"
+                >Outer dead zone <input id="cal-dzouter" type="range" min="0" max="200" step="5" />
+                <output id="o-dzouter"></output
+              ></label>
+              <label class="slider"
+                >Curve <input id="cal-curve" type="range" min="0" max="100" step="5" /> <output id="o-curve"></output
+              ></label>
+              <label class="slider"
+                >Dead zone shape
+                <select id="cal-dzmode">
+                  <option value="radial">Radial (round)</option>
+                  <option value="axial">Axial (per axis)</option>
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+        <details class="simulate" data-level="2">
+          <summary>Simulate a stick (no stick wired)</summary>
+          <p class="small">
+            Feeds raw readings into the calibration as if a stick were wired, and switches to wired inputs.
+          </p>
+          <label class="slider"
+            >Raw X <input id="sim-x" type="range" min="0" max="4095" value="2048" />
+            <output id="o-simx">2048</output></label
+          >
+          <label class="slider"
+            >Raw Y <input id="sim-y" type="range" min="0" max="4095" value="2048" />
+            <output id="o-simy">2048</output></label
+          >
+          <div class="row">
+            <button id="btn-sim-centre" type="button">Return to rest</button>
+            <button id="btn-sim-off" type="button">Stop simulating</button>
+          </div>
+        </details>
+      </section>
+
+      <section id="card-control" class="card" aria-labelledby="h-control" data-level="2">
+        <h2 id="h-control">Test controls</h2>
+        <p class="small">Drive the gamepad from here without wired inputs. Switches the input source to serial.</p>
+        <div id="press-buttons" class="press-buttons"></div>
+        <label class="slider">Stick X <input id="ctl-x" type="range" min="-32767" max="32767" value="0" /></label>
+        <label class="slider">Stick Y <input id="ctl-y" type="range" min="-32767" max="32767" value="0" /></label>
         <div class="row">
-          <button id="btn-sim-centre" type="button">Return to rest</button>
-          <button id="btn-sim-off" type="button">Stop simulating</button>
+          <button id="btn-centre" type="button">Centre stick</button>
+          <button id="btn-reset" type="button">Release all</button>
+          <button id="btn-gpio" type="button">Back to wired inputs</button>
         </div>
-      </details>
-    </section>
+      </section>
 
-    <section id="card-control" class="card" aria-labelledby="h-control" data-level="2">
-      <h2 id="h-control">Test controls</h2>
-      <p class="small">Drive the gamepad from here without wired inputs. Switches the input source to serial.</p>
-      <div id="press-buttons" class="press-buttons"></div>
-      <label class="slider">Stick X <input id="ctl-x" type="range" min="-32767" max="32767" value="0"></label>
-      <label class="slider">Stick Y <input id="ctl-y" type="range" min="-32767" max="32767" value="0"></label>
-      <div class="row">
-        <button id="btn-centre" type="button">Centre stick</button>
-        <button id="btn-reset" type="button">Release all</button>
-        <button id="btn-gpio" type="button">Back to wired inputs</button>
-      </div>
-    </section>
+      <section id="card-settings" class="card" aria-labelledby="h-settings" data-level="1">
+        <h2 id="h-settings">Settings</h2>
+        <form id="settings-form">
+          <div class="grid">
+            <label>BLE name <input name="blename" maxlength="29" required /></label>
+            <label
+              >Output
+              <select name="outmode">
+                <option value="auto">Auto (USB if connected, else BLE)</option>
+                <option value="usb">USB only</option>
+                <option value="ble">Bluetooth only</option>
+              </select>
+            </label>
+            <label>LED pin <input name="ledpin" type="number" min="0" max="48" /></label>
+            <label>LED brightness <input name="ledbright" type="number" min="1" max="255" /></label>
+            <label
+              >Bluetooth console default access
+              <select name="nusdefault">
+                <option value="0">0: none</option>
+                <option value="1">1: read-only</option>
+                <option value="2">2: control</option>
+              </select>
+            </label>
+            <label class="check"><input name="nus" type="checkbox" /> Bluetooth console (NUS) enabled</label>
+            <label class="check"><input name="dbgdefault" type="checkbox" /> Start with serial test controls</label>
+            <label
+              >Control PIN
+              <input
+                name="pinctrl"
+                type="password"
+                autocomplete="off"
+                placeholder="unchanged"
+                pattern="[A-Za-z0-9]{4,16}|-"
+            /></label>
+            <label
+              >Admin PIN
+              <input
+                name="pinadmin"
+                type="password"
+                autocomplete="off"
+                placeholder="unchanged"
+                pattern="[A-Za-z0-9]{4,16}|-"
+            /></label>
+          </div>
+          <p class="small">
+            PINs: 4–16 letters or digits; enter <code>-</code> to clear. Saved PINs are never shown. Changes are applied
+            straight away; <strong>Save</strong> keeps them after a reboot.
+          </p>
+          <div class="row" data-level="3">
+            <button type="submit">Apply</button>
+            <button id="btn-save" type="button">Save</button>
+            <button id="btn-reload" type="button">Reload</button>
+            <button id="btn-defaults" type="button">Defaults</button>
+            <button id="btn-reboot" type="button">Reboot</button>
+            <button id="btn-factory" type="button" class="danger">Factory reset</button>
+          </div>
+          <p id="settings-msg" class="small" role="status"></p>
+        </form>
+      </section>
 
-    <section id="card-settings" class="card" aria-labelledby="h-settings" data-level="1">
-      <h2 id="h-settings">Settings</h2>
-      <form id="settings-form">
-        <div class="grid">
-          <label>BLE name <input name="blename" maxlength="29" required></label>
-          <label>Output
-            <select name="outmode">
-              <option value="auto">Auto (USB if connected, else BLE)</option>
-              <option value="usb">USB only</option>
-              <option value="ble">Bluetooth only</option>
-            </select>
-          </label>
-          <label>LED pin <input name="ledpin" type="number" min="0" max="48"></label>
-          <label>LED brightness <input name="ledbright" type="number" min="1" max="255"></label>
-          <label>Bluetooth console default access
-            <select name="nusdefault">
-              <option value="0">0: none</option>
-              <option value="1">1: read-only</option>
-              <option value="2">2: control</option>
-            </select>
-          </label>
-          <label class="check"><input name="nus" type="checkbox"> Bluetooth console (NUS) enabled</label>
-          <label class="check"><input name="dbgdefault" type="checkbox"> Start with serial test controls</label>
-          <label>Control PIN <input name="pinctrl" type="password" autocomplete="off" placeholder="unchanged" pattern="[A-Za-z0-9]{4,16}|-"></label>
-          <label>Admin PIN <input name="pinadmin" type="password" autocomplete="off" placeholder="unchanged" pattern="[A-Za-z0-9]{4,16}|-"></label>
-        </div>
-        <p class="small">PINs: 4–16 letters or digits; enter <code>-</code> to clear. Saved PINs are never shown. Changes are applied straight away; <strong>Save</strong> keeps them after a reboot.</p>
-        <div class="row" data-level="3">
-          <button type="submit">Apply</button>
-          <button id="btn-save" type="button">Save</button>
-          <button id="btn-reload" type="button">Reload</button>
-          <button id="btn-defaults" type="button">Defaults</button>
-          <button id="btn-reboot" type="button">Reboot</button>
-          <button id="btn-factory" type="button" class="danger">Factory reset</button>
-        </div>
-        <p id="settings-msg" class="small" role="status"></p>
-      </form>
-    </section>
+      <section id="card-access" class="card" aria-labelledby="h-access">
+        <h2 id="h-access">Access</h2>
+        <p class="small">
+          Over Bluetooth, enter a PIN to unlock test controls (control PIN) or settings (admin PIN). Over USB serial you
+          always have full access.
+        </p>
+        <form id="auth-form" class="row">
+          <label>PIN <input id="auth-pin" type="password" autocomplete="off" /></label>
+          <button type="submit">Unlock</button>
+          <button id="btn-logout" type="button">Lock</button>
+        </form>
+        <p id="auth-msg" class="small" role="status"></p>
+      </section>
 
-    <section id="card-access" class="card" aria-labelledby="h-access">
-      <h2 id="h-access">Access</h2>
-      <p class="small">Over Bluetooth, enter a PIN to unlock test controls (control PIN) or settings (admin PIN). Over USB serial you always have full access.</p>
-      <form id="auth-form" class="row">
-        <label>PIN <input id="auth-pin" type="password" autocomplete="off"></label>
-        <button type="submit">Unlock</button>
-        <button id="btn-logout" type="button">Lock</button>
-      </form>
-      <p id="auth-msg" class="small" role="status"></p>
-    </section>
+      <section id="card-console" class="card wide" aria-labelledby="h-console">
+        <h2 id="h-console">Console</h2>
+        <pre id="log" class="log" aria-live="off"></pre>
+        <form id="console-form" class="row">
+          <input id="console-input" placeholder="Command, e.g. HELP" autocomplete="off" spellcheck="false" />
+          <button type="submit">Send</button>
+          <label class="check"><input id="show-polls" type="checkbox" /> Show polling</label>
+        </form>
+      </section>
+    </main>
 
-    <section id="card-console" class="card wide" aria-labelledby="h-console">
-      <h2 id="h-console">Console</h2>
-      <pre id="log" class="log" aria-live="off"></pre>
-      <form id="console-form" class="row">
-        <input id="console-input" placeholder="Command, e.g. HELP" autocomplete="off" spellcheck="false">
-        <button type="submit">Send</button>
-        <label class="check"><input id="show-polls" type="checkbox"> Show polling</label>
-      </form>
-    </section>
-  </main>
+    <footer>
+      <p class="small">
+        Runs in Chrome or Edge (Web Serial and Web Bluetooth). Serve locally, e.g.
+        <code>python3 -m http.server</code> in this folder, then open <code>http://localhost:8000</code>. WebHID support
+        is planned.
+      </p>
+    </footer>
 
-  <footer>
-    <p class="small">Runs in Chrome or Edge (Web Serial and Web Bluetooth). Serve locally, e.g. <code>python3 -m http.server</code> in this folder, then open <code>http://localhost:8000</code>. WebHID support is planned.</p>
-  </footer>
-
-  <script type="module" src="app.js"></script>
-</body>
+    <script type="module" src="app.js"></script>
+  </body>
 </html>

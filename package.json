@@ -1,0 +1,17 @@
+{
+  "name": "perfect-open-gamepad-tooling",
+  "private": true,
+  "description": "Lint and format tooling only; the web app itself has no build step or dependencies.",
+  "type": "module",
+  "scripts": {
+    "lint": "eslint webapp",
+    "format": "prettier --write webapp .github",
+    "format:check": "prettier --check webapp .github"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2"
+  }
+}

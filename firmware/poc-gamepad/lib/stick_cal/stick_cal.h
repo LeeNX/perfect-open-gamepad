@@ -36,7 +36,7 @@ struct Config {
     uint16_t innerPermille;  // 0..500: inner dead zone, per mille of full deflection
     uint16_t outerPermille;  // 0..500: outer saturation zone, per mille
     DeadzoneMode mode;
-    uint8_t curve;           // 0..100: expo amount; 0 = linear
+    uint8_t curve;  // 0..100: expo amount; 0 = linear
 };
 
 struct Output {

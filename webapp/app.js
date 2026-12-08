@@ -16,7 +16,7 @@ let pollBusy = false;
 let pollTick = 0;
 let loadedSettings = {};
 let pressed = 0; // bitmask of buttons pressed from this page
-let cal = null;  // parsed CAL? reply
+let cal = null; // parsed CAL? reply
 let pollEvery = 1; // poll RAW? every N ticks (more often over serial)
 
 // --- Log -------------------------------------------------------------------
@@ -57,13 +57,26 @@ function setConnectedUi(connected) {
   if (!connected) {
     level = 0;
     applyLevel();
-    for (const id of ['f-name', 'f-id', 'f-link', 'f-up', 'f-temp', 'f-heap', 'f-reports', 'f-level', 'f-src', 'f-x', 'f-y']) $(id).textContent = '–';
+    for (const id of [
+      'f-name',
+      'f-id',
+      'f-link',
+      'f-up',
+      'f-temp',
+      'f-heap',
+      'f-reports',
+      'f-level',
+      'f-src',
+      'f-x',
+      'f-y',
+    ])
+      $(id).textContent = '–';
   }
 }
 
 async function connect(kind) {
   try {
-    setStatus(kind === 'serial' ? 'Choose the board\'s COM port…' : 'Choose "Open Gamepad" or "OpenPad"…');
+    setStatus(kind === 'serial' ? "Choose the board's COM port…" : 'Choose "Open Gamepad" or "OpenPad"…');
     const handlers = {
       onText: (text) => client && client.feed(text),
       onClose: () => disconnected('Connection closed.'),
@@ -77,7 +90,11 @@ async function connect(kind) {
     if (kind === 'serial') await sleep(1200);
     let alive = false;
     for (let i = 0; i < 6 && !alive; i++) {
-      try { alive = (await client.command('PING', 1000)) === 'PONG'; } catch { await sleep(500); }
+      try {
+        alive = (await client.command('PING', 1000)) === 'PONG';
+      } catch {
+        await sleep(500);
+      }
     }
     if (!alive) throw new Error('The board did not answer PING.');
 
@@ -86,7 +103,10 @@ async function connect(kind) {
     pollEvery = kind === 'serial' ? 1 : 2;
     startPolling(kind === 'serial' ? 300 : 600);
   } catch (err) {
-    if (err && err.name === 'NotFoundError') { setStatus('No device chosen.'); return; }
+    if (err && err.name === 'NotFoundError') {
+      setStatus('No device chosen.');
+      return;
+    }
     log(String(err && err.message ? err.message : err), 'err');
     await disconnect();
     setStatus('Could not connect: ' + (err && err.message ? err.message : err));
@@ -163,8 +183,10 @@ async function refreshSettings() {
     const input = f.elements[key];
     if (!input) continue;
     if (input.type === 'checkbox') input.checked = value === '1';
-    else if (input.type === 'password') { input.value = ''; input.placeholder = value === 'set' ? 'set (unchanged)' : 'not set'; }
-    else input.value = value;
+    else if (input.type === 'password') {
+      input.value = '';
+      input.placeholder = value === 'set' ? 'set (unchanged)' : 'not set';
+    } else input.value = value;
   }
   $('settings-msg').textContent = loadedSettings.dirty === '1' ? 'There are applied changes not yet saved.' : '';
   applyLevel();
@@ -172,11 +194,16 @@ async function refreshSettings() {
 
 async function refreshStats() {
   const link = parseKeyValues(await send('LINK?'));
-  $('f-link').textContent = link.active === 'none' ? 'none' : `${link.active} (USB ${link.usb === '1' ? 'connected' : 'not connected'}, BLE ${link.ble === '1' ? 'connected' : 'not connected'})`;
+  $('f-link').textContent =
+    link.active === 'none'
+      ? 'none'
+      : `${link.active} (USB ${link.usb === '1' ? 'connected' : 'not connected'}, BLE ${link.ble === '1' ? 'connected' : 'not connected'})`;
   const s = parseKeyValues(await send('STATS?'));
   $('f-up').textContent = s.up ? formatUptime(Number(s.up)) : '–';
   $('f-temp').textContent = s.temp ? `${s.temp} °C` : '–';
-  $('f-heap').textContent = s.heap ? `${Math.round(Number(s.heap) / 1024)} KB (lowest ${Math.round(Number(s.heap_min) / 1024)} KB)` : '–';
+  $('f-heap').textContent = s.heap
+    ? `${Math.round(Number(s.heap) / 1024)} KB (lowest ${Math.round(Number(s.heap_min) / 1024)} KB)`
+    : '–';
   $('f-reports').textContent = s.reports || '–';
 }
 
@@ -215,7 +242,9 @@ function startPolling(intervalMs) {
         await refreshStats();
         await refreshLevel(); // levels can drop (idle timeout, new client)
       }
-    } catch { /* timeouts are logged by the next command */ }
+    } catch {
+      /* timeouts are logged by the next command */
+    }
     pollBusy = false;
   }, intervalMs);
 }
@@ -286,12 +315,17 @@ async function applySettings(e) {
     if (!el.name) continue;
     let value;
     if (el.type === 'checkbox') value = el.checked ? '1' : '0';
-    else if (el.type === 'password') { if (!el.value) continue; value = el.value; }
-    else value = String(el.value).trim();
+    else if (el.type === 'password') {
+      if (!el.value) continue;
+      value = el.value;
+    } else value = String(el.value).trim();
     if (el.type !== 'password' && value === loadedSettings[el.name]) continue;
     changes.push([el.name, value]);
   }
-  if (!changes.length) { $('settings-msg').textContent = 'Nothing changed.'; return; }
+  if (!changes.length) {
+    $('settings-msg').textContent = 'Nothing changed.';
+    return;
+  }
   const results = [];
   let reboot = false;
   for (const [key, value] of changes) {
@@ -300,7 +334,10 @@ async function applySettings(e) {
     results.push(`${key}: ${reply.startsWith('OK') ? 'applied' : reply}`);
   }
   await refreshSettings();
-  $('settings-msg').textContent = results.join('; ') + '. ' + (reboot ? 'Some changes need Save, then Reboot.' : 'Press Save to keep them after a reboot.');
+  $('settings-msg').textContent =
+    results.join('; ') +
+    '. ' +
+    (reboot ? 'Some changes need Save, then Reboot.' : 'Press Save to keep them after a reboot.');
 }
 
 async function simple(cmd, confirmText) {
@@ -334,7 +371,13 @@ function toRaw(nx, ny) {
 function zonePoints(radius, mode) {
   const pts = [];
   if (mode === 'axial') {
-    for (const [nx, ny] of [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]]) pts.push(toRaw(nx, ny));
+    for (const [nx, ny] of [
+      [-radius, -radius],
+      [radius, -radius],
+      [radius, radius],
+      [-radius, radius],
+    ])
+      pts.push(toRaw(nx, ny));
   } else {
     for (let i = 0; i < 64; i++) {
       const t = (i / 64) * 2 * Math.PI;
@@ -362,11 +405,15 @@ function renderCal() {
   r.setAttribute('width', Math.max(cal.x.max - cal.x.min, 1));
   r.setAttribute('height', Math.max(cal.y.max - cal.y.min, 1));
   const cx = $('raw-cx');
-  cx.setAttribute('x1', cal.x.centre); cx.setAttribute('x2', cal.x.centre);
-  cx.setAttribute('y1', cal.y.min); cx.setAttribute('y2', cal.y.max);
+  cx.setAttribute('x1', cal.x.centre);
+  cx.setAttribute('x2', cal.x.centre);
+  cx.setAttribute('y1', cal.y.min);
+  cx.setAttribute('y2', cal.y.max);
   const cy = $('raw-cy');
-  cy.setAttribute('y1', cal.y.centre); cy.setAttribute('y2', cal.y.centre);
-  cy.setAttribute('x1', cal.x.min); cy.setAttribute('x2', cal.x.max);
+  cy.setAttribute('y1', cal.y.centre);
+  cy.setAttribute('y2', cal.y.centre);
+  cy.setAttribute('x1', cal.x.min);
+  cy.setAttribute('x2', cal.x.max);
 
   const seen = $('raw-seen');
   seen.hidden = !(cal.capturing && cal.seenX && cal.seenY);
@@ -379,12 +426,21 @@ function renderCal() {
   }
 
   // Sliders follow the board unless the user is adjusting one.
-  for (const [id, value] of [['cal-dzinner', cal.dzinner], ['cal-dzouter', cal.dzouter], ['cal-curve', cal.curve], ['cal-dzmode', cal.dzmode]]) {
+  for (const [id, value] of [
+    ['cal-dzinner', cal.dzinner],
+    ['cal-dzouter', cal.dzouter],
+    ['cal-curve', cal.curve],
+    ['cal-dzmode', cal.dzmode],
+  ]) {
     if (document.activeElement !== $(id)) $(id).value = value;
   }
   renderTuning();
 
-  $('f-cal').textContent = cal.capturing ? 'capturing range…' : cal.valid ? `calibrated (X ${cal.x.min}/${cal.x.centre}/${cal.x.max}, Y ${cal.y.min}/${cal.y.centre}/${cal.y.max})` : 'not calibrated (defaults)';
+  $('f-cal').textContent = cal.capturing
+    ? 'capturing range…'
+    : cal.valid
+      ? `calibrated (X ${cal.x.min}/${cal.x.centre}/${cal.x.max}, Y ${cal.y.min}/${cal.y.centre}/${cal.y.max})`
+      : 'not calibrated (defaults)';
   $('btn-cal-range').textContent = cal.capturing ? 'Finish range capture' : 'Start range capture';
   $('btn-cal-cancel').hidden = !cal.capturing;
 }
@@ -454,33 +510,62 @@ function init() {
 
   if (!window.isSecureContext) {
     $('support').hidden = false;
-    $('support').textContent = 'Open this page from http://localhost or https://; browsers block serial and Bluetooth access on other pages.';
+    $('support').textContent =
+      'Open this page from http://localhost or https://; browsers block serial and Bluetooth access on other pages.';
   }
-  if (!('serial' in navigator)) { $('btn-serial').disabled = true; $('btn-serial').title = 'Web Serial is not supported in this browser'; }
-  if (!('bluetooth' in navigator)) { $('btn-ble').disabled = true; $('btn-ble').title = 'Web Bluetooth is not supported in this browser'; }
+  if (!('serial' in navigator)) {
+    $('btn-serial').disabled = true;
+    $('btn-serial').title = 'Web Serial is not supported in this browser';
+  }
+  if (!('bluetooth' in navigator)) {
+    $('btn-ble').disabled = true;
+    $('btn-ble').title = 'Web Bluetooth is not supported in this browser';
+  }
   if (!('serial' in navigator) && !('bluetooth' in navigator)) {
     $('support').hidden = false;
-    $('support').textContent = 'This browser supports neither Web Serial nor Web Bluetooth. Use Chrome or Edge on a desktop.';
+    $('support').textContent =
+      'This browser supports neither Web Serial nor Web Bluetooth. Use Chrome or Edge on a desktop.';
   }
 
   $('btn-serial').addEventListener('click', () => connect('serial'));
   $('btn-ble').addEventListener('click', () => connect('ble'));
-  $('btn-disconnect').addEventListener('click', async () => { await disconnect(); setStatus('Disconnected.'); });
+  $('btn-disconnect').addEventListener('click', async () => {
+    await disconnect();
+    setStatus('Disconnected.');
+  });
 
   const sendX = axisSender('x');
   const sendY = axisSender('y');
   $('ctl-x').addEventListener('input', (e) => sendX(e.target.value));
   $('ctl-y').addEventListener('input', (e) => sendY(e.target.value));
-  $('btn-centre').addEventListener('click', () => { $('ctl-x').value = 0; $('ctl-y').value = 0; sendX(0); sendY(0); });
-  $('btn-reset').addEventListener('click', async () => { await send('RESET').catch(() => {}); resetControls(); });
-  $('btn-gpio').addEventListener('click', async () => { await send('DEBUG OFF').catch(() => {}); resetControls(); });
+  $('btn-centre').addEventListener('click', () => {
+    $('ctl-x').value = 0;
+    $('ctl-y').value = 0;
+    sendX(0);
+    sendY(0);
+  });
+  $('btn-reset').addEventListener('click', async () => {
+    await send('RESET').catch(() => {});
+    resetControls();
+  });
+  $('btn-gpio').addEventListener('click', async () => {
+    await send('DEBUG OFF').catch(() => {});
+    resetControls();
+  });
 
   $('settings-form').addEventListener('submit', applySettings);
   $('btn-save').addEventListener('click', () => simple('SAVE'));
   $('btn-reload').addEventListener('click', () => refreshSettings().catch(() => {}));
-  $('btn-defaults').addEventListener('click', () => simple('DEFAULTS', 'Reset all settings to defaults? This also clears the PINs. Press Save afterwards to keep the defaults.'));
+  $('btn-defaults').addEventListener('click', () =>
+    simple(
+      'DEFAULTS',
+      'Reset all settings to defaults? This also clears the PINs. Press Save afterwards to keep the defaults.',
+    ),
+  );
   $('btn-reboot').addEventListener('click', () => simple('REBOOT', 'Restart the board? Unsaved changes are lost.'));
-  $('btn-factory').addEventListener('click', () => simple('FACTORYRESET', 'Erase all settings and Bluetooth pairings, and restart? Hosts will need to pair again.'));
+  $('btn-factory').addEventListener('click', () =>
+    simple('FACTORYRESET', 'Erase all settings and Bluetooth pairings, and restart? Hosts will need to pair again.'),
+  );
 
   $('auth-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -521,17 +606,25 @@ function init() {
   });
 
   // Calibration
-  $('btn-cal-centre').addEventListener('click', () => calCommand('CAL CENTRE', 'Centre captured. Press Save to keep it.'));
+  $('btn-cal-centre').addEventListener('click', () =>
+    calCommand('CAL CENTRE', 'Centre captured. Press Save to keep it.'),
+  );
   $('btn-cal-range').addEventListener('click', () => {
     if (cal && cal.capturing) return calCommand('CAL RANGE STOP', 'Range captured. Press Save to keep it.');
     return calCommand('CAL RANGE START', 'Move the stick round its full travel a few times, then press Finish.');
   });
   $('btn-cal-cancel').addEventListener('click', () => calCommand('CAL RANGE CANCEL', 'Range capture cancelled.'));
   $('btn-cal-reset').addEventListener('click', () => {
-    if (confirm('Reset the stick calibration to defaults? Press Save afterwards to keep it.')) calCommand('CAL RESET', 'Calibration reset. Press Save to keep it.');
+    if (confirm('Reset the stick calibration to defaults? Press Save afterwards to keep it.'))
+      calCommand('CAL RESET', 'Calibration reset. Press Save to keep it.');
   });
   $('btn-cal-save').addEventListener('click', () => calCommand('SAVE', 'Saved.'));
-  for (const [id, key] of [['cal-dzinner', 'dzinner'], ['cal-dzouter', 'dzouter'], ['cal-curve', 'curve'], ['cal-dzmode', 'dzmode']]) {
+  for (const [id, key] of [
+    ['cal-dzinner', 'dzinner'],
+    ['cal-dzouter', 'dzouter'],
+    ['cal-curve', 'curve'],
+    ['cal-dzmode', 'dzmode'],
+  ]) {
     $(id).addEventListener('input', renderTuning);
     $(id).addEventListener('change', () => calCommand(`SET ${key} ${$(id).value}`, 'Applied. Press Save to keep it.'));
   }

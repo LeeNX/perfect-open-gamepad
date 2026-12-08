@@ -47,6 +47,7 @@ def decode(link, r):
 
 
 # (command, expected buttons, expected x, expected y) per link.
+# fmt: off
 STEPS = [
     ("RESET",         0b000, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
     ("PRESS 1",       0b001, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
@@ -57,6 +58,7 @@ STEPS = [
     ("AXIS x -16000", 0b100, {"usb": -62, "ble": 8383},   {"usb": -127, "ble": 0}),
     ("RESET",         0b000, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
 ]
+# fmt: on
 
 
 def find_gamepad(vid, pid):
@@ -110,7 +112,8 @@ def main():
     for cmd, eb, ex, ey in STEPS:
         s.write((cmd + "\n").encode())
         time.sleep(0.2)
-        replies = [l for l in s.read(2048).decode(errors="replace").splitlines() if l and not l.startswith("#")]
+        text = s.read(2048).decode(errors="replace")
+        replies = [line for line in text.splitlines() if line and not line.startswith("#")]
         r = drain() or last
         if not r:
             print(f"FAIL {cmd:15} reply={'|'.join(replies)} report=(none)")
@@ -121,8 +124,10 @@ def main():
         want = (eb, ex[args.link], ey[args.link])
         ok = replies[-1:] == ["OK"] and got == want
         failures += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {cmd:15} reply={'|'.join(replies):4} buttons={got[0]:#04x} x={got[1]:6} y={got[2]:6}"
-              + ("" if ok else f"  expected buttons={want[0]:#04x} x={want[1]} y={want[2]}"))
+        status = "ok  " if ok else "FAIL"
+        detail = f"buttons={got[0]:#04x} x={got[1]:6} y={got[2]:6}"
+        expected = "" if ok else f"  expected buttons={want[0]:#04x} x={want[1]} y={want[2]}"
+        print(f"{status} {cmd:15} reply={'|'.join(replies):4} {detail}{expected}")
 
     s.write(b"DEBUG OFF\n")
     h.close()

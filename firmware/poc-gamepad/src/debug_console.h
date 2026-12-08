@@ -60,7 +60,7 @@ constexpr int kProtoVersion = 1;
 void debugConsoleAddChannel(Stream &io, uint8_t level, bool fixedLevel, bool (*linkSecure)() = nullptr);
 
 // Reset a non-fixed channel to its default level, e.g. on a new NUS client.
-void debugConsoleResetLevel(Stream &io);
+void debugConsoleResetLevel(const Stream &io);
 void debugConsolePoll();
 
 // printf-style log line (no trailing newline needed) to every channel.

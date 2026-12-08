@@ -23,8 +23,13 @@ export function replyMatcher(cmd) {
 
 export function isLogLine(line) {
   // "#" = firmware log, "[" = Arduino core log, ESP-ROM boot text, greetings.
-  return line === '' || line.startsWith('#') || line.startsWith('[') ||
-    line.startsWith('hello ') || /^(ESP-ROM|rst:|configsip|clk_drv|mode:|load:|entry |Build:|SPIWP)/.test(line);
+  return (
+    line === '' ||
+    line.startsWith('#') ||
+    line.startsWith('[') ||
+    line.startsWith('hello ') ||
+    /^(ESP-ROM|rst:|configsip|clk_drv|mode:|load:|entry |Build:|SPIWP)/.test(line)
+  );
 }
 
 // Parse "SETTINGS k=v k=v ... blename="name with spaces"" into an object.
@@ -133,10 +138,14 @@ export class ConsoleClient {
 export async function openSerial({ onText, onClose }) {
   const port = await navigator.serial.requestPort();
   await port.open({ baudRate: 115200 });
-  try { await port.setSignals({ dataTerminalReady: false, requestToSend: false }); } catch { /* optional */ }
+  try {
+    await port.setSignals({ dataTerminalReady: false, requestToSend: false });
+  } catch {
+    /* optional */
+  }
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
-  let reader = port.readable.getReader();
+  const reader = port.readable.getReader();
   let open = true;
   (async () => {
     try {
@@ -145,7 +154,9 @@ export async function openSerial({ onText, onClose }) {
         if (done) break;
         onText(decoder.decode(value, { stream: true }));
       }
-    } catch { /* port lost */ }
+    } catch {
+      /* port lost */
+    }
     open = false;
     onClose();
   })();
@@ -153,13 +164,29 @@ export async function openSerial({ onText, onClose }) {
     kind: 'serial',
     async write(text) {
       const writer = port.writable.getWriter();
-      try { await writer.write(encoder.encode(text)); } finally { writer.releaseLock(); }
+      try {
+        await writer.write(encoder.encode(text));
+      } finally {
+        writer.releaseLock();
+      }
     },
     async close() {
       open = false;
-      try { await reader.cancel(); } catch { /* ignore */ }
-      try { reader.releaseLock(); } catch { /* ignore */ }
-      try { await port.close(); } catch { /* ignore */ }
+      try {
+        await reader.cancel();
+      } catch {
+        /* ignore */
+      }
+      try {
+        reader.releaseLock();
+      } catch {
+        /* ignore */
+      }
+      try {
+        await port.close();
+      } catch {
+        /* ignore */
+      }
     },
   };
 }
@@ -192,7 +219,11 @@ export async function openBluetooth({ onText, onClose }) {
       return chain;
     },
     async close() {
-      try { await tx.stopNotifications(); } catch { /* ignore */ }
+      try {
+        await tx.stopNotifications();
+      } catch {
+        /* ignore */
+      }
       if (device.gatt.connected) device.gatt.disconnect();
     },
   };

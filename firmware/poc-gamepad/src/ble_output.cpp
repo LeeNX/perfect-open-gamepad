@@ -12,9 +12,7 @@ namespace {
 BleGamepad *bleGamepad = nullptr;
 
 // The library's axis range is configured as 0..32767 below.
-int16_t toBleAxis(int16_t v) {
-    return static_cast<int16_t>((static_cast<int32_t>(v) + 32767) / 2);
-}
+int16_t toBleAxis(int16_t v) { return static_cast<int16_t>((static_cast<int32_t>(v) + 32767) / 2); }
 
 }  // namespace
 

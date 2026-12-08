@@ -31,8 +31,8 @@ const char *outputName(Output o) {
     }
 }
 
-constexpr uint32_t kPollIntervalMs = 2;       // ~500 Hz input scan
-constexpr uint32_t kHeartbeatMs = 1000;       // resend unchanged state
+constexpr uint32_t kPollIntervalMs = 2;  // ~500 Hz input scan
+constexpr uint32_t kHeartbeatMs = 1000;  // resend unchanged state
 
 GamepadState current;
 GamepadState lastSent;
@@ -63,8 +63,10 @@ Output chooseOutput() {
 
 void send(Output o, const GamepadState &s) {
     ++reportsSent;
-    if (o == Output::Usb) usbOutputSend(s);
-    else if (o == Output::Ble) bleOutputSend(s);
+    if (o == Output::Usb)
+        usbOutputSend(s);
+    else if (o == Output::Ble)
+        bleOutputSend(s);
 }
 
 }  // namespace
@@ -83,11 +85,10 @@ void setup() {
     usbOutputBegin();
     bleOutputBegin();
     debugConsoleAddChannel(Serial, kLevelAdmin, true);  // physical access: always admin
-    nusConsoleBegin(settings().nusEnabled);  // after the gamepad: starts advertising
+    nusConsoleBegin(settings().nusEnabled);             // after the gamepad: starts advertising
 
     Serial.printf("# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);
-    Serial.printf("# debug console ready (HELP for commands), input source: %s\n",
-                  debugActive() ? "serial" : "gpio");
+    Serial.printf("# debug console ready (HELP for commands), input source: %s\n", debugActive() ? "serial" : "gpio");
 }
 
 void loop() {

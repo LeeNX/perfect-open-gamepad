@@ -36,8 +36,7 @@ Config defaults(int32_t adcMax) {
 }
 
 bool axisValid(const AxisCal &a, int32_t minSpan) {
-    return a.min < a.centre && a.centre < a.max && (a.centre - a.min) >= minSpan &&
-           (a.max - a.centre) >= minSpan;
+    return a.min < a.centre && a.centre < a.max && (a.centre - a.min) >= minSpan && (a.max - a.centre) >= minSpan;
 }
 
 float normalise(int32_t raw, const AxisCal &a) {

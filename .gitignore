@@ -7,3 +7,9 @@
 
 # Local flash backups (large binaries, board-specific)
 firmware/backups/
+
+# Lint and format tooling (npm ci)
+node_modules/
+
+# Python
+__pycache__/
