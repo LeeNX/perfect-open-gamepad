@@ -43,6 +43,7 @@ This supports the project's aim of understanding what things cost, the AI help i
 ## Working conventions
 
 - **Names:** the browser tool in `workbench/` is the **Open Gamepad Workbench**, "WB" for short in chat and notes.
+- **WB version:** bump `WB_VERSION` in `workbench/version.js` in the same commit as any WB change (minor for features, patch for fixes). It's shown on the page and in downloaded logs and settings files.
 - **Checks:** run `scripts/check.sh` (or `scripts/check.sh fix` to format) before committing. CI runs the same checks.
 - **Console commands** follow the [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) serial protocol. Keep [docs/command-set.md](docs/command-set.md) up to date; new commands are listed there as candidates for the HIL. Don't change the meaning of a command the HIL already defines.
 - **Commits and pushes** go straight to `main` once the maintainer has agreed to them. Ask before committing, pushing, or anything else that changes shared state.

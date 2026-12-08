@@ -3,7 +3,7 @@
 A browser page for setting up and testing the PoC gamepad. It talks to the firmware's console ([command set](../docs/command-set.md)), over USB or Bluetooth, with nothing to install.
 
 - **Device:** name, firmware, active link, uptime, temperature, memory, reports sent, access level.
-- **Firmware:** running version and its status (on trial, kept, or flashed directly), a warning after a rollback, and both firmware slots with their versions and states; admins can start the other slot (`BOOT`), which runs on trial and falls back by itself if it fails. Uses `FW?` and `SLOTS?`.
+- **Firmware:** running version and its status (on trial, kept, or flashed directly), a warning after a rollback, and both firmware slots with their versions and states; admins can start the other slot (`BOOT`). **Install firmware** (admin): choose a `firmware.bin`; the page checks it is this project's firmware for this board (its identity marker), sends it to the spare slot, checks the board's copy (`OTA SUM`), installs it, reconnects after the restart (over Bluetooth by itself, unlocking again with the PIN used this session, held in memory only) and follows the 15 s trial to "kept" or "rolled back". Over Bluetooth it uses the board's update data service (writes without response), over "COM" the console. Same steps as `tools/fw_update.py`; see [firmware updates](../docs/firmware-updates.md).
 - **Live state:** buttons and stick position, as being sent to the host.
 - **Stick calibration:** capture centre and range, tune the dead zones, shape and curve with sliders, and see the raw readings, calibrated range, dead zones and response curve. A "simulate a stick" section injects raw readings, so all of this works before a stick is wired.
 - **Test controls:** press buttons and move the stick from the page, without wired inputs.
@@ -30,7 +30,9 @@ Open <http://localhost:8000>, then:
 
 - `index.html`, `styles.css`, `app.js`: the page.
 - `stick-cal.js`: a JavaScript copy of the firmware's calibration maths (`lib/stick_cal`), for drawing the response curve. Keep the two in step.
+- `ota-client.js`: firmware update steps (marker check, send over the console or the Bluetooth data service, verify, install), with no DOM use, so it can be tested in Node against a simulated board.
 - `settings-file.js`: reads a downloaded settings file, compares it with the board, and gives the commands to restore it (testable in Node).
+- `version.js`: the WB's version (`WB_VERSION`), shown next to the title and written into downloaded logs and settings files. Bump it with every WB change: minor for features, patch for fixes.
 - `simulator.js`: the simulator's stick and button patterns, as plain functions of time (testable in Node).
 - `console-client.js`: the protocol client (line framing, one command at a time, reply matching, parsing) and the Web Serial and Web Bluetooth transports. It has no browser dependencies apart from the transports, so it can be tested in Node.
 
@@ -45,4 +47,4 @@ Open <http://localhost:8000>, then:
 
 - **WebHID:** a vendor-defined HID interface on the "USB" port, carrying the same commands, so the page can work without the "COM" port (for a future PCB without the CH340).
 - **Calibration with a real stick:** the panel is ready; it needs testing once a stick is wired.
-- **Firmware updates:** standard updates over Bluetooth or USB serial, through the firmware, keeping settings (built in the firmware and `tools/fw_update.py`; the WB panel would use the Bluetooth data service with Web Bluetooth's write without response, and its speed in Chrome is still to be measured); and a "Recover a board" section using Espressif's esptool-js, which works on a blank or broken board but erases settings. See [firmware updates and recovery](../docs/firmware-updates.md).
+- **Firmware recovery:** a "Recover a board" section using Espressif's esptool-js, which works on a blank or broken board but erases settings. See [firmware updates and recovery](../docs/firmware-updates.md).

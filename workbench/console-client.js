@@ -2,6 +2,8 @@
 // Transport-independent: works over Web Serial, Web Bluetooth (NUS) or a test
 // double. See docs/command-set.md for the command set.
 
+import { OTA_SERVICE, OTA_DATA, AckQueue } from './ota-client.js';
+
 export const NUS_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
 export const NUS_RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e'; // we write here
 export const NUS_TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e'; // device notifies here
@@ -14,6 +16,7 @@ export function replyMatcher(cmd) {
   if (word === 'PING') return (l) => l === 'PONG' || isErr(l);
   if (word === 'GET') return (l) => l.startsWith('VAL ') || isErr(l);
   if (word === 'PROTO?') return (l) => l.startsWith('proto ') || isErr(l);
+  if (/^OTA\s+SUM\b/i.test(cmd.trim())) return (l) => l.startsWith('SUM ') || isErr(l);
   if (word.endsWith('?')) {
     const name = word.slice(0, -1) + ' ';
     return (l) => l.startsWith(name) || isErr(l);
@@ -208,13 +211,21 @@ export async function openSerial({ onText, onClose }) {
   };
 }
 
-// Web Bluetooth: the Nordic UART Service console.
-export async function openBluetooth({ onText, onClose }) {
-  const device = await navigator.bluetooth.requestDevice({
-    filters: [{ services: [NUS_SERVICE] }, { namePrefix: 'Open Gamepad' }, { namePrefix: 'OpenPad' }],
-    optionalServices: [NUS_SERVICE],
-  });
-  device.addEventListener('gattserverdisconnected', () => onClose());
+// Web Bluetooth: the Nordic UART Service console, plus the firmware update
+// data service when the board has it. Pass `device` (a previous transport's
+// .device) to reconnect without asking the user to choose again.
+export async function openBluetooth({ onText, onClose, device: known = null }) {
+  const device =
+    known ||
+    (await navigator.bluetooth.requestDevice({
+      filters: [{ services: [NUS_SERVICE] }, { namePrefix: 'Open Gamepad' }, { namePrefix: 'OpenPad' }],
+      optionalServices: [NUS_SERVICE, OTA_SERVICE],
+    }));
+  const onDisconnect = () => {
+    device.removeEventListener('gattserverdisconnected', onDisconnect);
+    onClose();
+  };
+  device.addEventListener('gattserverdisconnected', onDisconnect);
   const server = await device.gatt.connect();
   const service = await server.getPrimaryService(NUS_SERVICE);
   const rx = await service.getCharacteristic(NUS_RX);
@@ -224,9 +235,28 @@ export async function openBluetooth({ onText, onClose }) {
   await tx.startNotifications();
   const encoder = new TextEncoder();
   let chain = Promise.resolve();
+
+  // Firmware update data path (see ota-client.js), if the firmware has it.
+  let dataPath = null;
+  try {
+    const ota = await (await server.getPrimaryService(OTA_SERVICE)).getCharacteristic(OTA_DATA);
+    const acks = new AckQueue();
+    ota.addEventListener('characteristicvaluechanged', (e) => acks.push(e.target.value));
+    await ota.startNotifications();
+    dataPath = {
+      write: (bytes) => ota.writeValueWithoutResponse(bytes),
+      nextAck: (ms) => acks.next(ms),
+      clearAcks: () => acks.clear(),
+    };
+  } catch {
+    /* older firmware: updates use the console instead */
+  }
+
   return {
     kind: 'ble',
     name: device.name,
+    device,
+    dataPath,
     write(text) {
       // Serialise writes and split into 20-byte chunks (the minimum BLE MTU).
       const bytes = encoder.encode(text);

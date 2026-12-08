@@ -8,7 +8,7 @@
   </head>
   <body>
     <header>
-      <h1>Open Gamepad Workbench</h1>
+      <h1>Open Gamepad Workbench <span id="wb-version" class="wb-version"></span></h1>
       <div class="connect">
         <button id="btn-serial" type="button">Connect over USB serial (COM)</button>
         <button id="btn-ble" type="button">Connect over Bluetooth (NUS)</button>
@@ -69,6 +69,34 @@
           <button id="btn-fw-refresh" type="button">Refresh</button>
         </div>
         <p id="fw-msg" class="small" role="status"></p>
+        <div class="fw-install" data-level="3">
+          <h3>Install firmware</h3>
+          <p class="small">
+            Choose a <code>firmware.bin</code> from a CI build or <code>pio run</code>. It goes into the spare slot and
+            runs on trial; settings and pairings are kept. For a board that won’t start, see recovery in the firmware
+            updates guide.
+          </p>
+          <div class="row">
+            <button id="btn-fw-file" type="button">Choose firmware file…</button>
+            <input id="fw-file" type="file" accept=".bin,application/octet-stream" hidden />
+          </div>
+          <dl id="fw-file-info" class="facts" hidden>
+            <dt>File</dt>
+            <dd id="f-fwfile">–</dd>
+            <dt>Version</dt>
+            <dd id="f-fwfilever">–</dd>
+            <dt>Size</dt>
+            <dd id="f-fwfilesize">–</dd>
+            <dt>SHA-256</dt>
+            <dd id="f-fwfilesha">–</dd>
+          </dl>
+          <div class="row">
+            <button id="btn-fw-install" type="button" data-blocked="1">Install</button>
+            <button id="btn-fw-cancel" type="button" hidden>Cancel</button>
+          </div>
+          <progress id="fw-progress" max="1" value="0" hidden></progress>
+          <p id="fw-progress-text" class="small" role="status"></p>
+        </div>
       </section>
 
       <section id="card-live" class="card" aria-labelledby="h-live">

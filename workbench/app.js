@@ -12,6 +12,8 @@ import {
 import { parseCal, shape } from './stick-cal.js';
 import { STICK_PATTERNS, BUTTON_PATTERNS, CYCLE, CYCLE_LABEL, sample } from './simulator.js';
 import { readSettingsFile, compareSettings, restoreResult } from './settings-file.js';
+import { Updater, checkImage, sha256Hex, TRIAL_MS } from './ota-client.js';
+import { WB_VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON_COUNT = 5;
@@ -33,6 +35,11 @@ let linkKind = null; // 'serial' or 'ble'
 const auto = { timer: null, start: 0, busy: false, mask: 0, x: null, y: null, shown: '', ticks: 0, trail: [] }; // simulator
 const SIM_COMMANDS = new Set(['AXIS', 'PRESS', 'RELEASE']);
 let quietReply = false; // the next reply belongs to a hidden command
+let lastBle = null; // the Bluetooth device last connected, for reconnecting after a restart
+let sessionPin = null; // the last PIN that unlocked, in memory only, to unlock again after a restart
+let keepConnected = false; // reconnect by itself when Bluetooth drops (during an update)
+let updating = null; // the Updater while an update runs
+let fwImage = null; // { bytes, marker, sha, name } chosen for installing
 
 // --- Log -------------------------------------------------------------------
 
@@ -57,7 +64,9 @@ function onTraffic(dir, line) {
   const word = line.split(/\s+/)[0].toUpperCase();
   // While the simulator runs, hide its stream of commands and their replies.
   if (!$('show-polls').checked) {
-    if (dir === 'tx') quietReply = auto.timer !== null && SIM_COMMANDS.has(word);
+    if (dir === 'tx')
+      quietReply =
+        (auto.timer !== null && SIM_COMMANDS.has(word)) || (updating !== null && /^OTA (DATA|SUM) /.test(line));
     else if (quietReply) {
       quietReply = false;
       return;
@@ -112,14 +121,23 @@ function setConnectedUi(connected) {
   }
 }
 
-async function connect(kind) {
+// Returns true once connected. `device`: reconnect to this Bluetooth device
+// without the chooser (after a restart), and unlock again with sessionPin.
+async function connect(kind, { device = null } = {}) {
   try {
-    setStatus(kind === 'serial' ? "Choose the board's COM port…" : 'Choose "Open Gamepad" or "OpenPad"…');
+    setStatus(
+      device
+        ? 'Reconnecting…'
+        : kind === 'serial'
+          ? "Choose the board's COM port…"
+          : 'Choose "Open Gamepad" or "OpenPad"…',
+    );
     const handlers = {
       onText: (text) => client && client.feed(text),
       onClose: () => disconnected('Connection closed.'),
     };
-    transport = kind === 'serial' ? await openSerial(handlers) : await openBluetooth(handlers);
+    transport = kind === 'serial' ? await openSerial(handlers) : await openBluetooth({ ...handlers, device });
+    if (transport.device) lastBle = transport.device;
     client = new ConsoleClient(transport, { onLog: (l) => log(l, l.startsWith('#') ? 'info' : ''), onTraffic });
     setConnectedUi(true);
     setStatus('Connected, waiting for the board…');
@@ -136,20 +154,32 @@ async function connect(kind) {
     }
     if (!alive) throw new Error('The board did not answer PING.');
 
+    if (device && sessionPin) await send(`AUTH ${sessionPin}`).catch(() => {});
     await refreshAll();
     linkKind = kind;
     setStatus(`Connected over ${kind === 'serial' ? 'USB serial (COM)' : 'Bluetooth (NUS)'}.`, true);
     pollEvery = kind === 'serial' ? 1 : 2;
-    startPolling(kind === 'serial' ? 300 : 600);
+    if (!updating) startPolling(kind === 'serial' ? 300 : 600);
+    return true;
   } catch (err) {
     if (err && err.name === 'NotFoundError') {
       setStatus('No device chosen.');
-      return;
+      return false;
     }
     log(String(err && err.message ? err.message : err), 'err');
     await disconnect();
     setStatus('Could not connect: ' + (err && err.message ? err.message : err));
+    return false;
   }
+}
+
+// After a restart over Bluetooth: try to reconnect for about half a minute.
+async function reconnectBle() {
+  for (let i = 0; i < 12 && keepConnected && !client; i++) {
+    await sleep(2500);
+    if (!client && (await connect('ble', { device: lastBle }))) return;
+  }
+  if (!client) setStatus('Could not reconnect by itself; connect again with the button above.');
 }
 
 async function disconnect() {
@@ -166,14 +196,17 @@ async function disconnect() {
 function disconnected(reason) {
   if (!client) return;
   log(reason, 'info');
-  disconnect().then(() => setStatus(reason));
+  disconnect().then(() => {
+    setStatus(reason);
+    if (keepConnected && lastBle) reconnectBle();
+  });
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function send(cmd) {
+async function send(cmd, timeoutMs) {
   if (!client) throw new Error('Not connected');
-  return client.command(cmd);
+  return client.command(cmd, timeoutMs);
 }
 
 // --- Data ------------------------------------------------------------------
@@ -296,6 +329,7 @@ async function refreshFirmware() {
   if (!info.version || !slotsReply.startsWith('SLOTS')) return;
   fw = { info, ...parseSlots(slotsReply) };
   renderFirmware();
+  updateInstallButton();
   // During a trial, look again once it should be over.
   clearTimeout(fwTimer);
   const left = Number(info.trial_ms || 0);
@@ -474,6 +508,157 @@ function resetControls() {
   $('ctl-y').value = 0;
 }
 
+// --- Firmware install -----------------------------------------------------------
+
+function fwInstallMessage(text, cls = '') {
+  $('fw-progress-text').textContent = text;
+  $('fw-progress-text').className = `small ${cls}`.trim();
+}
+
+function updateInstallButton() {
+  const why = !fwImage
+    ? 'Choose a firmware file first'
+    : fwImage.error
+      ? fwImage.error
+      : updating
+        ? 'An update is running'
+        : fw && fw.info.state === 'pending'
+          ? 'Wait until the running firmware has finished its trial'
+          : '';
+  $('btn-fw-install').dataset.blocked = why ? '1' : '0';
+  $('btn-fw-install').title = why || 'Send this firmware to the spare slot and switch to it';
+  applyLevel();
+}
+
+async function chooseFirmware(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const { marker, error } = checkImage(bytes, fw ? fw.info : null);
+  fwImage = { bytes, marker, error, name: file.name, sha: await sha256Hex(bytes) };
+  $('fw-file-info').hidden = false;
+  $('f-fwfile').textContent = file.name;
+  $('f-fwfilever').textContent = marker ? `${marker.version} (${marker.profile}, ${marker.chip})` : '–';
+  $('f-fwfilesize').textContent = `${(bytes.length / 1024).toFixed(0)} KB (${bytes.length} bytes)`;
+  $('f-fwfilesha').textContent = fwImage.sha.slice(0, 16) + '…';
+  $('f-fwfilesha').title = fwImage.sha;
+  let note = error || '';
+  if (!error && fw) {
+    const other = fw.slots.find((s) => s.index !== fw.running);
+    if (marker.version === fw.info.version)
+      note = 'This is the version already running; installing it again is allowed.';
+    else if (other && fw.info[String(other.index)] === marker.version)
+      note = `Slot ${other.index} already has this version: "Start this slot" switches to it without sending anything.`;
+    else note = 'Ready to install.';
+  }
+  fwInstallMessage(note, error ? 'err-text' : '');
+  updateInstallButton();
+}
+
+async function installFirmware() {
+  if (!fwImage || fwImage.error || updating || !client) return;
+  const oldSlot = fw ? fw.info.slot : null;
+  const viaBle = linkKind === 'ble';
+  if (
+    !confirm(
+      `Install ${fwImage.marker.version} into the spare slot?\n\n` +
+        'The board keeps running while it receives the file, then restarts into the new firmware, which runs on ' +
+        'trial for 15 seconds. If it crashes or hangs, the board goes back to the current firmware by itself. ' +
+        'Settings and pairings are kept.' +
+        (viaBle ? '\n\nOver Bluetooth this takes a minute or two; keep this tab open and the computer awake.' : ''),
+    )
+  )
+    return;
+
+  await stopAuto();
+  stopPolling();
+  const started = Date.now();
+  updating = new Updater({
+    command: (cmd, t) => send(cmd, t),
+    dataPath: viaBle && transport && transport.dataPath ? transport.dataPath : null,
+    onLog: (line) => log(`# WB: ${line}`, 'info'),
+    onProgress: ({ phase, done, total, rate }) => {
+      const bar = $('fw-progress');
+      bar.hidden = false;
+      bar.value = total ? done / total : 0;
+      if (phase === 'begin') fwInstallMessage('Starting…');
+      else if (phase === 'send') {
+        const left = rate > 0 ? Math.ceil((total - done) / rate) : 0;
+        fwInstallMessage(
+          `Sending: ${Math.floor((done / total) * 100)} %, ${(rate / 1024).toFixed(1)} KB/s, about ${left} s left.`,
+        );
+      } else if (phase === 'verify') fwInstallMessage('Checking the board’s copy against the file…');
+      else if (phase === 'end') fwInstallMessage('Installing…');
+    },
+  });
+  $('btn-fw-cancel').hidden = false;
+  updateInstallButton();
+  if (viaBle && !(transport && transport.dataPath))
+    log('# WB: this firmware has no Bluetooth update service; sending through the console (slow).', 'info');
+
+  // The board restarts straight after OTA END; over Bluetooth that drops the
+  // link, so reconnecting has to be armed before then.
+  keepConnected = viaBle;
+  let result;
+  try {
+    result = await updating.install(fwImage.bytes);
+  } catch (err) {
+    result = { ok: false, message: err.message };
+  }
+  $('btn-fw-cancel').hidden = true;
+  if (!result.ok) {
+    keepConnected = false;
+    fwInstallMessage(result.message, 'err-text');
+    finishInstall();
+    return;
+  }
+
+  const secs = ((Date.now() - started) / 1000).toFixed(0);
+  log(`# WB: firmware sent and checked in ${secs} s; the board is restarting into slot ${result.slot}.`, 'info');
+  fwInstallMessage(`Sent and checked in ${secs} s. Restarting into slot ${result.slot}…`);
+  const outcome = await watchTrial(oldSlot, fwImage.marker.version);
+  keepConnected = false;
+  fwInstallMessage(outcome.text, outcome.ok ? 'ok-text' : 'err-text');
+  log(`# WB: ${outcome.text}`, 'info');
+  finishInstall();
+}
+
+function finishInstall() {
+  updating = null;
+  $('btn-fw-cancel').hidden = true;
+  if (client) startPolling(linkKind === 'serial' ? 300 : 600);
+  updateInstallButton();
+  if (client) refreshFirmware().catch(() => {});
+}
+
+// After OTA END: wait for the board to come back, then follow the trial.
+async function watchTrial(oldSlot, version) {
+  await sleep(2000);
+  const deadline = Date.now() + TRIAL_MS + 60000;
+  while (Date.now() < deadline) {
+    await sleep(1500);
+    if (!client) continue; // Bluetooth reconnecting
+    let info;
+    try {
+      info = parseKeyValues(await send('FW?', 2000));
+    } catch {
+      fwInstallMessage('Waiting for the board…');
+      continue;
+    }
+    if (!info.version) continue;
+    if (info.slot === oldSlot || info.rollback === '1')
+      return {
+        ok: false,
+        text: `Rolled back: the new firmware didn’t pass its trial, so the board went back to ${info.version} by itself.`,
+      };
+    if (info.state === 'valid')
+      return { ok: true, text: `Kept: ${info.version} passed its trial and runs from slot ${info.slot}.` };
+    if (info.state === 'pending')
+      fwInstallMessage(
+        `Running ${info.version} on trial: kept after ${Math.ceil(Number(info.trial_ms || 0) / 1000)} more seconds if it keeps running.`,
+      );
+  }
+  return { ok: false, text: `No result in time; check the Firmware card (expected ${version}).` };
+}
+
 // --- Simulator -----------------------------------------------------------------
 
 function autoOptions() {
@@ -602,6 +787,7 @@ async function exportSettings() {
     format: 'open-gamepad-settings',
     version: 1,
     exported: new Date().toISOString(),
+    workbench: WB_VERSION,
     link: linkKind,
     device: {
       id: raw['ID?'].replace(/^ID\s+/, ''),
@@ -619,7 +805,7 @@ async function exportSettings() {
 
 function downloadLog() {
   const header = [
-    '# Open Gamepad Workbench console log',
+    `# Open Gamepad Workbench ${WB_VERSION} console log`,
     `# Saved ${new Date().toISOString()}`,
     `# Board: ${$('f-id').textContent} (${$('f-name').textContent}), link: ${linkKind || 'not connected'}`,
     `# Polling commands ${$('show-polls').checked ? 'shown' : 'hidden'}; lines are "time text", "> " marks commands sent`,
@@ -931,6 +1117,8 @@ function rawSender() {
 
 function init() {
   buildButtons();
+  $('wb-version').textContent = `WB ${WB_VERSION}`;
+  document.title = `Open Gamepad Workbench ${WB_VERSION}`;
 
   if (!window.isSecureContext) {
     $('support').hidden = false;
@@ -997,6 +1185,19 @@ function init() {
   $('auto-speed').addEventListener('input', () => ($('o-auto-speed').textContent = `${$('auto-speed').value}×`));
   $('btn-auto').addEventListener('click', () => (auto.timer ? stopAuto() : startAuto()));
 
+  $('btn-fw-file').addEventListener('click', () => $('fw-file').click());
+  $('fw-file').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file)
+      chooseFirmware(file).catch((err) => fwInstallMessage(`Could not read the file: ${err.message}`, 'err-text'));
+  });
+  $('btn-fw-install').addEventListener('click', () => installFirmware());
+  $('btn-fw-cancel').addEventListener('click', () => {
+    if (updating) updating.cancel();
+    fwInstallMessage('Cancelling…');
+  });
+
   $('btn-fw-refresh').addEventListener('click', () =>
     refreshFirmware().catch((e) => ($('fw-msg').textContent = e.message)),
   );
@@ -1046,6 +1247,7 @@ function init() {
     if (!pin) return;
     const reply = await send(`AUTH ${pin}`).catch((err) => `ERR ${err.message}`);
     $('auth-pin').value = '';
+    if (reply.startsWith('OK')) sessionPin = pin; // kept in memory only, to unlock again after an update's restart
     const messages = {
       'ERR auth': 'Wrong PIN.',
       'ERR locked': 'Too many wrong PINs; try again in 30 seconds.',

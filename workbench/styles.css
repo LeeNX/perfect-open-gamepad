@@ -163,7 +163,9 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 16px 20px;
-  align-items: center;
+  /* Top, not centre: the text beside the stick changes length on connect, and
+     centring would move the stick up and down with it. */
+  align-items: flex-start;
 }
 .live > div:not(.stick) {
   min-width: 0;
@@ -539,4 +541,32 @@ dialog#restore-dialog::backdrop {
   display: block;
   font-size: 0.85em;
   color: var(--muted);
+}
+
+/* Firmware install */
+.fw-install {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.fw-install h3 {
+  font-size: 0.95rem;
+  margin: 0 0 6px;
+}
+#fw-progress {
+  width: 100%;
+  margin-top: 10px;
+}
+.err-text {
+  color: var(--danger);
+}
+.ok-text {
+  color: var(--on);
+}
+
+.wb-version {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+  vertical-align: middle;
 }

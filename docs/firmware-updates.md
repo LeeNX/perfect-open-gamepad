@@ -1,6 +1,6 @@
 # Firmware updates and recovery
 
-Status: **standard updates built and tested** over "COM" and Bluetooth, with the command-line tool [`tools/fw_update.py`](../firmware/poc-gamepad/tools/fw_update.py). The Workbench firmware panel and recovery are not built yet. This note records how updates work; [firmware-update-research.md](firmware-update-research.md) records what was tried and measured on the way, and open questions. Both exist so the firmware, the Workbench and the HIL stay in step.
+Status: **standard updates built and tested** over "COM" and Bluetooth, with the command-line tool [`tools/fw_update.py`](../firmware/poc-gamepad/tools/fw_update.py) and the Workbench's Firmware card ("Install firmware"). Recovery in the Workbench is not built yet. This note records how updates work; [firmware-update-research.md](firmware-update-research.md) records what was tried and measured on the way, and open questions. Both exist so the firmware, the Workbench and the HIL stay in step.
 
 There are two ways to put new firmware on a board:
 
