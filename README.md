@@ -1,4 +1,4 @@
-# Open Gamepad
+# Perfect Open Gamepad (POG)
 
 A breadboard-first, open DIY gamepad/controller project centred on an ESP32-S3 development board. The initial goal is a reliable, configurable BLE HID controller, with USB HID treated as a planned extension rather than a blocker.
 
@@ -56,11 +56,13 @@ More detail: [firmware README](firmware/poc-gamepad/README.md) (wiring, flashing
 ## Repository layout
 
 - `firmware/poc-gamepad/` — BLE + USB HID gamepad proof of concept (PlatformIO)
+- `LICENSE`, `LICENSING.md`, `LICENSES/` — licences and how they apply
+- `CHANGELOG.md`, `RELEASE.md`, `VERSION` — what changed in each release, and how releases are made
 - `docs/development-setup.md` — tools and setup on Windows, Linux and macOS
 - `docs/firmware-updates.md` — firmware updates (Bluetooth, USB), slots, rollback and board recovery
 - `docs/firmware-update-research.md` — research notes on updates: what was tried and measured, and open questions
 - `docs/planned-features.md` — host slots (quick reconnect), LED ring displays, power measurement, secondary buttons
-- `workbench/` — Open Gamepad Workbench (WB), the browser tool for setting up and testing the gamepad (Web Serial / Web Bluetooth): live state, test controls, calibration, settings
+- `workbench/` — POG Workbench (WB), the browser tool for setting up and testing the gamepad (Web Serial / Web Bluetooth): live state, test controls, calibration, settings
 - `docs/images/` — drawings (SVG): wiring, ports, update flow
 - `docs/command-set.md` — console commands and HIL protocol compatibility
 - `docs/journey.md` — why build when you can buy; costs and lessons learned
@@ -72,6 +74,10 @@ More detail: [firmware README](firmware/poc-gamepad/README.md) (wiring, flashing
 - `docs/joystick-options.md` — joystick evaluation criteria
 - `docs/related-projects.md` — HIL and robot project integration
 - `docs/decisions/README.md` — decision log template
+
+## Licence
+
+Software (firmware, POG Workbench, tools) is under GPL-3.0-or-later, documentation and drawings under CC-BY-SA-4.0, and future hardware designs under CERN-OHL-S-2.0. Credit it as "Perfect Open Gamepad (POG) by C.Lee Taylor and contributors". Commercial licences are available on request. See [LICENSING.md](LICENSING.md) for the details, the third-party components and the project name.
 
 ## Status
 

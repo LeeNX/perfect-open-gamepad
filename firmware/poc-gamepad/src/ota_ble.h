@@ -8,7 +8,7 @@
 // (OTA BEGIN / END / ABORT / OTA?, admin level). Only the image data takes this
 // path: one GATT characteristic in our own service,
 //
-//   service   3d8a7fa9-d019-4ea3-b79e-f7910a0287f9  "Open Gamepad firmware update"
+//   service   3d8a7fa9-d019-4ea3-b79e-f7910a0287f9  "POG firmware update"
 //   data      5d31102c-4701-4c30-9561-668b107a9609  write, write without response, notify
 //
 // Each write is one packet: [offset: uint32 little-endian][image bytes]. Writes

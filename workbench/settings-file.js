@@ -2,7 +2,9 @@
 // with the board, and the commands that restore them. No browser APIs, so it
 // can be tested in Node.
 
-export const FILE_FORMAT = 'open-gamepad-settings';
+export const FILE_FORMAT = 'pog-settings';
+// Files saved before the rename to POG (WB 0.4.x and earlier) are read too.
+const OLD_FORMATS = ['open-gamepad-settings'];
 
 // Settings the WB can restore with SET, in the order shown, with labels and how
 // to show their values. PINs are never in a file (the board only says whether
@@ -39,8 +41,8 @@ export function readSettingsFile(text) {
   } catch {
     return { error: 'This is not a settings file (it isn’t valid JSON).' };
   }
-  if (!data || data.format !== FILE_FORMAT)
-    return { error: 'This is not an Open Gamepad settings file (made with "Download settings").' };
+  if (!data || (data.format !== FILE_FORMAT && !OLD_FORMATS.includes(data.format)))
+    return { error: 'This is not a POG settings file (made with "Download settings").' };
   if (data.version !== 1) return { error: `This settings file is version ${data.version}; this page reads version 1.` };
   if (!data.settings || typeof data.settings !== 'object') return { error: 'The file has no settings in it.' };
   return { data };

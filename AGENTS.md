@@ -42,7 +42,8 @@ This supports the project's aim of understanding what things cost, the AI help i
 
 ## Working conventions
 
-- **Names:** the browser tool in `workbench/` is the **Open Gamepad Workbench**, "WB" for short in chat and notes.
+- **Names:** the project is the **Perfect Open Gamepad**, "POG" for short (spell it out once at the top of a document, then "POG"). The browser tool in `workbench/` is the **POG Workbench**, "WB" for short. The board's names ("POG PoC" over Bluetooth and USB) and technical identifiers (firmware profile `pog/poc`, marker `POGFW1:`, the `pog` settings store, `pog-*` file names) follow the project name, but changing one breaks existing boards or files, so only change them deliberately.
+- **Changelog:** add a line under `## [Unreleased]` in `CHANGELOG.md` for each user-facing change, in the same commit. Releases follow [RELEASE.md](RELEASE.md); don't tag or publish one without the maintainer's go-ahead.
 - **WB version:** bump `WB_VERSION` in `workbench/version.js` in the same commit as any WB change (minor for features, patch for fixes). It's shown on the page and in downloaded logs and settings files.
 - **Checks:** run `scripts/check.sh` (or `scripts/check.sh fix` to format) before committing. CI runs the same checks.
 - **Console commands** follow the [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) serial protocol. Keep [docs/command-set.md](docs/command-set.md) up to date; new commands are listed there as candidates for the HIL. Don't change the meaning of a command the HIL already defines.

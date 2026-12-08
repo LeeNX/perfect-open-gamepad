@@ -17,7 +17,7 @@
 // While a firmware is on trial, updates are refused: the other slot holds the
 // fallback and must not be overwritten.
 
-#define POC_PROFILE_ID "open-gamepad/poc"
+#define POC_PROFILE_ID "pog/poc"
 #define POC_CHIP "esp32s3"
 
 constexpr uint32_t kTrialMs = 15000;

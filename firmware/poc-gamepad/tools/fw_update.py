@@ -30,7 +30,7 @@ CHUNK = 384  # bytes per OTA DATA line; the firmware's kOtaChunkMax
 TRIAL_S = 15  # the firmware's kTrialMs
 # ESP-IDF log lines: Arduino style "[  1234][E][file.cpp:12] ..." and IDF style "E (1234) tag: ...".
 ESP_LOG = re.compile(r"^(\[\s*\d+\]\[[EWIDV]\]|[EWIDV] \(\d+\) )")
-MARKER = re.compile(rb"OGPADFW1:([!-~]{1,40}):([!-~]{1,40}):([!-~]{1,40})\x00")
+MARKER = re.compile(rb"POGFW1:([!-~]{1,40}):([!-~]{1,40}):([!-~]{1,40})\x00")
 
 
 def image_marker(data: bytes) -> tuple[str, str, str] | None:
@@ -153,9 +153,7 @@ class BleLink(Link):
             names = (adv.local_name or "", d.name or "")
             if self.name:
                 return any(n == self.name for n in names)
-            return self.NUS in [u.lower() for u in adv.service_uuids] or any(
-                n.startswith(("OpenPad", "Open Gamepad")) for n in names
-            )
+            return self.NUS in [u.lower() for u in adv.service_uuids] or any(n.startswith("POG") for n in names)
 
         dev = await BleakScanner.find_device_by_filter(match, timeout=15)
         if not dev:
@@ -280,7 +278,7 @@ async def watch_trial(link: Link, old_slot: str) -> int:
 async def update(link: Link, data: bytes, args) -> int:
     marker = image_marker(data)
     if not marker:
-        print("This file has no Open Gamepad firmware marker; refusing to send it.")
+        print("This file has no POG firmware marker; refusing to send it.")
         return 1
     print(f"Image: {len(data)} bytes, profile {marker[0]}, chip {marker[1]}, version {marker[2]}")
     fw = await status(link)
@@ -409,11 +407,11 @@ async def finish(link: Link, fw: dict[str, str], data: bytes) -> int:
 
 
 async def main() -> int:
-    ap = argparse.ArgumentParser(description="Install firmware over the Open Gamepad console.")
+    ap = argparse.ArgumentParser(description="Install firmware over the Perfect Open Gamepad (POG) console.")
     ap.add_argument("image", nargs="?", help="firmware.bin (app image) to install")
     ap.add_argument("--port", help='"COM" serial port')
     ap.add_argument("--ble", action="store_true", help="use Bluetooth (NUS) instead of serial")
-    ap.add_argument("--name", help="Bluetooth name to look for (default: any Open Gamepad)")
+    ap.add_argument("--name", help="Bluetooth name to look for (default: any POG board)")
     ap.add_argument("--pin", help="admin PIN, for Bluetooth")
     ap.add_argument("--status", action="store_true", help="only show FW? and SLOTS?")
     ap.add_argument("--boot", type=int, help="switch to this slot (BOOT n) and watch its trial")

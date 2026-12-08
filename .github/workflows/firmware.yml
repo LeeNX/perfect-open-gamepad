@@ -1,25 +1,23 @@
 # Firmware build. Not run on every push, to save CI time: only on
 #   - branches named firmware-build/* or release/*
-#   - version tags (v*), i.e. releases
 #   - pull requests labelled "firmware-build"
 #   - a manual run (workflow_dispatch)
 # Runs on GitHub Actions and Gitea Actions. The built images are kept as a
-# workflow artifact ("firmware-<commit>").
+# workflow artifact ("firmware-<commit>"). Version tags are built by release.yml.
 name: Firmware
 
 on:
   push:
     branches: ['firmware-build/**', 'release/**']
-    tags: ['v*']
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 # A newer push to the same branch or pull request cancels a build still
-# running for an older one. Tag builds are never cancelled.
+# running for an older one.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -54,7 +52,7 @@ jobs:
           cp .pio/build/esp32s3/firmware.bin "$out/"
           cp .pio/build/esp32s3/firmware.factory.bin "$out/"
           cat > "$out/README.txt" <<EOF
-          Open Gamepad PoC firmware, ESP32-S3 (16 MB flash)
+          Perfect Open Gamepad (POG) PoC firmware, ESP32-S3 (16 MB flash)
           Commit: $GITHUB_SHA
           Ref: $GITHUB_REF
 

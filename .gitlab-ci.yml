@@ -1,0 +1,126 @@
+# GitLab CI: the same checks, firmware builds and releases as the GitHub and
+# Gitea workflows in .github/workflows (ci.yml, firmware.yml, release.yml). The
+# work itself is in scripts/ (check.sh, make-release-artifacts.sh,
+# publish-release.sh), so every host runs the same steps. See CONTRIBUTING.md
+# and RELEASE.md.
+#
+#   checks    every push and merge request, unless only docs changed
+#   firmware  only on request: branches firmware-build/* or release/*, merge
+#             requests labelled firmware-build, or "Run pipeline" by hand
+#   release   vX.Y.Z tags (from scripts/release.sh): build, package, publish
+
+workflow:
+  # A newer push cancels jobs still running for an older one (releases excepted).
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    # Merge request pipelines for open merge requests, branch pipelines
+    # otherwise, never both for the same push.
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+stages: [test, build, release]
+
+default:
+  # Node 22 for Prettier and ESLint; the full Debian image also has git, curl,
+  # python3 and a C++ compiler (for the native unit tests).
+  image: node:22-bookworm
+  interruptible: true
+
+variables:
+  UV_VERSION: '0.13.13' # same as the GitHub workflows
+  UV_CACHE_DIR: $CI_PROJECT_DIR/.cache/uv
+  npm_config_cache: $CI_PROJECT_DIR/.cache/npm
+  PLATFORMIO_CORE_DIR: $CI_PROJECT_DIR/.cache/platformio
+
+# uv runs the pinned Python-packaged tools (clang-format, cppcheck, ruff,
+# PlatformIO) and fetches a Python for them.
+.uv:
+  before_script:
+    - curl -LsSf "https://astral.sh/uv/$UV_VERSION/install.sh" | env UV_INSTALL_DIR=/usr/local/bin sh
+    - uv --version
+
+# The ESP32 platform, toolchain and Arduino core are large downloads; keep them
+# between pipelines. Keyed on platformio.ini, which pins them.
+.platformio-cache:
+  cache:
+    - key:
+        files: [firmware/poc-gamepad/platformio.ini]
+        prefix: platformio
+      paths: [.cache/platformio]
+    - key: uv
+      paths: [.cache/uv]
+
+checks:
+  stage: test
+  extends: [.uv, .platformio-cache]
+  rules:
+    - if: $CI_COMMIT_TAG
+    # Skipped when only documentation changed, which these checks don't cover.
+    - changes:
+        - firmware/**/*
+        - workbench/**/*
+        - scripts/**/*
+        - tools/**/*
+        - '*.{json,js,toml,yml,yaml}'
+        - .clang-format
+        - .prettier*
+        - .github/**/*
+        - .gitlab-ci.yml
+  script:
+    - npm ci
+    # Run all three and report each, like the GitHub workflow's separate steps.
+    - |
+      failed=""
+      for part in format lint test; do
+        scripts/check.sh "$part" || failed="$failed $part"
+      done
+      if [ -n "$failed" ]; then echo "Failed:$failed"; exit 1; fi
+
+firmware:
+  stage: build
+  extends: [.uv, .platformio-cache]
+  rules:
+    - if: $CI_COMMIT_BRANCH =~ /^(firmware-build|release)\//
+    - if: $CI_MERGE_REQUEST_LABELS =~ /(^|,)firmware-build(,|$)/
+    - if: $CI_PIPELINE_SOURCE == "web"
+  script:
+    - (cd firmware/poc-gamepad && uvx -q --from platformio==6.2.0 pio run -e esp32s3)
+    - mkdir -p dist
+    - cp firmware/poc-gamepad/.pio/build/esp32s3/firmware.bin firmware/poc-gamepad/.pio/build/esp32s3/firmware.factory.bin dist/
+    - |
+      cat > dist/README.txt <<EOF
+      Perfect Open Gamepad (POG) PoC firmware, ESP32-S3 (16 MB flash)
+      Commit: $CI_COMMIT_SHA
+      Ref: $CI_COMMIT_REF_NAME
+
+      firmware.factory.bin  whole flash image (bootloader, partitions, app): write at 0x0
+      firmware.bin          app only: write at 0x10000, or use for updates
+
+      Example: esptool --chip esp32s3 --port <port> write-flash 0x0 firmware.factory.bin
+      EOF
+    - (cd dist && sha256sum firmware.bin firmware.factory.bin > SHA256SUMS && cat SHA256SUMS)
+  artifacts:
+    name: firmware-$CI_COMMIT_SHORT_SHA
+    paths: [dist/]
+    expire_in: 30 days
+
+release:
+  stage: release
+  extends: [.uv, .platformio-cache]
+  interruptible: false
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+/
+  # Uses the job token: files go to the generic package registry, and the
+  # release links to them. Needs the default token permissions.
+  script:
+    - scripts/make-release-artifacts.sh "$CI_COMMIT_TAG"
+    - scripts/publish-release.sh "$CI_COMMIT_TAG"
+  artifacts:
+    name: release-$CI_COMMIT_TAG
+    paths: [dist/]
+    when: always
+    expire_in: 90 days

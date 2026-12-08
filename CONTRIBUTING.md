@@ -15,7 +15,7 @@ Contributions should preserve the project's breadboard-first, parts-on-hand and 
 
 ## Checks
 
-CI runs formatting, lint and the firmware unit tests on every push and pull request, on GitHub Actions and on Gitea Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). Run the same checks locally before pushing:
+CI runs formatting, lint and the firmware unit tests on every push and pull (or merge) request, on GitHub Actions and Gitea Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) and on GitLab CI ([`.gitlab-ci.yml`](.gitlab-ci.yml)). Every host runs the same `scripts/` underneath. Run the same checks locally before pushing:
 
 ```sh
 npm ci                  # once: Prettier and ESLint
@@ -37,14 +37,31 @@ The checks are skipped for pushes that change only documentation, and a newer pu
 
 ### Firmware builds
 
-To save CI time, the firmware is built only when asked for ([`.github/workflows/firmware.yml`](.github/workflows/firmware.yml)):
+To save CI time, the firmware is built only when asked for ([`.github/workflows/firmware.yml`](.github/workflows/firmware.yml), and the `firmware` job in [`.gitlab-ci.yml`](.gitlab-ci.yml)):
 
 - on branches named `firmware-build/…` or `release/…`
-- on version tags (`v…`), for releases
-- on pull requests labelled `firmware-build`
-- by starting the "Firmware" workflow by hand
+- on pull or merge requests labelled `firmware-build`
+- by starting the "Firmware" workflow by hand (on GitLab: "Run pipeline")
+
+Version tags (`v…`) build and publish a release instead; see [RELEASE.md](RELEASE.md).
 
 Each build keeps `firmware.factory.bin` (whole flash, write at 0x0), `firmware.bin` (app only) and their SHA-256 sums as a workflow artifact for 30 days.
+
+## Changelog and releases
+
+Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for each change that matters to someone using the project. Releases are made with `scripts/release.sh`; see [RELEASE.md](RELEASE.md).
+
+## Licensing your contribution
+
+The project's licences are explained in [LICENSING.md](LICENSING.md). By sending a contribution (code, documentation, drawings, designs or data) you agree that:
+
+1. it is your own work, or you have the right to contribute it, and you say where any part of it came from;
+2. it is licensed under the project's licence for that kind of material (GPL-3.0-or-later, CC-BY-SA-4.0 or CERN-OHL-S-2.0);
+3. you also give the maintainer (C.Lee Taylor) a permanent, worldwide, royalty-free, non-exclusive right to use, change and license it under other terms as well, including commercial licences, so the project can offer [commercial licences](LICENSING.md#commercial-licences).
+
+You keep the copyright in your contribution, and it stays available to everyone under the open licence. If you can't agree to point 3, say so in the issue or pull request before you start; small fixes can usually be redone another way.
+
+Sign your commits off (`git commit -s`) to show you agree.
 
 ## AI assistance
 

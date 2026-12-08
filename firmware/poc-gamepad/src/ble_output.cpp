@@ -26,7 +26,7 @@ void bleOutputBegin() {
     config.setWhichAxes(true, true, false, false, false, false, false, false);
     config.setAxesMin(0);
     config.setAxesMax(32767);
-    bleGamepad = new BleGamepad(settings().bleName, "Open Gamepad", 100, POC_NUS_ENABLED);
+    bleGamepad = new BleGamepad(settings().bleName, "Perfect Open Gamepad", 100, POC_NUS_ENABLED);
     bleGamepad->begin(&config);
 }
 

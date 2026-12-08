@@ -1,0 +1,19 @@
+Perfect Open Gamepad (POG)
+Copyright (C) 2026 C.Lee Taylor and contributors
+
+Different licences apply to different kinds of material in this repository:
+
+  Software (firmware, POG Workbench, tools, scripts)  GPL-3.0-or-later
+  Documentation, drawings, research notes, test data  CC-BY-SA-4.0
+  Hardware designs                                    CERN-OHL-S-2.0
+
+The full texts are in the LICENSES/ folder. LICENSING.md explains which
+licence applies to what, how to give credit, third-party components, the
+project name, and commercial licences from the copyright holder.
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. It is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.

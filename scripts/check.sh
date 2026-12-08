@@ -28,7 +28,7 @@ format() {
   step "clang-format (firmware)"
   cpp_files | xargs uvx -q "$CLANG_FORMAT" --dry-run --Werror
   step "prettier (workbench, workflows)"
-  npx prettier --check workbench .github
+  npx prettier --check workbench .github .gitlab-ci.yml
   step "ruff format (Python tools)"
   uvx -q "$RUFF" format --check .
 }
@@ -53,7 +53,7 @@ unit_tests() {
 
 fix() {
   cpp_files | xargs uvx -q "$CLANG_FORMAT" -i
-  npx prettier --write workbench .github
+  npx prettier --write workbench .github .gitlab-ci.yml
   uvx -q "$RUFF" check --fix .
   uvx -q "$RUFF" format .
 }

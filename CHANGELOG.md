@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to the Perfect Open Gamepad (POG) project are recorded here: the PoC firmware, the POG Workbench (WB), the tools and the docs. The format is [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions are [SemVer](https://semver.org/). A release is a `vX.Y.Z` tag, made with `scripts/release.sh` (see [RELEASE.md](RELEASE.md)); the firmware built from it reports that version.
+
+While the version is 0.0.x, this is a proof of concept: anything can change between releases. The WB has its own version too (`workbench/version.js`), shown on its page.
+
+What a bump means, from 0.1.0 on:
+
+- **major:** a change that breaks something people rely on: a console command's meaning or reply format, the settings stored on the board, or the firmware update format.
+- **minor:** new features (commands, settings, WB panels) that keep the above working.
+- **patch:** fixes and documentation.
+
+Add a line under `[Unreleased]` with each change that matters to someone using the project; `scripts/release.sh` moves them into the new version.
+
+## [Unreleased]
+
+### Added
+
+- **PoC firmware** for an ESP32-S3 N16R8 dual USB-C board: a gamepad over USB and Bluetooth LE at once (5 buttons, one analogue stick), with the on-board RGB LED showing the link, and an optional 12-LED ring.
+- **Console** over USB serial ("COM") and Bluetooth (NUS), following the ESP32 BLE Gamepad HIL's serial protocol, with access levels and PINs for Bluetooth.
+- **Settings** stored on the board: Bluetooth name, output mode, LED, PINs and more, with `SET`/`GET`/`SAVE`/`DEFAULTS`.
+- **Stick calibration:** centre and range capture, dead zones, response curve, and `CAL SET` to restore a saved calibration.
+- **Firmware updates** over "COM" and Bluetooth, keeping settings: two firmware slots, a 15-second trial, and automatic rollback if new firmware crashes or hangs. `SLOTS?`, `BOOT`, `FW?` and the `OTA …` commands; `tools/fw_update.py` from the command line.
+- **POG Workbench (WB) 0.5.0**, a browser page for setting up and testing the gamepad over Web Serial or Web Bluetooth: device and firmware details, firmware slots and installing updates, live state, stick calibration, test controls, a pattern simulator, settings with download, compare and restore, and the console with log download.
+- **Docs:** development setup for Windows, Linux and macOS; firmware updates and research notes; the command set and HIL compatibility; planned features; wiring, ports and update-flow drawings.
+- **Licensing:** GPL-3.0-or-later for the firmware, WB and tools; CC-BY-SA-4.0 for documentation and drawings; CERN-OHL-S-2.0 for future hardware designs. Commercial licences are available from the copyright holder; see `LICENSING.md`.
+- **Name:** the project is now the Perfect Open Gamepad (POG), and the browser tool the POG Workbench (WB). The board is "POG PoC" over Bluetooth and USB (manufacturer "Perfect Open Gamepad"); the firmware profile is `pog/poc` with marker `POGFW1:`; settings are stored under `pog`; downloaded files and release files are named `pog-…`. Boards running earlier test builds can't update to this over the air and start with default settings: flash the factory image over "COM", remove the old Bluetooth pairing, then restore settings from a downloaded file (the WB still reads the old `open-gamepad-settings` files).
+- **CI** on GitHub, Gitea and GitLab: formatting, lint and unit tests on every push, firmware builds on request, and releases from version tags.

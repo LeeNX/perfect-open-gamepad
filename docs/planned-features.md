@@ -1,6 +1,6 @@
 # Planned features
 
-Ideas that are agreed in principle but not built yet, with enough design to start from. Each one is built in small steps, measured, and recorded in the usual places when it lands. "WB" is the Open Gamepad Workbench ([workbench/](../workbench/README.md)).
+Ideas that are agreed in principle but not built yet, with enough design to start from. Each one is built in small steps, measured, and recorded in the usual places when it lands. "WB" is the POG Workbench ([workbench/](../workbench/README.md)).
 
 ## Host slots: quick reconnect to up to 5 hosts
 

@@ -1,4 +1,4 @@
-// Open Gamepad proof of concept: one input layer, two outputs.
+// Perfect Open Gamepad (POG) proof of concept: one input layer, two outputs.
 //
 // Output policy: if the native "USB" port is connected to a host, reports go
 // over USB; otherwise they go over BLE. BLE keeps advertising either way.
@@ -81,7 +81,7 @@ void setup() {
     Serial.setRxBufferSize(2048);
     Serial.begin(115200);
     delay(200);
-    Serial.println("\n# Open Gamepad PoC starting");
+    Serial.println("\n# POG PoC starting");
 
     settingsLoad();
     debugSetActive(settings().debugDefault);

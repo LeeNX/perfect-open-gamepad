@@ -1,6 +1,6 @@
 # PlatformIO pre-build script: stamps the firmware with its git version
 # (git describe), as POC_FW_VERSION. Builds outside a git checkout get "unknown".
-# Set OGPAD_FW_VERSION in the environment to override it (e.g. for test images).
+# Set POG_FW_VERSION in the environment to override it (e.g. for test images).
 # The version is part of the firmware's identity marker (see src/fw_update.h).
 
 import os
@@ -10,8 +10,8 @@ Import("env")  # noqa: F821  (provided by PlatformIO's SCons environment)
 
 
 def git_version() -> str:
-    if os.environ.get("OGPAD_FW_VERSION"):
-        return clean(os.environ["OGPAD_FW_VERSION"])
+    if os.environ.get("POG_FW_VERSION"):
+        return clean(os.environ["POG_FW_VERSION"])
     try:
         out = subprocess.run(
             ["git", "describe", "--tags", "--always", "--dirty"],

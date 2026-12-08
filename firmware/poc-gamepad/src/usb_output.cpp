@@ -29,8 +29,8 @@ int8_t toUsbAxis(int16_t v) { return static_cast<int8_t>(v / 258); }
 
 void usbOutputBegin() {
     USB.onEvent(onUsbEvent);
-    USB.manufacturerName("Open Gamepad");
-    USB.productName("Open Gamepad PoC");
+    USB.manufacturerName("Perfect Open Gamepad");
+    USB.productName("POG PoC");
     usbGamepad.begin();
     USB.begin();
 }

@@ -1,4 +1,4 @@
-// Line-based client for the Open Gamepad console (HIL-style serial protocol).
+// Line-based client for the Perfect Open Gamepad (POG) console (HIL-style serial protocol).
 // Transport-independent: works over Web Serial, Web Bluetooth (NUS) or a test
 // double. See docs/command-set.md for the command set.
 
@@ -218,7 +218,7 @@ export async function openBluetooth({ onText, onClose, device: known = null }) {
   const device =
     known ||
     (await navigator.bluetooth.requestDevice({
-      filters: [{ services: [NUS_SERVICE] }, { namePrefix: 'Open Gamepad' }, { namePrefix: 'OpenPad' }],
+      filters: [{ services: [NUS_SERVICE] }, { namePrefix: 'POG' }],
       optionalServices: [NUS_SERVICE, OTA_SERVICE],
     }));
   const onDisconnect = () => {

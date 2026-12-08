@@ -1,4 +1,4 @@
-# Open Gamepad Workbench (WB)
+# POG Workbench (WB)
 
 A browser page for setting up and testing the PoC gamepad. It talks to the firmware's console ([command set](../docs/command-set.md)), over USB or Bluetooth, with nothing to install.
 
@@ -8,9 +8,9 @@ A browser page for setting up and testing the PoC gamepad. It talks to the firmw
 - **Stick calibration:** capture centre and range, tune the dead zones, shape and curve with sliders, and see the raw readings, calibrated range, dead zones and response curve. A "simulate a stick" section injects raw readings, so all of this works before a stick is wired.
 - **Test controls:** press buttons and move the stick from the page, without wired inputs.
 - **Simulator:** moves the stick (circle, figure of eight, square, sweeps, spiral, wander, snap to directions) and presses buttons (chase, bounce, binary count, pairs, random, quick taps, blink) by itself, at an adjustable speed. Either list can be set to change every 10 seconds, on its own or both together. A plot shows where the simulator is steering (dot and trail) and what the board reports it is sending (ring), and lights show the buttons it presses. Needs control level. Its commands are hidden from the console log unless "Show polling" is ticked.
-- **Settings:** edit, apply, save, reset to defaults, reboot, factory reset; set the Bluetooth console PINs. **Download settings** saves a JSON file (`open-gamepad-settings-<time>.json`) read fresh from the board: settings, calibration, firmware and slots, device ID, and the board's raw replies. PINs are never included; the board only reports whether each one is set. **Compare or restore from a file…** opens one of these files and lists each setting on the board next to the file's value, differences first; tick the ones to restore (admin level), then **Save on the board** to keep them. The stick calibration can be restored too (`CAL SET`), but it belongs to one stick, so only restore it to the same board. PINs are compared (set or not) but never restored.
+- **Settings:** edit, apply, save, reset to defaults, reboot, factory reset; set the Bluetooth console PINs. **Download settings** saves a JSON file (`pog-settings-<time>.json`) read fresh from the board: settings, calibration, firmware and slots, device ID, and the board's raw replies. PINs are never included; the board only reports whether each one is set. **Compare or restore from a file…** opens one of these files and lists each setting on the board next to the file's value, differences first; tick the ones to restore (admin level), then **Save on the board** to keep them. The stick calibration can be restored too (`CAL SET`), but it belongs to one stick, so only restore it to the same board. PINs are compared (set or not) but never restored.
 - **Access:** unlock control or admin level over Bluetooth with a PIN.
-- **Console:** the raw command log, and a box for typing commands. **Download log** saves everything shown this session (up to 20,000 lines) with a timestamp per line, as `open-gamepad-log-<time>.txt`; tick "Show polling" first to include the polling traffic.
+- **Console:** the raw command log, and a box for typing commands. **Download log** saves everything shown this session (up to 20,000 lines) with a timestamp per line, as `pog-log-<time>.txt`; tick "Show polling" first to include the polling traffic.
 
 ## Run it
 
@@ -24,7 +24,7 @@ python3 -m http.server 8000
 Open <http://localhost:8000>, then:
 
 - **Connect over USB serial (COM):** pick the board's "COM" port (CH340, e.g. `cu.usbserial-…`). Opening the port restarts the board; the page waits for it. You have full (admin) access.
-- **Connect over Bluetooth (NUS):** pick "Open Gamepad PoC" or "OpenPad". Access starts at the `nusdefault` level (read-only by default); enter the control or admin PIN under **Access** to do more. The PIN is accepted only once the board is paired with this computer, so the link is encrypted.
+- **Connect over Bluetooth (NUS):** pick "POG PoC". Access starts at the `nusdefault` level (read-only by default); enter the control or admin PIN under **Access** to do more. The PIN is accepted only once the board is paired with this computer, so the link is encrypted.
 
 ## Files
 

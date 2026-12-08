@@ -62,7 +62,7 @@ The NUS console sends each `write()` as its own notification. A reply printed in
 ### Arduino-specific traps
 
 - **Rollback needs `verifyRollbackLater()`.** The Arduino core marks a new app as valid at start-up unless the sketch defines `extern "C" bool verifyRollbackLater() { return true; }`. Without it, rollback never happens.
-- **The app description doesn't identify our firmware.** Arduino builds always report project `arduino-lib-builder` and the core's version in `esp_app_desc_t` (you can see it in `SLOTS?`). Hence our own marker string, `OGPADFW1:<profile>:<chip>:<version>`, found by scanning the image as it streams in.
+- **The app description doesn't identify our firmware.** Arduino builds always report project `arduino-lib-builder` and the core's version in `esp_app_desc_t` (you can see it in `SLOTS?`). Hence our own marker string, `POGFW1:<profile>:<chip>:<version>`, found by scanning the image as it streams in.
 - **`Preferences::getString` on a missing key logs an error** (`[E] … nvs_get_str len fail`) on the console. A host tool that takes the first non-`#` line as the reply will misread it. Check with `isKey()` first, and make tools skip ESP log lines (`fw_update.py` and the WB's `console-client.js` do).
 - **The NUS greeting can contain a NUL byte** on connect; the tool strips them.
 
@@ -70,8 +70,8 @@ The NUS console sends each `write()` as its own notification. A reply printed in
 
 1. Build two images with different versions so you can tell them apart:
    ```sh
-   OGPAD_FW_VERSION=test-a pio run -e esp32s3 && cp .pio/build/esp32s3/firmware.bin /tmp/a.bin
-   OGPAD_FW_VERSION=test-b pio run -e esp32s3 && cp .pio/build/esp32s3/firmware.bin /tmp/b.bin
+   POG_FW_VERSION=test-a pio run -e esp32s3 && cp .pio/build/esp32s3/firmware.bin /tmp/a.bin
+   POG_FW_VERSION=test-b pio run -e esp32s3 && cp .pio/build/esp32s3/firmware.bin /tmp/b.bin
    ```
 2. Flash one over "COM" as usual. Updates are refused while the board is on trial, so wait 15 s after each start (or check `FW?` for `state=valid` or `undefined`).
 3. Over Bluetooth, pair the computer with the board first, then set an admin PIN over "COM" with `SET pinadmin <pin>` (without `SAVE`, it lasts until the next restart).

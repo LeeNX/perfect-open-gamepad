@@ -9,10 +9,10 @@ export const CHUNK = 384; // bytes per OTA DATA line (the firmware's kOtaChunkMa
 export const TRIAL_MS = 15000; // the firmware's kTrialMs
 export const WINDOW_BYTES = 8192; // most unacknowledged bytes on the Bluetooth data path
 
-const PREFIX = new TextEncoder().encode('OGPADFW1:');
+const PREFIX = new TextEncoder().encode('POGFW1:');
 const FIELD = /^[!-9;-~]{1,40}$/; // printable, no spaces or colons
 
-// The firmware identity marker, "OGPADFW1:<profile>:<chip>:<version>\0", or null.
+// The firmware identity marker, "POGFW1:<profile>:<chip>:<version>\0", or null.
 export function imageMarker(bytes) {
   outer: for (let i = 0; i + PREFIX.length < bytes.length; i++) {
     for (let k = 0; k < PREFIX.length; k++) if (bytes[i + k] !== PREFIX[k]) continue outer;
@@ -42,8 +42,7 @@ export function checkImage(bytes, fw) {
   if (bytes.length < 1024) return { error: 'This file is too small to be a firmware image.' };
   if (bytes[0] !== 0xe9) return { error: 'This is not an ESP32 app image (use firmware.bin, not the factory image).' };
   const marker = imageMarker(bytes);
-  if (!marker)
-    return { error: 'This file has no Open Gamepad firmware marker, so it isn’t firmware for this project.' };
+  if (!marker) return { error: 'This file has no POG firmware marker, so it isn’t firmware for this project.' };
   if (fw && (marker.profile !== fw.profile || marker.chip !== fw.chip))
     return {
       marker,

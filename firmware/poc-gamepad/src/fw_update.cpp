@@ -15,7 +15,7 @@
 #endif
 
 // The identity marker (lib/fw_marker), kept in the image: fwVersion() reads it.
-extern "C" __attribute__((used)) const char kOgFwMarker[] = "OGPADFW1:" POC_PROFILE_ID ":" POC_CHIP ":" POC_FW_VERSION;
+extern "C" __attribute__((used)) const char kPogFwMarker[] = "POGFW1:" POC_PROFILE_ID ":" POC_CHIP ":" POC_FW_VERSION;
 
 // Arduino marks a new firmware as good at start-up unless this returns true;
 // we decide after the trial instead (fwPoll).
@@ -116,7 +116,7 @@ void otaReset() {
 
 }  // namespace
 
-const char *fwVersion() { return kOgFwMarker + sizeof("OGPADFW1:" POC_PROFILE_ID ":" POC_CHIP ":") - 1; }
+const char *fwVersion() { return kPogFwMarker + sizeof("POGFW1:" POC_PROFILE_ID ":" POC_CHIP ":") - 1; }
 
 void fwBegin() {
     const esp_partition_t *running = esp_ota_get_running_partition();

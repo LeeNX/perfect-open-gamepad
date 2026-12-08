@@ -1,4 +1,4 @@
-// Open Gamepad Workbench (WB): connects over Web Serial ("COM") or Web Bluetooth
+// POG Workbench (WB), for the Perfect Open Gamepad: connects over Web Serial ("COM") or Web Bluetooth
 // (NUS) and drives the firmware's console. See docs/command-set.md.
 
 import {
@@ -125,13 +125,7 @@ function setConnectedUi(connected) {
 // without the chooser (after a restart), and unlock again with sessionPin.
 async function connect(kind, { device = null } = {}) {
   try {
-    setStatus(
-      device
-        ? 'Reconnecting…'
-        : kind === 'serial'
-          ? "Choose the board's COM port…"
-          : 'Choose "Open Gamepad" or "OpenPad"…',
-    );
+    setStatus(device ? 'Reconnecting…' : kind === 'serial' ? "Choose the board's COM port…" : 'Choose "POG PoC"…');
     const handlers = {
       onText: (text) => client && client.feed(text),
       onClose: () => disconnected('Connection closed.'),
@@ -784,7 +778,7 @@ async function exportSettings() {
   for (const cmd of ['ID?', 'NAME?', 'SETTINGS?', 'CAL?', 'FW?', 'SLOTS?', 'CONFIG?', 'LINK?'])
     raw[cmd] = await send(cmd).catch((e) => `ERR ${e.message}`);
   const data = {
-    format: 'open-gamepad-settings',
+    format: 'pog-settings',
     version: 1,
     exported: new Date().toISOString(),
     workbench: WB_VERSION,
@@ -799,19 +793,19 @@ async function exportSettings() {
     slots: raw['SLOTS?'].startsWith('SLOTS') ? parseSlots(raw['SLOTS?']) : null,
     replies: raw, // the board's own words, for bug reports
   };
-  download(`open-gamepad-settings-${fileStamp()}.json`, JSON.stringify(data, null, 2) + '\n', 'application/json');
+  download(`pog-settings-${fileStamp()}.json`, JSON.stringify(data, null, 2) + '\n', 'application/json');
   $('settings-msg').textContent = 'Settings downloaded. PINs are not included.';
 }
 
 function downloadLog() {
   const header = [
-    `# Open Gamepad Workbench ${WB_VERSION} console log`,
+    `# POG Workbench ${WB_VERSION} console log`,
     `# Saved ${new Date().toISOString()}`,
     `# Board: ${$('f-id').textContent} (${$('f-name').textContent}), link: ${linkKind || 'not connected'}`,
     `# Polling commands ${$('show-polls').checked ? 'shown' : 'hidden'}; lines are "time text", "> " marks commands sent`,
     '',
   ];
-  download(`open-gamepad-log-${fileStamp()}.txt`, header.concat(sessionLog).join('\n') + '\n', 'text/plain');
+  download(`pog-log-${fileStamp()}.txt`, header.concat(sessionLog).join('\n') + '\n', 'text/plain');
 }
 
 // --- Compare and restore -----------------------------------------------------
@@ -1118,7 +1112,7 @@ function rawSender() {
 function init() {
   buildButtons();
   $('wb-version').textContent = `WB ${WB_VERSION}`;
-  document.title = `Open Gamepad Workbench ${WB_VERSION}`;
+  document.title = `POG Workbench ${WB_VERSION}`;
 
   if (!window.isSecureContext) {
     $('support').hidden = false;

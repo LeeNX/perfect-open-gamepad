@@ -47,10 +47,10 @@ How it is built:
 Arduino builds always say "arduino-lib-builder" as their project name in the app description, so that can't tell our images apart. The firmware carries its own marker string instead:
 
 ```
-OGPADFW1:<profile>:<chip>:<version>      e.g. OGPADFW1:open-gamepad/poc:esp32s3:00f974a
+POGFW1:<profile>:<chip>:<version>      e.g. POGFW1:pog/poc:esp32s3:00f974a
 ```
 
-The version comes from `git describe --tags --always --dirty` at build time (`scripts/fw_version.py`), or from the `OGPAD_FW_VERSION` environment variable. The firmware finds the marker while the image streams in (`lib/fw_marker`, with unit tests) and refuses an image without one, or for another profile or chip (`ERR image`). The tool checks the same before starting.
+The version comes from `git describe --tags --always --dirty` at build time (`scripts/fw_version.py`), or from the `POG_FW_VERSION` environment variable. The firmware finds the marker while the image streams in (`lib/fw_marker`, with unit tests) and refuses an image without one, or for another profile or chip (`ERR image`). The tool checks the same before starting.
 
 This guards against mistakes, not tampering: anyone with the admin PIN can install any image that carries a matching marker. Signed images (ESP-IDF secure boot, or a signature checked by the firmware) are a later step.
 

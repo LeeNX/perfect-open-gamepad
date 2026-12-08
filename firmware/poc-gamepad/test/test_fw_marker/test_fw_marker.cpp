@@ -31,9 +31,9 @@ void feedInPieces(Scanner &s, const std::vector<uint8_t> &v, size_t piece) {
 
 void test_parse_body() {
     Marker m;
-    const char *b = "open-gamepad/poc:esp32s3:v0.1-3-gabc1234";
+    const char *b = "pog/poc:esp32s3:v0.1-3-gabc1234";
     TEST_ASSERT_TRUE(fwmarker::parseBody(b, strlen(b) + 1, m));
-    TEST_ASSERT_EQUAL_STRING("open-gamepad/poc", m.profile);
+    TEST_ASSERT_EQUAL_STRING("pog/poc", m.profile);
     TEST_ASSERT_EQUAL_STRING("esp32s3", m.chip);
     TEST_ASSERT_EQUAL_STRING("v0.1-3-gabc1234", m.version);
 }
@@ -49,26 +49,26 @@ void test_parse_rejects_bad_bodies() {
 
 void test_finds_marker_in_one_piece() {
     Scanner s;
-    auto v = image("OGPADFW1:open-gamepad/poc:esp32s3:abc1234");
+    auto v = image("POGFW1:pog/poc:esp32s3:abc1234");
     s.feed(v.data(), v.size());
     TEST_ASSERT_TRUE(s.found());
     TEST_ASSERT_EQUAL_STRING("abc1234", s.marker().version);
 }
 
 void test_finds_marker_split_across_pieces() {
-    auto v = image("OGPADFW1:open-gamepad/poc:esp32s3:abc1234", 997, 50);
+    auto v = image("POGFW1:pog/poc:esp32s3:abc1234", 997, 50);
     for (size_t piece : {1u, 3u, 7u, 64u, 384u, 1001u}) {
         Scanner s;
         feedInPieces(s, v, piece);
         TEST_ASSERT_TRUE_MESSAGE(s.found(), std::to_string(piece).c_str());
-        TEST_ASSERT_EQUAL_STRING("open-gamepad/poc", s.marker().profile);
+        TEST_ASSERT_EQUAL_STRING("pog/poc", s.marker().profile);
     }
 }
 
 void test_skips_bare_prefix_constant() {
     // The scanner's own prefix constant is in every image, followed by NUL.
-    std::vector<uint8_t> v = image("OGPADFW1:", 100, 10);
-    auto m = image("OGPADFW1:open-gamepad/poc:esp32s3:v2", 10, 10);
+    std::vector<uint8_t> v = image("POGFW1:", 100, 10);
+    auto m = image("POGFW1:pog/poc:esp32s3:v2", 10, 10);
     v.insert(v.end(), m.begin(), m.end());
     Scanner s;
     feedInPieces(s, v, 16);
@@ -84,8 +84,8 @@ void test_no_marker() {
 }
 
 void test_first_valid_marker_wins_and_reset() {
-    auto a = image("OGPADFW1:p:c:first", 10, 10);
-    auto b = image("OGPADFW1:p:c:second", 10, 10);
+    auto a = image("POGFW1:p:c:first", 10, 10);
+    auto b = image("POGFW1:p:c:second", 10, 10);
     a.insert(a.end(), b.begin(), b.end());
     Scanner s;
     s.feed(a.data(), a.size());

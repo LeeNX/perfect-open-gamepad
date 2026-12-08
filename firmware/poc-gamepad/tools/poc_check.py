@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end check for the Open Gamepad PoC.
+"""End-to-end check for the Perfect Open Gamepad (POG) PoC firmware.
 
 Drives the gamepad through the serial debug console on the "COM" port and
 reads the resulting HID input reports on this computer, over USB or BLE.
@@ -14,7 +14,7 @@ Notes:
   - On macOS, opening the CH340 "COM" port resets the board, even with DTR and
     RTS held low. The script waits for the HID device to come back first.
   - For BLE, unplug the "USB" cable (the firmware prefers USB when present)
-    and pair "Open Gamepad PoC" with this computer before running.
+    and pair "POG PoC" with this computer before running.
 """
 
 import argparse

@@ -300,7 +300,7 @@ void handle(char *cmdLine) {
             reply("ERR args");
             return;
         }
-        if (!strcmp(v, "-")) v = "Open Gamepad PoC";
+        if (!strcmp(v, "-")) v = "POG PoC";
         if (!strcmp(v, settings().bleName)) {
             io->printf("OK name=%s unchanged\n", v);
             return;
@@ -343,7 +343,7 @@ void handle(char *cmdLine) {
     if (!strcmp(c, "FACTORYRESET")) {
         // Erase our settings namespace and every bond, then restart on defaults.
         Preferences p;
-        bool ok = p.begin("ogpad", false) && p.clear();
+        bool ok = p.begin("pog", false) && p.clear();
         p.end();
         NimBLEDevice::deleteAllBonds();
         if (!ok) {

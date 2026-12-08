@@ -22,7 +22,7 @@
 
 namespace {
 
-constexpr const char *kNamespace = "ogpad";
+constexpr const char *kNamespace = "pog";
 // Bump when the stored layout changes incompatibly; stored settings with a
 // different version are ignored and defaults are used.
 constexpr uint8_t kSchemaVersion = 1;
@@ -39,7 +39,7 @@ Settings makeDefaults() {
     s.calValid = false;
     s.debugDefault = POC_DEBUG_DEFAULT;
     s.nusEnabled = POC_NUS_ENABLED;
-    strlcpy(s.bleName, "Open Gamepad PoC", sizeof s.bleName);
+    strlcpy(s.bleName, "POG PoC", sizeof s.bleName);
     s.nusDefault = kLevelRead;
     s.pinCtrl[0] = '\0';
     s.pinAdmin[0] = '\0';
@@ -134,7 +134,7 @@ void settingsLoad() {
         current.stick.x = stickcal::defaults().x;
         current.stick.y = stickcal::defaults().y;
     }
-    if (current.bleName[0] == '\0') strlcpy(current.bleName, "Open Gamepad PoC", sizeof current.bleName);
+    if (current.bleName[0] == '\0') strlcpy(current.bleName, "POG PoC", sizeof current.bleName);
     dirty = false;
 }
 

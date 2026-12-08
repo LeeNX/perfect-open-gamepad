@@ -7,7 +7,7 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 ## What it does
 
 - **USB HID** on the board's native **"USB"** port (TinyUSB, Arduino `USBHIDGamepad`).
-- **BLE HID** advertised as **"Open Gamepad PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
+- **BLE HID** advertised as **"POG PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
 - **Output policy:** if the "USB" port is connected to a host, reports go over USB; otherwise over BLE. BLE keeps advertising either way.
 - **Serial logs** on the **"COM"** port (CH340) at 115200 baud: output changes and every input change.
 - **Debug console** on "COM", and over BLE through the Nordic UART Service (NUS): serial commands can press buttons and move the stick, so USB and BLE can be tested before anything is wired.
@@ -107,7 +107,7 @@ The "COM" port takes one command per line, in the same style as the [ESP32 BLE G
 | `PRESS <1-5>` / `RELEASE <1-5>` | Press or release a button; switches to serial input |
 | `AXIS <x/y> <-32767..32767>` | Set a left-stick axis; switches to serial input |
 | `RESET` | Release all buttons and centre the stick |
-| `PROTO?` | `proto open-gamepad/poc 1` (identity for companion apps) |
+| `PROTO?` | `proto pog/poc 1` (identity for companion apps) |
 | `SETTINGS?`, `GET`, `SET`, `SAVE`, `DEFAULTS`, `REBOOT` | Device settings; see [Settings](#settings) |
 | `CAL?`, `CAL …`, `RAW?`, `RAW …` | Stick calibration and raw readings; see [Stick calibration](#stick-calibration) |
 
@@ -147,14 +147,14 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 | `curve` | 0 | 0–100: response curve, 0 linear, 100 fully cubic (finer near centre) | Immediately |
 | `dbgdefault` | 0 | 0/1: start with serial as the input source | After `REBOOT` |
 | `nus` | 1 | 0/1: offer the console over BLE NUS | After `REBOOT` |
-| `blename` | `Open Gamepad PoC` | 1–29 printable characters, spaces allowed, no `"` | After `REBOOT` |
+| `blename` | `POG PoC` | 1–29 printable characters, spaces allowed, no `"` | After `REBOOT` |
 | `nusdefault` | 1 | 0–2: access level for new NUS sessions | Immediately (new sessions) |
 | `pinctrl` | unset | 4–16 letters/digits, `-` clears; reported only as `set`/`unset` | Immediately |
 | `pinadmin` | unset | 4–16 letters/digits, `-` clears; reported only as `set`/`unset` | Immediately |
 
 ```
 SETTINGS?
-SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 dbgdefault=0 nus=1 dirty=0 blename="Open Gamepad PoC"
+SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
 SET ledbright 8
 OK
 SET blename Test Pad
@@ -169,9 +169,9 @@ OK
 
 ### Over BLE (NUS)
 
-The same console is available over BLE through the Nordic UART Service, using [NuS-NimBLE-Serial](https://github.com/afpineda/NuS-NimBLE-Serial). Connect with any BLE UART terminal, for example nRF Connect or "Serial Bluetooth Terminal". The board advertises NUS alongside the gamepad, with "OpenPad" as the short name in scan results.
+The same console is available over BLE through the Nordic UART Service, using [NuS-NimBLE-Serial](https://github.com/afpineda/NuS-NimBLE-Serial). Connect with any BLE UART terminal, for example nRF Connect or "Serial Bluetooth Terminal". The board advertises NUS alongside the gamepad, with "POG PoC" as the short name in scan results.
 
-- On subscribe, the device sends `hello open-gamepad/poc 1`; `PROTO?` returns `proto open-gamepad/poc 1`. This follows the NuS wire contract in ESP32-BLE-Gamepad's `examples/NuS/README.md`, so companion apps can identify the firmware.
+- On subscribe, the device sends `hello pog/poc 1`; `PROTO?` returns `proto pog/poc 1`. This follows the NuS wire contract in ESP32-BLE-Gamepad's `examples/NuS/README.md`, so companion apps can identify the firmware.
 - Replies go to the channel that sent the command. Log lines such as output and input-source changes go to both channels; per-input logs stay on "COM" to avoid flooding the BLE link.
 - Turn off with `SET nus 0`, `SAVE`, `REBOOT`; remove from the build entirely with `-DPOC_NUS_ENABLED=0`.
 
@@ -278,8 +278,8 @@ On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising,
 
 ### Manual checks
 
-1. **USB:** with "USB" connected, the host should show a gamepad named "Open Gamepad PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers").
-2. **BLE:** unplug the "USB" cable (power through "COM"), pair with "Open Gamepad PoC", and repeat the checks. Use the HIL project to observe and record the BLE reports.
+1. **USB:** with "USB" connected, the host should show a gamepad named "POG PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers").
+2. **BLE:** unplug the "USB" cable (power through "COM"), pair with "POG PoC", and repeat the checks. Use the HIL project to observe and record the BLE reports.
 3. After changing the report layout, remove or forget the device on the host. Hosts cache HID descriptors and BLE pairings, and a stale cache can make a working device look broken.
 
 macOS and iOS support for generic HID gamepads is limited; test on Windows, Linux or Android first.

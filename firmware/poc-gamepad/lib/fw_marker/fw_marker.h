@@ -5,9 +5,9 @@
 
 // Firmware identity marker: a string embedded in every firmware image,
 //
-//   OGPADFW1:<profile>:<chip>:<version>
+//   POGFW1:<profile>:<chip>:<version>
 //
-// e.g. "OGPADFW1:open-gamepad/poc:esp32s3:v0.1-3-gabc1234". The update code
+// e.g. "POGFW1:pog/poc:esp32s3:v0.1-3-gabc1234". The update code
 // looks for it in an incoming image and refuses an image without a marker for
 // this profile and chip. ESP-IDF's own app description can't do this job: in an
 // Arduino build it names the Arduino core, the same for every sketch.
@@ -16,8 +16,8 @@
 
 namespace fwmarker {
 
-constexpr const char *kPrefix = "OGPADFW1:";
-constexpr size_t kPrefixLen = 9;
+constexpr char kPrefix[] = "POGFW1:";
+constexpr size_t kPrefixLen = sizeof kPrefix - 1;
 constexpr size_t kFieldMax = 40;  // longest profile, chip or version
 constexpr size_t kBodyMax = 3 * kFieldMax + 2;
 
