@@ -14,6 +14,8 @@
 #
 # --remote may be repeated (or RELEASE_REMOTE set to a space- or comma-separated
 # list) to push to more than one host:  --push --remote gitlab --remote origin
+# RELEASE_TRAILERS, if set, ends the release commit's message (for example the
+# AI-Tokens and Co-Authored-By lines that AGENTS.md asks for).
 #
 # Refuses: a dirty working tree, an existing tag, an empty [Unreleased], a branch
 # other than main (or $RELEASE_BRANCH) unless --allow-branch, a main that's behind
@@ -21,7 +23,7 @@
 # LICENSING.md) unless --allow-unlicensed, for private test releases only.
 set -euo pipefail
 
-usage() { sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; }
 
 push=false
 dry_run=false
@@ -148,7 +150,11 @@ open("CHANGELOG.md", "w").write(t)
 PY
 
 git add VERSION CHANGELOG.md
-git commit -m "Release $tag"
+if [[ -n "${RELEASE_TRAILERS:-}" ]]; then
+  git commit -m "Release $tag" -m "$RELEASE_TRAILERS"
+else
+  git commit -m "Release $tag"
+fi
 git tag -a "$tag" -m "$tag"
 echo "Committed and tagged $tag on $branch."
 
