@@ -48,6 +48,7 @@ This project builds on the work of many open gamepad, firmware and library proje
 ## Repository layout
 
 - `firmware/poc-gamepad/` — BLE + USB HID gamepad proof of concept (PlatformIO)
+- `docs/development-setup.md` — tools and setup on Windows, Linux and macOS
 - `webapp/` — browser setup page (Web Serial / Web Bluetooth): live state, test controls, settings
 - `docs/command-set.md` — console commands and HIL protocol compatibility
 - `docs/journey.md` — why build when you can buy; costs and lessons learned

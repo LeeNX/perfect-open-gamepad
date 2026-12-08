@@ -23,7 +23,7 @@ scripts/check.sh        # everything; or: format, lint, test
 scripts/check.sh fix    # apply the formatters
 ```
 
-The script needs [uv](https://docs.astral.sh/uv/) and Node.js. Tool versions are pinned in the script and in `package.json`, so local results match CI.
+The script needs [uv](https://docs.astral.sh/uv/) and Node.js; see [development setup](docs/development-setup.md) for installing them on Windows, Linux and macOS. Tool versions are pinned in the script and in `package.json`, so local results match CI.
 
 | Code | Formatting | Lint |
 |---|---|---|
