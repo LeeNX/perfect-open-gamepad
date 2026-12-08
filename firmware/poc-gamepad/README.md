@@ -72,11 +72,22 @@ If flashing over "COM" is unreliable (see the known quirks in the [hardware inve
 
 Opening "COM" resets the board on macOS, so expect a reboot each time a monitor connects.
 
+### Updating without a cable to the bootloader
+
+Once this firmware is on a board, later versions can be installed through the firmware itself, over "COM" or Bluetooth, keeping settings and pairings. A new version runs on trial and the board goes back to the previous one by itself if it crashes or hangs:
+
+```sh
+uv run --with pyserial tools/fw_update.py --port /dev/cu.usbserial-XXXX .pio/build/esp32s3/firmware.bin
+uv run --with bleak tools/fw_update.py --ble --pin <admin PIN> .pio/build/esp32s3/firmware.bin
+```
+
+`pio run -e esp32s3-crashtest` and `-e esp32s3-hangtest` build images that crash or hang 8 s after start, to check the rollback. See [firmware updates](../../docs/firmware-updates.md) for how it works, measured speeds and the commands, and the [research notes](../../docs/firmware-update-research.md) for what was tried along the way.
+
 The platform is pinned to the same pioarduino commit as the ESP32 BLE Gamepad HIL project (Arduino core 3.3.12).
 
 ## Debug console
 
-For a graphical way to use it, see the [setup page](../../webapp/README.md).
+For a graphical way to use it, see the [Workbench](../../workbench/README.md).
 
 
 The "COM" port takes one command per line, in the same style as the [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) runner. Replies are one line: `OK`, `ERR <reason>`, or a `<NAME> ...` line for queries ending in `?`. Log lines start with `# `, so scripts can skip them. Commands are case-insensitive.
@@ -222,11 +233,11 @@ RAW?
 RAW src=inject x=2750 y=2100 cx=10837 cy=0
 ```
 
-The [setup page](../../webapp/README.md) has a calibration panel that does the same with buttons and sliders, and plots the raw readings, dead zones and response curve.
+The [Workbench](../../workbench/README.md) has a calibration panel that does the same with buttons and sliders, and plots the raw readings, dead zones and response curve.
 
 ### Unit tests
 
-The calibration maths has native unit tests (Unity), which run on the computer without a board:
+The calibration maths and the firmware identity marker have native unit tests (Unity), which run on the computer without a board:
 
 ```sh
 pio test -e native
@@ -253,8 +264,9 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 | 2026-12-07 | macOS | Settings | Pass: `SET`/`GET`/`SAVE`/`DEFAULTS`, validation errors, and values persist across `REBOOT`; BLE check 8/8 afterwards |
 | 2026-12-07 | macOS | NUS access levels | Pass: read-only by default; `PRESS`/`SET` denied; control and admin PINs grant levels 2 and 3; `LOGOUT`; lockout after 3 wrong PINs |
 | 2026-12-07 | macOS | HIL-compatible queries | Pass: `CONN?`, `LINK?`, `CONFIG?`, `NAME?`, `ADDR?`, `BONDS?`, `LED?`, `TEMP?`, `STATS?` |
-| 2026-12-07 | macOS | Stick calibration (injected) | Pass: `CAL CENTRE`, `CAL RANGE`, full travel gives ±32767, dead zone, curve, persists across `REBOOT`; setup page's `stick-cal.js` matches the board's output; `pio test -e native` 12/12 |
+| 2026-12-07 | macOS | Stick calibration (injected) | Pass: `CAL CENTRE`, `CAL RANGE`, full travel gives ±32767, dead zone, curve, persists across `REBOOT`; Workbench's `stick-cal.js` matches the board's output; `pio test -e native` 12/12 |
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
+| 2026-12-08 | macOS | Firmware updates | Pass: over "COM" (130 s) and Bluetooth (84 s), verified and kept; crashing and hanging images roll back by themselves; `BOOT` switches slots; wrong images and hashes refused. Details in [firmware updates](../../docs/firmware-updates.md#tested-on-the-board-macos-2026-12-08) |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
 

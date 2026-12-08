@@ -1,12 +1,12 @@
 {
   "name": "perfect-open-gamepad-tooling",
   "private": true,
-  "description": "Lint and format tooling only; the web app itself has no build step or dependencies.",
+  "description": "Lint and format tooling only; the Workbench itself has no build step or dependencies.",
   "type": "module",
   "scripts": {
-    "lint": "eslint webapp",
-    "format": "prettier --write webapp .github",
-    "format:check": "prettier --check webapp .github"
+    "lint": "eslint workbench",
+    "format": "prettier --write workbench .github",
+    "format:check": "prettier --check workbench .github"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

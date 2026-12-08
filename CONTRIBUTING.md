@@ -28,7 +28,7 @@ The script needs [uv](https://docs.astral.sh/uv/) and Node.js; see [development 
 | Code | Formatting | Lint |
 |---|---|---|
 | Firmware C++ | clang-format ([`.clang-format`](.clang-format)) | cppcheck |
-| Web app (JS, HTML, CSS) | Prettier ([`.prettierrc.json`](.prettierrc.json)) | ESLint ([`eslint.config.js`](eslint.config.js)) |
+| Workbench (JS, HTML, CSS) | Prettier ([`.prettierrc.json`](.prettierrc.json)) | ESLint ([`eslint.config.js`](eslint.config.js)) |
 | Python tools | ruff format ([`ruff.toml`](ruff.toml)) | ruff check |
 
 Firmware unit tests run on the computer, without a board: `pio test -e native` in `firmware/poc-gamepad`.

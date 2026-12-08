@@ -49,7 +49,10 @@ This project builds on the work of many open gamepad, firmware and library proje
 
 - `firmware/poc-gamepad/` — BLE + USB HID gamepad proof of concept (PlatformIO)
 - `docs/development-setup.md` — tools and setup on Windows, Linux and macOS
-- `webapp/` — browser setup page (Web Serial / Web Bluetooth): live state, test controls, settings
+- `docs/firmware-updates.md` — firmware updates (Bluetooth, USB), slots, rollback and board recovery
+- `docs/firmware-update-research.md` — research notes on updates: what was tried and measured, and open questions
+- `docs/planned-features.md` — host slots (quick reconnect), LED ring displays, power measurement, secondary buttons
+- `workbench/` — Open Gamepad Workbench (WB), the browser tool for setting up and testing the gamepad (Web Serial / Web Bluetooth): live state, test controls, calibration, settings
 - `docs/command-set.md` — console commands and HIL protocol compatibility
 - `docs/journey.md` — why build when you can buy; costs and lessons learned
 - `docs/acknowledgements.md` — open projects credited as inspiration

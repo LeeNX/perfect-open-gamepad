@@ -12,9 +12,11 @@
 
 #include "ble_output.h"
 #include "debug_console.h"
+#include "fw_update.h"
 #include "gamepad_state.h"
 #include "inputs.h"
 #include "nus_console.h"
+#include "ota_ble.h"
 #include "settings.h"
 #include "status_led.h"
 #include "usb_output.h"
@@ -74,6 +76,9 @@ void send(Output o, const GamepadState &s) {
 uint32_t pocReportsSent() { return reportsSent; }
 
 void setup() {
+    // Room for a whole 600-byte console line (OTA DATA) while the loop is busy.
+    // (During a flash erase even this can't help: send one line at a time.)
+    Serial.setRxBufferSize(2048);
     Serial.begin(115200);
     delay(200);
     Serial.println("\n# Open Gamepad PoC starting");
@@ -89,6 +94,8 @@ void setup() {
 
     Serial.printf("# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);
     Serial.printf("# debug console ready (HELP for commands), input source: %s\n", debugActive() ? "serial" : "gpio");
+    Serial.printf("# firmware %s\n", fwVersion());
+    fwBegin();  // last: a new firmware's trial starts once everything above is up
 }
 
 void loop() {
@@ -96,6 +103,8 @@ void loop() {
     nusConsolePoll();
 
     uint32_t now = millis();
+    fwPoll(now);
+    otaBlePoll();
     if (now - lastPollMs < kPollIntervalMs) {
         return;
     }

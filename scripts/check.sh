@@ -25,8 +25,8 @@ step() { printf '\n== %s\n' "$*"; }
 format() {
   step "clang-format (firmware)"
   cpp_files | xargs uvx -q "$CLANG_FORMAT" --dry-run --Werror
-  step "prettier (webapp, workflows)"
-  npx prettier --check webapp .github
+  step "prettier (workbench, workflows)"
+  npx prettier --check workbench .github
   step "ruff format (Python tools)"
   uvx -q "$RUFF" format --check .
 }
@@ -38,8 +38,8 @@ lint() {
     --suppress=missingInclude --suppress=missingIncludeSystem \
     --suppress=unusedFunction --suppress=useStlAlgorithm \
     -I"$FW/src" -I"$FW/lib/stick_cal" "$FW/src" "$FW/lib" "$FW/test"
-  step "eslint (webapp)"
-  npx eslint webapp
+  step "eslint (workbench)"
+  npx eslint workbench
   step "ruff check (Python tools)"
   uvx -q "$RUFF" check .
 }
@@ -51,7 +51,7 @@ unit_tests() {
 
 fix() {
   cpp_files | xargs uvx -q "$CLANG_FORMAT" -i
-  npx prettier --write webapp .github
+  npx prettier --write workbench .github
   uvx -q "$RUFF" check --fix .
   uvx -q "$RUFF" format .
 }

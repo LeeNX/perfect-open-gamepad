@@ -4,11 +4,14 @@ Conventions for AI coding assistants (Claude Code, and others that read `AGENTS.
 
 ## Record AI token usage in commits
 
-Every commit made with AI help ends with an `AI-Tokens:` trailer, next to the co-author line, giving the tokens used since the previous commit:
+Every commit made with AI help ends with an `AI-Tokens:` trailer, giving the tokens used since the previous commit. Put it directly above the co-author line, with **no blank line between them**: git only treats the lines of the last paragraph as trailers.
 
 ```
-AI-Tokens: input=36 cache-write=17988 cache-read=1722667 output=17174 model=claude-opus-5-5 tool=claude-code
+Subject line
 
+Body.
+
+AI-Tokens: input=36 cache-write=17988 cache-read=1722667 output=17174 model=claude-opus-5-5 tool=claude-code
 Co-Authored-By: …
 ```
 
@@ -30,13 +33,16 @@ What the numbers mean:
 The count covers everything since the previous commit, including exploration and attempts that didn't make it into the commit, and work on things other than code (such as answering questions). Prices per token vary by model and change over time, so the trailer records tokens, not money. To total them over the project:
 
 ```sh
-git log --format='%(trailers:key=AI-Tokens,valueonly)' | grep .
+git log --format=%B | grep '^AI-Tokens:'
 ```
+
+(This reads message bodies rather than `%(trailers)`, because the first commit to carry the line, `00f974a`, has a blank line before `Co-Authored-By`, so git doesn't count it as a trailer.)
 
 This supports the project's aim of understanding what things cost, the AI help included.
 
 ## Working conventions
 
+- **Names:** the browser tool in `workbench/` is the **Open Gamepad Workbench**, "WB" for short in chat and notes.
 - **Checks:** run `scripts/check.sh` (or `scripts/check.sh fix` to format) before committing. CI runs the same checks.
 - **Console commands** follow the [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) serial protocol. Keep [docs/command-set.md](docs/command-set.md) up to date; new commands are listed there as candidates for the HIL. Don't change the meaning of a command the HIL already defines.
 - **Commits and pushes** go straight to `main` once the maintainer has agreed to them. Ask before committing, pushing, or anything else that changes shared state.

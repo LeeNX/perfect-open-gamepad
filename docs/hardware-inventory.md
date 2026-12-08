@@ -7,6 +7,7 @@ This is an initial inventory based on parts reported as available. It is not a v
 | ESP32-S3 N16R8, dual USB-C board | Available; chip and USB ports verified (see below) | Exact vendor/model, schematic, pinout |
 | ADS1115 ADC | Available | Breakout-board variant, supply voltage, I²C address, input wiring |
 | PCF8574 GPIO expander | Available | Board variant, address, interrupt wiring |
+| INA219 current/voltage monitor (I²C) | Available (being located, 2026-12-08) | Module variant, shunt value (often 0.1 Ω), I²C address; for bench power measurements, see [planned features](planned-features.md#power-measuring-and-saving) |
 | MPU6050 IMU | Available | Breakout variant, voltage compatibility |
 | Xbox TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
 | PlayStation TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |

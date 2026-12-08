@@ -1,4 +1,4 @@
-# Open Gamepad setup page
+# Open Gamepad Workbench (WB)
 
 A browser page for setting up and testing the PoC gamepad. It talks to the firmware's console ([command set](../docs/command-set.md)), over USB or Bluetooth, with nothing to install.
 
@@ -15,7 +15,7 @@ A browser page for setting up and testing the PoC gamepad. It talks to the firmw
 Web Serial and Web Bluetooth only work in **Chrome or Edge on a desktop**, and only on `localhost` or `https://` pages.
 
 ```sh
-cd webapp
+cd workbench
 python3 -m http.server 8000
 ```
 
@@ -41,4 +41,4 @@ Open <http://localhost:8000>, then:
 
 - **WebHID:** a vendor-defined HID interface on the "USB" port, carrying the same commands, so the page can work without the "COM" port (for a future PCB without the CH340).
 - **Calibration with a real stick:** the panel is ready; it needs testing once a stick is wired.
-- **Firmware updates:** flash from the page using Espressif's esptool-js over the "USB" port.
+- **Firmware updates:** standard updates over Bluetooth or USB serial, through the firmware, keeping settings (built in the firmware and `tools/fw_update.py`; the WB panel would use the Bluetooth data service with Web Bluetooth's write without response, and its speed in Chrome is still to be measured); and a "Recover a board" section using Espressif's esptool-js, which works on a blank or broken board but erases settings. See [firmware updates and recovery](../docs/firmware-updates.md).

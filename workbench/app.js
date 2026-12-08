@@ -1,4 +1,4 @@
-// Open Gamepad setup page: connects over Web Serial ("COM") or Web Bluetooth
+// Open Gamepad Workbench (WB): connects over Web Serial ("COM") or Web Bluetooth
 // (NUS) and drives the firmware's console. See docs/command-set.md.
 
 import { ConsoleClient, openSerial, openBluetooth, parseSettings, parseKeyValues } from './console-client.js';

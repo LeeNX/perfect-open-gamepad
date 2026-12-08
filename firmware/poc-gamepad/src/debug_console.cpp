@@ -10,8 +10,11 @@
 #include <esp_system.h>
 
 #include "ble_output.h"
+#include "fw_update.h"
 #include "inputs.h"
+#include "ota_ble.h"
 #include "settings.h"
+#include "slots.h"
 #include "status_led.h"
 #include "stick_cal.h"
 #include "usb_output.h"
@@ -22,7 +25,8 @@
 
 namespace {
 
-constexpr size_t kLineMax = 120;
+// Long enough for "OTA DATA <offset> <base64>" with kOtaChunkMax bytes of data.
+constexpr size_t kLineMax = 600;
 constexpr uint8_t kMaxTokens = 4;
 
 constexpr uint8_t kMaxChannels = 2;  // "COM" serial and BLE NUS
@@ -52,16 +56,44 @@ constexpr uint32_t kAuthIdleMs = 5UL * 60UL * 1000UL;
 Channel channels[kMaxChannels];
 uint8_t channelCount = 0;
 Channel *cur = nullptr;  // channel of the command being handled
-Print *io = nullptr;     // reply target for the command being handled
+// Collects a reply and writes each complete line to the channel in one call.
+// Over BLE NUS every write is a notification, and a line printed in pieces
+// (e.g. a hash byte by byte) can lose a piece under load; whole lines can't be
+// split that way. Lines longer than the buffer go out in buffer-sized parts.
+class LineWriter : public Print {
+public:
+    void begin(Stream *out) {
+        out_ = out;
+        len_ = 0;
+    }
+    size_t write(uint8_t c) override {
+        buf_[len_++] = static_cast<char>(c);
+        if (c == '\n' || len_ == sizeof buf_) flush();
+        return 1;
+    }
+    void flush() override {
+        if (out_ && len_) out_->write(reinterpret_cast<const uint8_t *>(buf_), len_);
+        len_ = 0;
+    }
+
+private:
+    Stream *out_ = nullptr;
+    char buf_[768] = {};
+    size_t len_ = 0;
+};
+
+LineWriter lineWriter;
+Print *io = nullptr;  // reply target for the command being handled
 
 // Minimum access level for each command; unknown commands need level 0 so
 // they get "ERR unknown" rather than "ERR denied".
 uint8_t requiredLevel(const char *c) {
-    static const char *const read[] = {"ID?",   "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",  "CONFIG?",
-                                       "NAME?", "ADDR?", "BONDS?", "LED?",   "TEMP?",  "STATS?",    "CAL?", "RAW?"};
+    static const char *const read[] = {"ID?",     "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",
+                                       "CONFIG?", "NAME?", "ADDR?",  "BONDS?", "LED?",   "TEMP?",     "STATS?",
+                                       "CAL?",    "RAW?",  "SLOTS?", "FW?",    "OTA?"};
     static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW"};
-    static const char *const admin[] = {"SET",  "SAVE",         "DEFAULTS",   "REBOOT",
-                                        "NAME", "FACTORYRESET", "CLEARBONDS", "CAL"};
+    static const char *const admin[] = {"SET",          "SAVE",       "DEFAULTS", "REBOOT", "NAME",
+                                        "FACTORYRESET", "CLEARBONDS", "CAL",      "BOOT",   "OTA"};
     for (const char *k : admin)
         if (!strcmp(c, k)) return kLevelAdmin;
     for (const char *k : control)
@@ -131,6 +163,8 @@ void printHelp() {
     reply("#       nusdefault(0-2) pinctrl pinadmin (4-16 letters/digits, - to clear)");
     reply("#       dzinner dzouter (0-500 per mille) dzmode(radial|axial) curve(0-100)");
     reply("# CAL? | CAL CENTRE | CAL RANGE START|STOP|CANCEL | CAL RESET | RAW? | RAW <x> <y> | RAW OFF");
+    reply("# firmware: FW? | SLOTS? | OTA? (read); BOOT <n> [WIPE] | OTA BEGIN <size> <sha256> |");
+    reply("#   OTA DATA <offset> <base64> | OTA END | OTA ABORT (admin)");
     reply("OK");
 }
 
@@ -222,7 +256,8 @@ void handle(char *cmdLine) {
     }
 
     if (!strcmp(c, "ID?")) {
-        io->printf("ID poc-gamepad buttons=%u axes=x,y built=%s %s\n", kButtonCount, __DATE__, __TIME__);
+        io->printf("ID poc-gamepad fw=%s buttons=%u axes=x,y built=%s %s\n", fwVersion(), kButtonCount, __DATE__,
+                   __TIME__);
         return;
     }
 
@@ -564,6 +599,89 @@ void handle(char *cmdLine) {
         return;
     }
 
+    // --- Firmware: slots, updates, trial (fw_update.h, docs/firmware-updates.md) ---
+    if (!strcmp(c, "FW?")) {
+        fwDescribe(*io);
+        return;
+    }
+    if (!strcmp(c, "OTA?")) {
+        otaDescribe(*io);
+        otaBleDescribe(*io);  // Bluetooth data-path counters
+        io->print('\n');
+        return;
+    }
+    if (!strcmp(c, "SLOTS?")) {
+        static char buf[kSlotsLineMax];
+        slotsDescribe(buf, sizeof buf);
+        io->printf("SLOTS %s\n", buf);
+        return;
+    }
+    if (!strcmp(c, "BOOT")) {
+        // HIL format: BOOT <n> [WIPE], n a single digit.
+        if (n < 2 || n > 3 || (n == 3 && strcasecmp(t[2], "WIPE") != 0) || strlen(t[1]) != 1 || !isdigit(t[1][0])) {
+            reply("ERR args");
+            return;
+        }
+        const char *err = fwBootSlot(t[1][0] - '0', n == 3);
+        if (err) {
+            io->printf("ERR %s\n", err);
+            return;
+        }
+        reply("OK");
+        consoleLog("# firmware: restarting into slot %c", t[1][0]);
+        delay(500);
+        ESP.restart();
+        return;
+    }
+    if (!strcmp(c, "OTA")) {
+        const char *sub = n >= 2 ? t[1] : "";
+        const char *err = "args";
+        if (!strcasecmp(sub, "BEGIN") && n == 4) {
+            long size;
+            err = parseInt(t[2], size) && size > 0 ? otaBegin(static_cast<uint32_t>(size), t[3]) : "args";
+            if (!err) {
+                otaBleTune();  // faster Bluetooth link while the image arrives
+                reply("OK");
+            }
+        } else if (!strcasecmp(sub, "DATA") && n == 4) {
+            long offset;
+            uint32_t next = 0;
+            err = parseInt(t[2], offset) && offset >= 0 ? otaData(static_cast<uint32_t>(offset), t[3], next) : "args";
+            // Both replies carry the offset the board expects next, so the sender can resync.
+            if (!err) {
+                io->printf("OK %lu\n", static_cast<unsigned long>(next));
+            } else if (!strcmp(err, "offset")) {
+                io->printf("ERR offset %lu\n", static_cast<unsigned long>(next));
+                return;
+            }
+        } else if (!strcasecmp(sub, "END") && n == 2) {
+            int slot = -1;
+            err = otaEnd(slot);
+            if (!err) {
+                io->printf("OK slot=%d restarting\n", slot);
+                delay(500);
+                ESP.restart();
+            }
+        } else if (!strcasecmp(sub, "SUM") && n == 4) {
+            long offset, len;
+            uint8_t sum[32];
+            err = parseInt(t[2], offset) && parseInt(t[3], len) && offset >= 0 && len > 0
+                      ? otaSum(static_cast<uint32_t>(offset), static_cast<uint32_t>(len), sum)
+                      : "args";
+            if (!err) {
+                io->print("SUM ");
+                for (uint8_t b : sum) io->printf("%02x", b);
+                io->print('\n');
+            }
+        } else if (!strcasecmp(sub, "ABORT") && n == 2) {
+            otaAbort();
+            err = nullptr;
+            reply("OK");
+        }
+        if (err) io->printf("ERR %s\n", err);
+        return;
+    }
+
     if (!strcmp(c, "REBOOT")) {
         reply(settingsDirty() ? "OK unsaved changes discarded" : "OK");
         consoleLog("# rebooting");
@@ -610,13 +728,15 @@ void debugConsolePoll() {
             if (c == '\r') continue;
             if (c == '\n') {
                 ch.line[ch.len] = '\0';
-                io = ch.stream;
+                lineWriter.begin(ch.stream);
+                io = &lineWriter;
                 cur = &ch;
                 ch.lastActivity = now;
                 if (ch.overflow)
                     reply("ERR toolong");
                 else
                     handle(ch.line);
+                lineWriter.flush();
                 ch.len = 0;
                 ch.overflow = false;
             } else if (ch.len < kLineMax) {
@@ -629,14 +749,18 @@ void debugConsolePoll() {
 }
 
 void consoleLog(const char *fmt, ...) {
-    char buf[160];
+    char buf[162];
     va_list args;
     va_start(args, fmt);
-    vsnprintf(buf, sizeof buf, fmt, args);
+    int n = vsnprintf(buf, sizeof buf - 2, fmt, args);
     va_end(args);
+    size_t len = n < 0 ? 0 : (static_cast<size_t>(n) < sizeof buf - 2 ? n : sizeof buf - 3);
+    buf[len++] = '\r';
+    buf[len++] = '\n';
     // Logs reveal state, so only channels with at least read access get them.
+    // One write per line (see LineWriter).
     for (uint8_t i = 0; i < channelCount; ++i) {
-        if (channels[i].level >= kLevelRead) channels[i].stream->println(buf);
+        if (channels[i].level >= kLevelRead) channels[i].stream->write(reinterpret_cast<const uint8_t *>(buf), len);
     }
 }
 

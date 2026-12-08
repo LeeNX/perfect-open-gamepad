@@ -22,12 +22,14 @@ export function replyMatcher(cmd) {
 }
 
 export function isLogLine(line) {
-  // "#" = firmware log, "[" = Arduino core log, ESP-ROM boot text, greetings.
+  // "#" = firmware log, "[" = Arduino core log, "E (123) tag:" = ESP-IDF log,
+  // ESP-ROM boot text, greetings.
   return (
     line === '' ||
     line.startsWith('#') ||
     line.startsWith('[') ||
     line.startsWith('hello ') ||
+    /^[EWIDV] \(\d+\) /.test(line) ||
     /^(ESP-ROM|rst:|configsip|clk_drv|mode:|load:|entry |Build:|SPIWP)/.test(line)
   );
 }

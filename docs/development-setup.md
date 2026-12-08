@@ -1,6 +1,6 @@
 # Development setup
 
-What you need to build and flash the firmware, run the setup page, and run the same checks as CI, on Windows, Linux and macOS.
+What you need to build and flash the firmware, run the Workbench, and run the same checks as CI, on Windows, Linux and macOS.
 
 You don't need everything. Pick the rows for what you want to do:
 
@@ -8,7 +8,7 @@ You don't need everything. Pick the rows for what you want to do:
 |---|---|
 | Build and flash the firmware | Git, PlatformIO, USB-serial driver (Windows only, if not automatic) |
 | Run the firmware unit tests | PlatformIO and a host C++ compiler |
-| Use the setup page | Chrome or Edge, Python 3 (or any static web server) |
+| Use the Workbench | Chrome or Edge, Python 3 (or any static web server) |
 | Run formatting and lint checks | uv, Node.js ≥ 20.19, Bash |
 | Run the end-to-end check (`tools/poc_check.py`) | uv (fetches Python, `hidapi` and `pyserial`) |
 
@@ -21,7 +21,7 @@ Tested so far on macOS only. The Windows and Linux steps follow each tool's own 
 - **[uv](https://docs.astral.sh/uv/)**: runs the pinned Python-packaged tools (clang-format, cppcheck, ruff, PlatformIO) without installing them globally, and fetches a Python for them.
 - **[Node.js](https://nodejs.org/)** 20.19 or newer (22 LTS recommended): Prettier and ESLint, installed with `npm ci`.
 - **Host C++ compiler**: only for `pio test -e native`, which compiles the tests for your computer rather than the ESP32.
-- **Chrome or Edge** on a desktop: the setup page uses Web Serial and Web Bluetooth, which Firefox and Safari don't support.
+- **Chrome or Edge** on a desktop: the Workbench uses Web Serial and Web Bluetooth, which Firefox and Safari don't support.
 
 ## macOS
 
@@ -103,14 +103,14 @@ pio device monitor --port <COM port>          # console; type HELP
 
 See the [firmware README](../firmware/poc-gamepad/README.md) for wiring, flashing over the native "USB" port, and the console commands.
 
-### Setup page
+### Workbench
 
 ```sh
-cd webapp
+cd workbench
 python3 -m http.server 8000     # Windows: py -m http.server 8000, or: uv run python -m http.server 8000
 ```
 
-Open <http://localhost:8000> in Chrome or Edge. Web Serial and Web Bluetooth only work on `localhost` or `https://` pages. See the [web app README](../webapp/README.md).
+Open <http://localhost:8000> in Chrome or Edge. Web Serial and Web Bluetooth only work on `localhost` or `https://` pages. See the [Workbench README](../workbench/README.md).
 
 ### End-to-end check
 

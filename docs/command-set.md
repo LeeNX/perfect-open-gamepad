@@ -11,7 +11,7 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | Command | Here | Notes |
 |---|---|---|
 | `PING` | ✓ | `PONG` |
-| `ID?` | ✓ | `ID poc-gamepad buttons=… axes=… built=…` (same shape; different firmware ID) |
+| `ID?` | ✓ | `ID poc-gamepad buttons=… axes=… built=… fw=<version>` (same shape; different firmware ID) |
 | `NAME?` | ✓ | `NAME <advertised BLE name>` |
 | `NAME <text>` / `NAME -` | ✓ | Stores the name and restarts, like the HIL; `-` restores the default. Same as `SET blename` + `SAVE` + `REBOOT`. Up to 29 characters here (18 on the HIL) |
 | `SETTINGS?` | ✓, different keys | One line, name last, as in the HIL. Keys are this firmware's settings (see the firmware README) |
@@ -27,7 +27,7 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `TEMP?` | ✓ | `TEMP <celsius>` |
 | `STATS?` | ✓, subset | `up reset temp heap heap_min conn reports`, with the HIL's field names |
 | `ALLOW`, `BAN`, `BAN?`, `UNBAN`, `IDENT?` | – | Not yet; useful together with the NUS access levels |
-| `SLOTS?`, `BOOT` | – | Multi-slot OTA; relevant once OTA lands |
+| `SLOTS?` / `BOOT <n> [WIPE]` | ✓ | The HIL's formats and errors. Here `BOOT` also starts a trial, so a bad slot falls back by itself; see [firmware updates](firmware-updates.md) |
 | `DIS?`, `PNP?`, `RSIZE?`, `RMAP?`, `PEERINFO?`, `BEGIN` | – | Descriptor and link introspection; add when needed |
 | `TPRESS`, `TRELEASE`, `BURST` | – | Latency measurement; needs reports sent from the command handler, not the input loop |
 | `SPECIAL`, `HAT`, `BATTERY`, `POWERSTATE`, `FEATURE`, `OUTPUT`, `SIM`, `MOTION`, `TOUCH`, `RUMBLE?`, `RGB?`, `PLED?` | – | Controls this PoC doesn't have yet |
@@ -49,6 +49,8 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `SAVE` / `DEFAULTS` / `REBOOT` | `OK` | Explicit persistence instead of save-and-restart per command |
 | `AUTH <pin>` / `LEVEL?` / `LOGOUT` | `OK level=N`, `ERR auth\|locked\|insecure` / `LEVEL N` | Access levels for consoles reachable over the air (NUS) |
 | `CAL?` / `CAL CENTRE\|RESET` / `CAL RANGE START\|STOP\|CANCEL` | `CAL valid=.. x=min/centre/max y=.. dzinner=.. dzouter=.. dzmode=.. curve=.. capture=..` / `OK`, `ERR nostick\|range\|notactive` | Stick calibration. On the HIL, for its simulated analog inputs, if any |
+| `FW?` | `FW version=.. profile=.. chip=.. slot=.. state=.. trial_ms=.. rollback=0\|1 0=<version> 1=<version>` | Firmware identity, trial state and rollback, per slot versions |
+| `OTA BEGIN\|DATA\|SUM\|END\|ABORT`, `OTA?` | See [firmware updates](firmware-updates.md#commands) | Firmware updates over the console; the HIL has slots but no upload |
 | `RAW?` / `RAW <x> <y>` / `RAW OFF` | `RAW src=.. x=.. y=.. cx=.. cy=..` / `OK` | Inject raw ADC readings to test calibration without a stick |
 
 ## Access levels
@@ -58,6 +60,6 @@ Over BLE NUS, commands are gated by level; "COM" (physical access) is always adm
 | Level | Commands |
 |---|---|
 | 0 | `PING` `HELP` `PROTO?` `AUTH` `LEVEL?` `LOGOUT` |
-| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `CAL?` `RAW?`, plus log lines |
+| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `CAL?` `RAW?` `FW?` `SLOTS?` `OTA?`, plus log lines |
 | 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` `RAW` |
-| 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` `CAL` |
+| 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` `CAL` `BOOT` `OTA` |

@@ -7,6 +7,7 @@
 #include <NuSerial.hpp>
 
 #include "debug_console.h"
+#include "ota_ble.h"
 #include "settings.h"
 
 namespace {
@@ -59,6 +60,7 @@ void nusConsoleBegin(bool enabled) {
     // false = register the service but leave advertising to us.
     NuSerial.start(false);
     nusStarted = true;
+    otaBleBegin();  // fast data path for firmware updates; control stays on the console
 
     adv->enableScanResponse(true);
     if (!adv->addServiceUUID(kNusUuid)) {
@@ -93,8 +95,9 @@ void nusConsolePoll() {
         Serial.println("# NUS: subscriber connected");
     } else if (greetAt != 0 && static_cast<int32_t>(millis() - greetAt) >= 0) {
         greetAt = 0;
+        // One write per line: each write is a notification (see debug_console.cpp).
         NuSerial.printf("hello %s %d\n", kProfileId, kProtoVersion);
-        NuSerial.println("# Open Gamepad PoC console. Send HELP for commands.");
+        NuSerial.printf("# Open Gamepad PoC console. Send HELP for commands.\n");
     }
     lastSubscribers = subs;
 }

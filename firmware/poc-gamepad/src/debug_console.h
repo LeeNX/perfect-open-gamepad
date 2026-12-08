@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 
+#include "fw_update.h"
 #include "gamepad_state.h"
 #include "settings.h"
 
@@ -39,14 +40,14 @@
 
 // Identity for NUS companion apps, following the NuS wire contract in
 // ESP32-BLE-Gamepad's examples/NuS/README.md.
-constexpr const char *kProfileId = "open-gamepad/poc";
+constexpr const char *kProfileId = POC_PROFILE_ID;
 constexpr int kProtoVersion = 1;
 
 // Access levels (kLevel* in settings.h): 0 none, 1 read, 2 control, 3 admin.
 // level 0: PING HELP PROTO? AUTH LEVEL? LOGOUT
-// level 1: ID? CONN? STATE? DEBUG? SETTINGS? GET (and log lines)
+// level 1: ID? CONN? STATE? DEBUG? SETTINGS? GET FW? SLOTS? OTA? (and log lines)
 // level 2: PRESS RELEASE AXIS RESET DEBUG
-// level 3: SET SAVE DEFAULTS REBOOT
+// level 3: SET SAVE DEFAULTS REBOOT BOOT OTA (firmware updates: fw_update.h)
 //
 //   AUTH <pin>  -> OK level=N | ERR auth | ERR locked (3 failures: 30 s) | ERR insecure
 //   LEVEL?      -> LEVEL N

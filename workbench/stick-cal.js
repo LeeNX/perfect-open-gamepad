@@ -1,5 +1,5 @@
 // JavaScript mirror of firmware/poc-gamepad/lib/stick_cal (for plotting the
-// response in the setup page). Keep in step with stick_cal.cpp.
+// response in the Workbench). Keep in step with stick_cal.cpp.
 
 export function shape(m, innerPermille, outerPermille, curve) {
   const inner = Math.min(innerPermille, 500) / 1000;
