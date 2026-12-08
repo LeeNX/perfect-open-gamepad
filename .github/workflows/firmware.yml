@@ -1,0 +1,73 @@
+# Firmware build. Not run on every push, to save CI time: only on
+#   - branches named firmware-build/* or release/*
+#   - version tags (v*), i.e. releases
+#   - pull requests labelled "firmware-build"
+#   - a manual run (workflow_dispatch)
+# Runs on GitHub Actions and Gitea Actions. The built images are kept as a
+# workflow artifact ("firmware-<commit>").
+name: Firmware
+
+on:
+  push:
+    branches: ['firmware-build/**', 'release/**']
+    tags: ['v*']
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels a build still
+# running for an older one. Tag builds are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'firmware-build')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: firmware/poc-gamepad
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: '0.13.13'
+
+      # The ESP32 platform, toolchain and Arduino core are large downloads;
+      # keep them between runs. Keyed on platformio.ini, which pins them.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: platformio-${{ runner.os }}-${{ hashFiles('firmware/poc-gamepad/platformio.ini') }}
+
+      - name: Build
+        run: uvx -q --from platformio==6.2.0 pio run -e esp32s3
+
+      - name: Collect images
+        run: |
+          out="$GITHUB_WORKSPACE/dist"
+          mkdir -p "$out"
+          cp .pio/build/esp32s3/firmware.bin "$out/"
+          cp .pio/build/esp32s3/firmware.factory.bin "$out/"
+          cat > "$out/README.txt" <<EOF
+          Open Gamepad PoC firmware, ESP32-S3 (16 MB flash)
+          Commit: $GITHUB_SHA
+          Ref: $GITHUB_REF
+
+          firmware.factory.bin  whole flash image (bootloader, partitions, app): write at 0x0
+          firmware.bin          app only: write at 0x10000, or use for updates
+
+          Example: esptool --chip esp32s3 --port <port> write-flash 0x0 firmware.factory.bin
+          EOF
+          cd "$out" && sha256sum firmware.bin firmware.factory.bin > SHA256SUMS && cat SHA256SUMS
+
+      # v4: Gitea's documented version; act's artifact server rejects v7.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ github.sha }}
+          path: dist/
+          retention-days: 30

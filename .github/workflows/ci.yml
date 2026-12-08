@@ -6,9 +6,19 @@
 # (act, some Gitea set-ups) can't race on it, and tools are installed once.
 name: CI
 
+# Skipped when a push or pull request changes only documentation, which these
+# checks don't cover.
 on:
   push:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE*']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'LICENSE*']
+
+# A newer push to the same branch or pull request cancels checks still running
+# for an older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:

@@ -32,3 +32,20 @@ The script needs [uv](https://docs.astral.sh/uv/) and Node.js; see [development 
 | Python tools | ruff format ([`ruff.toml`](ruff.toml)) | ruff check |
 
 Firmware unit tests run on the computer, without a board: `pio test -e native` in `firmware/poc-gamepad`.
+
+The checks are skipped for pushes that change only documentation, and a newer push cancels checks still running for an older one.
+
+### Firmware builds
+
+To save CI time, the firmware is built only when asked for ([`.github/workflows/firmware.yml`](.github/workflows/firmware.yml)):
+
+- on branches named `firmware-build/…` or `release/…`
+- on version tags (`v…`), for releases
+- on pull requests labelled `firmware-build`
+- by starting the "Firmware" workflow by hand
+
+Each build keeps `firmware.factory.bin` (whole flash, write at 0x0), `firmware.bin` (app only) and their SHA-256 sums as a workflow artifact for 30 days.
+
+## AI assistance
+
+Some of this project is written with AI coding assistants. Commits made with AI help carry an `AI-Tokens:` trailer recording the tokens used; see [AGENTS.md](AGENTS.md) for the conventions those assistants follow.
