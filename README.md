@@ -56,6 +56,7 @@ More detail: [firmware README](firmware/poc-gamepad/README.md) (wiring, flashing
 ## Repository layout
 
 - `firmware/poc-gamepad/` — BLE + USB HID gamepad proof of concept (PlatformIO)
+- `hardware/demo-tray/` — a printable, gamepad-shaped demo tray that holds the parts (OpenSCAD; sizes not yet verified)
 - `LICENSE`, `LICENSING.md`, `LICENSES/` — licences and how they apply
 - `CHANGELOG.md`, `RELEASE.md`, `VERSION` — what changed in each release, and how releases are made
 - `docs/development-setup.md` — tools and setup on Windows, Linux and macOS
