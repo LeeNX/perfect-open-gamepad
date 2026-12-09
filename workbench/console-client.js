@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Line-based client for the Perfect Open Gamepad (POG) console (HIL-style serial protocol).
 // Transport-independent: works over Web Serial, Web Bluetooth (NUS) or a test
 // double. See docs/command-set.md for the command set.

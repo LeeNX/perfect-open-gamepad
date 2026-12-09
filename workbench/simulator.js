@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Simulator patterns for the WB's test controls: stick positions and button
 // combinations as functions of time, so the page can drive the gamepad through
 // AXIS and PRESS/RELEASE without anyone touching it. Pure functions; the page

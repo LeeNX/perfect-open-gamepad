@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "debug_console.h"
 
 #include <ctype.h>
@@ -8,6 +11,7 @@
 #include <NimBLEDevice.h>
 #include <Preferences.h>
 #include <esp_system.h>
+#include <esp_timer.h>
 
 #include "ble_output.h"
 #include "fw_update.h"
@@ -90,8 +94,8 @@ Print *io = nullptr;  // reply target for the command being handled
 uint8_t requiredLevel(const char *c) {
     static const char *const read[] = {"ID?",     "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",
                                        "CONFIG?", "NAME?", "ADDR?",  "BONDS?", "LED?",   "TEMP?",     "STATS?",
-                                       "CAL?",    "RAW?",  "SLOTS?", "FW?",    "OTA?"};
-    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW"};
+                                       "CAL?",    "RAW?",  "SLOTS?", "FW?",    "OTA?",   "TASKS?"};
+    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW", "LED"};
     static const char *const admin[] = {"SET",          "SAVE",       "DEFAULTS", "REBOOT", "NAME",
                                         "FACTORYRESET", "CLEARBONDS", "CAL",      "BOOT",   "OTA"};
     for (const char *k : admin)
@@ -142,6 +146,62 @@ const char *resetReasonName() {
     }
 }
 
+// TASKS? body: "span_ms=<n> <task>:<cpu %>:<least free stack, bytes> ...", the
+// HIL's one-line "top". CPU is each task's share of one core since the previous
+// TASKS? (since start-up the first time), from FreeRTOS run-time stats (on in
+// the Arduino core's sdkconfig). Returns false if it couldn't be measured.
+bool tasksLine(char *buf, size_t size) {
+    constexpr int kMax = 32;
+    static UBaseType_t prevNum[kMax];
+    static uint32_t prevRun[kMax];
+    static int prevCount = 0;
+    static int64_t prevUs = 0;
+
+    UBaseType_t cap = uxTaskGetNumberOfTasks() + 4;
+    if (cap > kMax) cap = kMax;
+    TaskStatus_t *st = static_cast<TaskStatus_t *>(malloc(cap * sizeof(TaskStatus_t)));
+    if (!st) return false;
+    UBaseType_t got = uxTaskGetSystemState(st, cap, nullptr);
+    int64_t now = esp_timer_get_time();
+    int64_t span = now - prevUs;
+    if (got == 0) {  // more tasks than cap: keep the previous window as it is
+        free(st);
+        return false;
+    }
+    // The counters are 32-bit microseconds: a window over ~71 minutes can't be
+    // measured, but still starts a new one.
+    bool ok = span > 0 && span < 0xFFFFFFFFLL;
+    int n = snprintf(buf, size, "span_ms=%lu", static_cast<unsigned long>(span / 1000));
+    UBaseType_t nextNum[kMax] = {};
+    uint32_t nextRun[kMax] = {};
+    for (UBaseType_t i = 0; i < got; ++i) {
+        uint32_t run = static_cast<uint32_t>(st[i].ulRunTimeCounter);
+        uint32_t prev = 0;
+        for (int j = 0; j < prevCount; ++j) {
+            if (prevNum[j] == st[i].xTaskNumber) {
+                prev = prevRun[j];
+                break;
+            }
+        }
+        nextNum[i] = st[i].xTaskNumber;
+        nextRun[i] = run;
+        if (n < 0 || static_cast<size_t>(n) >= size) continue;
+        int start = n + 1;
+        n += snprintf(buf + n, size - n, " %s:%.1f:%u", st[i].pcTaskName,
+                      100.0f * static_cast<float>(run - prev) / static_cast<float>(span),
+                      static_cast<unsigned>(st[i].usStackHighWaterMark));
+        // A space in a task name ("Tmr Svc") would split the item.
+        for (int k = start; k < n && static_cast<size_t>(k) < size && buf[k] != ':'; ++k)
+            if (buf[k] == ' ') buf[k] = '_';
+    }
+    free(st);
+    memcpy(prevNum, nextNum, got * sizeof nextNum[0]);
+    memcpy(prevRun, nextRun, got * sizeof nextRun[0]);
+    prevCount = static_cast<int>(got);
+    prevUs = now;
+    return ok && n >= 0 && static_cast<size_t>(n) < size;
+}
+
 // Parse a decimal integer; false if the token is not a complete number.
 bool parseInt(const char *s, long &out) {
     if (!s || !*s) return false;
@@ -153,9 +213,10 @@ bool parseInt(const char *s, long &out) {
 void printHelp() {
     reply("# level 0: PING | HELP | PROTO? | AUTH <pin> | LEVEL? | LOGOUT");
     reply("# level 1 (read): ID? | CONN? | STATE? | DEBUG? | SETTINGS? | GET <key>");
-    reply("# level 2 (control): PRESS | RELEASE | AXIS | RESET | DEBUG ON|OFF");
+    reply("# level 2 (control): PRESS | RELEASE | AXIS | RESET | DEBUG ON|OFF | LED");
     reply("# level 3 (admin): SET | SAVE | DEFAULTS | REBOOT");
-    reply("# HIL-compatible: CONN? CONFIG? NAME? NAME ADDR? BONDS? CLEARBONDS FACTORYRESET LED? TEMP? STATS?");
+    reply("# HIL-compatible: CONN? CONFIG? NAME? NAME ADDR? BONDS? CLEARBONDS FACTORYRESET LED? TEMP? STATS? TASKS?");
+    reply("# LED ON|OFF | LED <r> <g> <b> (control; held until the next other command)");
     reply("# LINK? (USB/BLE detail)");
     reply("# PRESS <1-5> | RELEASE <1-5> | AXIS <x|y> <-32767..32767> | RESET");
     reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
@@ -184,6 +245,10 @@ void handle(char *cmdLine) {
     if (n == 0) return;
     for (char *p = t[0]; *p; ++p) *p = static_cast<char>(toupper(*p));
     const char *c = t[0];
+
+    // Any other command ends an LED override, as on the HIL: it is for a quick
+    // check, not something a script can leave stuck on.
+    if (strcmp(c, "LED") && strcmp(c, "LED?")) statusLedClearOverride();
 
     // --- Access control ---
     if (!strcmp(c, "LEVEL?")) {
@@ -358,6 +423,53 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "LED?")) {
         io->printf("LED rgb %u\n", statusLedBoardPin());
+        return;
+    }
+
+    if (!strcmp(c, "LED")) {
+        if (n == 2 && !strcasecmp(t[1], "ON")) {
+            statusLedOverride(64, 64, 64);
+            reply("OK");
+            return;
+        }
+        if (n == 2 && !strcasecmp(t[1], "OFF")) {
+            statusLedOverride(0, 0, 0);
+            reply("OK");
+            return;
+        }
+        if (n == 4) {
+            long v[3];
+            for (int i = 0; i < 3; ++i) {
+                // Digits only, at most 3 of them (so "-1" and "12junk" are ERR args).
+                const char *tok = t[i + 1];
+                size_t len = strlen(tok);
+                bool digits = len >= 1 && len <= 3;
+                for (size_t k = 0; digits && k < len; ++k) digits = isdigit(static_cast<unsigned char>(tok[k]));
+                if (!digits) {
+                    reply("ERR args");
+                    return;
+                }
+                v[i] = strtol(tok, nullptr, 10);
+                if (v[i] > 255) {
+                    reply("ERR range");
+                    return;
+                }
+            }
+            statusLedOverride(static_cast<uint8_t>(v[0]), static_cast<uint8_t>(v[1]), static_cast<uint8_t>(v[2]));
+            reply("OK");
+            return;
+        }
+        reply("ERR args");
+        return;
+    }
+
+    if (!strcmp(c, "TASKS?")) {
+        static char line[1024];
+        if (!tasksLine(line, sizeof line)) {
+            reply("ERR tasks");
+            return;
+        }
+        io->printf("TASKS %s\n", line);
         return;
     }
 

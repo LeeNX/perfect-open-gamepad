@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Sum the AI tokens used since a commit, from Claude Code's session transcripts.
 
 Prints a git trailer for the next commit message, for example:

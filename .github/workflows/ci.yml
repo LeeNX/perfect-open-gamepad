@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Formatting, lint and firmware unit tests. Runs on GitHub Actions and on Gitea
 # Actions (Gitea reads .github/workflows when there is no .gitea/workflows).
 # The checks themselves live in scripts/check.sh, so they run the same locally.

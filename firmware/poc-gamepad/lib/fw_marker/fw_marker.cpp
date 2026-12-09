@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "fw_marker.h"
 
 #include <string.h>

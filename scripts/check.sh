@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Formatting, lint and unit-test checks, run locally and in CI.
 #
 #   scripts/check.sh            # everything
 #   scripts/check.sh format     # formatting only
-#   scripts/check.sh lint       # linters only
+#   scripts/check.sh lint       # linters (and SPDX licence headers) only
 #   scripts/check.sh test       # firmware unit tests (native)
 #   scripts/check.sh fix        # apply the formatters
 #
@@ -33,7 +36,22 @@ format() {
   uvx -q "$RUFF" format --check .
 }
 
+# Source files without an SPDX licence header (LICENSING.md), in the first lines.
+spdx() {
+  step "SPDX licence headers"
+  local missing=0 f
+  while IFS= read -r f; do
+    if ! head -n 6 "$f" | grep -q 'SPDX-License-Identifier:'; then
+      echo "missing SPDX header: $f"
+      missing=1
+    fi
+  done < <(git ls-files --cached --others --exclude-standard -- \
+    '*.js' '*.cpp' '*.h' '*.py' '*.sh' '*.html' '*.css' '*.ini' '*.yml' '*.yaml' '*.toml' ':!LICENSES/')
+  return "$missing"
+}
+
 lint() {
+  spdx
   step "cppcheck (firmware)"
   uvx -q --from "$CPPCHECK" cppcheck --enable=warning,style,performance,portability \
     --std=c++17 --language=c++ --inline-suppr --error-exitcode=1 -q \

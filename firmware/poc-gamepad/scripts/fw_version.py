@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # PlatformIO pre-build script: stamps the firmware with its git version
 # (git describe), as POC_FW_VERSION. Builds outside a git checkout get "unknown".
 # Set POG_FW_VERSION in the environment to override it (e.g. for test images).

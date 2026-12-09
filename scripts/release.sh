@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Cut a release: run the checks, bump VERSION, move the CHANGELOG [Unreleased]
 # entries into a dated version section, commit "Release vX.Y.Z", and create the
 # annotated tag. Pushing the tag starts the release pipeline on GitHub, Gitea or
@@ -23,7 +26,7 @@
 # LICENSING.md) unless --allow-unlicensed, for private test releases only.
 set -euo pipefail
 
-usage() { sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '5,26p' "$0" | sed 's/^# \{0,1\}//'; }
 
 push=false
 dry_run=false

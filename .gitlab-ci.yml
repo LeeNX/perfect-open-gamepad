@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # GitLab CI: the same checks, firmware builds and releases as the GitHub and
 # Gitea workflows in .github/workflows (ci.yml, firmware.yml, release.yml). The
 # work itself is in scripts/ (check.sh, make-release-artifacts.sh,

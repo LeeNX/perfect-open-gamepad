@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Firmware updates from the WB: the same steps as firmware/poc-gamepad/tools/
 // fw_update.py, over the console client (any link) plus, on Bluetooth, the
 // board's binary data service. See docs/firmware-updates.md. No DOM use, so

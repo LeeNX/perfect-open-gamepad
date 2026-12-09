@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #include "status_led.h"
 
 #include <Adafruit_NeoPixel.h>
@@ -37,6 +40,8 @@ Adafruit_NeoPixel ring(POC_RING_COUNT, POC_RING_PIN, NEO_GRB + NEO_KHZ800);
 
 uint32_t lastUpdateMs = 0;
 uint32_t lastBoardColour = 0xFFFFFFFF;
+bool overrideOn = false;
+uint32_t overrideColour = 0;
 
 uint32_t linkColour(LinkStatus link, uint8_t level) {
     switch (link) {
@@ -94,7 +99,9 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
     bool blinkOn = (nowMs / 500) % 2 == 0;
 
     uint32_t colour;
-    if (state.buttons != 0) {
+    if (overrideOn) {
+        colour = overrideColour;
+    } else if (state.buttons != 0) {
         colour = white(kLevelOn);
     } else if (link == LinkStatus::Waiting) {
         colour = blinkOn ? linkColour(link, kLevelOn) : 0;
@@ -109,7 +116,12 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
     }
 
 #if POC_RING_ENABLED
-    updateRing(link, state, blinkOn);
+    if (overrideOn) {
+        ring.fill(overrideColour);
+        ring.show();
+    } else {
+        updateRing(link, state, blinkOn);
+    }
 #endif
 }
 
@@ -126,5 +138,17 @@ void statusLedSetBoardPin(uint8_t pin) {
 void statusLedSetBrightness(uint8_t level) {
     kLevelOn = level ? level : 1;
     kLevelDim = kLevelOn / 4 ? kLevelOn / 4 : 1;
+    lastBoardColour = 0xFFFFFFFF;  // force a redraw on the next update
+}
+
+void statusLedOverride(uint8_t r, uint8_t g, uint8_t b) {
+    overrideOn = true;
+    overrideColour = Adafruit_NeoPixel::Color(r, g, b);
+    lastUpdateMs = millis() - kUpdateIntervalMs;  // show it on the next update
+}
+
+void statusLedClearOverride() {
+    if (!overrideOn) return;
+    overrideOn = false;
     lastBoardColour = 0xFFFFFFFF;  // force a redraw on the next update
 }

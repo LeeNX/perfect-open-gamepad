@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 
 #include <stdint.h>
@@ -27,3 +30,10 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
 uint8_t statusLedBoardPin();
 void statusLedSetBoardPin(uint8_t pin);
 void statusLedSetBrightness(uint8_t level);  // 1..255; dim level is a quarter
+
+// Console LED override (HIL's LED ON|OFF and LED <r> <g> <b>): the on-board LED
+// and the ring show this colour, at the given values rather than "ledbright",
+// until statusLedClearOverride(). The console clears it on the next command
+// that isn't LED or LED?.
+void statusLedOverride(uint8_t r, uint8_t g, uint8_t b);
+void statusLedClearOverride();

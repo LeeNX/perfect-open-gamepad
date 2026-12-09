@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """End-to-end check for the Perfect Open Gamepad (POG) PoC firmware.
 
 Drives the gamepad through the serial debug console on the "COM" port and

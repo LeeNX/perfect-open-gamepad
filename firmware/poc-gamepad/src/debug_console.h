@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 
 #include <Arduino.h>
@@ -32,6 +35,9 @@
 //   DEFAULTS             -> reset settings in memory (SAVE to persist)
 //   REBOOT               -> restart the device
 //   PROTO?               -> proto <profile-id> <version> (NUS companion-app identity)
+//   TASKS?               -> TASKS span_ms=<n> <task>:<cpu %>:<least free stack> ... (HIL format)
+//   LED ON|OFF           -> OK; override the LEDs (white or off) until the next other command
+//   LED <r> <g> <b>      -> OK | ERR args | ERR range; override with a colour, 0..255 each
 //   AUTH / LEVEL? / LOGOUT -> access control, see below
 //
 // The same commands work on every channel: the "COM" serial port and, when
@@ -45,8 +51,8 @@ constexpr int kProtoVersion = 1;
 
 // Access levels (kLevel* in settings.h): 0 none, 1 read, 2 control, 3 admin.
 // level 0: PING HELP PROTO? AUTH LEVEL? LOGOUT
-// level 1: ID? CONN? STATE? DEBUG? SETTINGS? GET FW? SLOTS? OTA? (and log lines)
-// level 2: PRESS RELEASE AXIS RESET DEBUG
+// level 1: ID? CONN? STATE? DEBUG? SETTINGS? GET FW? SLOTS? OTA? TASKS? (and log lines)
+// level 2: PRESS RELEASE AXIS RESET DEBUG LED
 // level 3: SET SAVE DEFAULTS REBOOT BOOT OTA (firmware updates: fw_update.h)
 //
 //   AUTH <pin>  -> OK level=N | ERR auth | ERR locked (3 failures: 30 s) | ERR insecure

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Build and package a release into dist/:
 #
 #   pog-poc-<tag>-esp32s3.bin           app image: updates (WB or tools/fw_update.py), or write at 0x10000

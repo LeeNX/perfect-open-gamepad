@@ -1,5 +1,7 @@
 # Breadboard prototype sequence
 
+For the first stick on the test rig, the [first stick checklist](first-stick.md) turns the steps below into concrete checks.
+
 ## Before connecting anything
 
 - Confirm the development board's exact model and schematic.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // POG Workbench (WB), for the Perfect Open Gamepad: connects over Web Serial ("COM") or Web Bluetooth
 // (NUS) and drives the firmware's console. See docs/command-set.md.
 

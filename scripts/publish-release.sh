@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Publish dist/ (from scripts/make-release-artifacts.sh) as the release for a
 # tag, on whichever host is running the CI job:
 #

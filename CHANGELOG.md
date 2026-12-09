@@ -14,6 +14,17 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ## [Unreleased]
 
+### Added
+
+- **Console:** `LED ON|OFF` and `LED <r> <g> <b>` override the on-board LED and the ring until the next other command, and `TASKS?` lists each FreeRTOS task's CPU share and stack headroom; both as on the ESP32 BLE Gamepad HIL.
+- **Bluetooth:** the board remembers up to 8 paired hosts instead of 3.
+- **First stick:** a checklist for wiring and calibrating the first stick (`docs/first-stick.md`), and an `esp32s3-rig` build with the stick and LED ring turned on.
+- **Licence headers:** every source file carries an SPDX licence header, and `scripts/check.sh` checks for them.
+
+### Changed
+
+- **WB docs:** the testing notes now record the WB's use with the real board over both links (WB 0.6.4).
+
 ## [0.0.1] - 2026-12-08
 
 ### Added

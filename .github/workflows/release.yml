@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Release: a pushed vX.Y.Z tag (from scripts/release.sh) builds the firmware,
 # packages it with the WB and tools, and publishes the release with those
 # files. Runs on GitHub Actions and Gitea Actions; scripts/publish-release.sh

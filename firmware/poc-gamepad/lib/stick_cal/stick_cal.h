@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 #pragma once
 
 // Stick calibration maths: raw ADC readings to calibrated stick output.

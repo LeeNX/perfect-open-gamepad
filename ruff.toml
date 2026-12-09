@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Python lint and format settings (tools/ scripts). Version pinned in .github/workflows/ci.yml.
 line-length = 120
 target-version = "py310"

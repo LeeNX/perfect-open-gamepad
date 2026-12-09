@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Settings files from "Download settings": reading them back, comparing them
 // with the board, and the commands that restore them. No browser APIs, so it
 // can be tested in Node.

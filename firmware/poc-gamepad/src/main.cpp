@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Perfect Open Gamepad (POG) proof of concept: one input layer, two outputs.
 //
 // Output policy: if the native "USB" port is connected to a host, reports go

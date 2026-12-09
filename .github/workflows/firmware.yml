@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # Firmware build. Not run on every push, to save CI time: only on
 #   - branches named firmware-build/* or release/*
 #   - pull requests labelled "firmware-build"

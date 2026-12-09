@@ -10,7 +10,7 @@ Reuse the existing [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Ga
 
 The PoC firmware's console follows the HIL's serial protocol (`docs/serial-protocol.md` in the HIL repository). Commands both define must keep the same names, arguments and reply formats. See [command-set.md](command-set.md) for the mapping.
 
-**To do — update the HIL to match:** this project added HIL-style commands the HIL does not have yet: `HELP`, `PROTO?`, `LINK?`, `STATE?`, `DEBUG?`/`DEBUG ON|OFF`, `GET`/`SET`/`SAVE`/`DEFAULTS`/`REBOOT`, and `AUTH`/`LEVEL?`/`LOGOUT`. Review the list under "Candidates for the HIL" in [command-set.md](command-set.md), add the ones that fit to the HIL's `hil_runner` and `docs/serial-protocol.md`, then mark them as shared here.
+**In progress — HIL update:** of the HIL-style commands this project added, `HELP`, `STATE?` and `REBOOT` are being added to the HIL's `hil_runner`. The others (`PROTO?`, `LINK?`, `DEBUG`, `GET`/`SET`/`SAVE`/`DEFAULTS`, `AUTH`/`LEVEL?`/`LOGOUT`, `CAL`, `RAW`, `FW?`, `OTA`) don't fit a serial-only test rig without a stick or settings; the HIL's `docs/serial-protocol.md` says why for each. Once the HIL change is merged, move the three to the shared table in [command-set.md](command-set.md). `LED ON|OFF`, `LED <r> <g> <b>` and `TASKS?` went the other way: the HIL had them, and this firmware now does too.
 
 ## Robot consumers
 

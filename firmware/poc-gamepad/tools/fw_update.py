@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Install a firmware update over the console ("COM" serial or Bluetooth NUS).
 
 Uses the firmware's own update commands (OTA BEGIN / DATA / END), keeps

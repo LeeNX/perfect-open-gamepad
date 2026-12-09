@@ -41,7 +41,8 @@ Open <http://localhost:8000>, then:
 - `console-client.js` was tested in Node against a simulated firmware (split replies, interleaved logs and greetings, timeouts, parsing), and against the real board over "COM" (all commands the page uses).
 - The page was smoke-tested in headless Chrome against a simulated serial port: connect, live state, button press and stick slider, and the calibration panel (centre and range capture, sliders, simulated stick).
 - `stick-cal.js` gives the same output as the board for injected readings, with calibration, dead zone and curve set.
-- **Not yet tested in a real browser with the real board**, over either Web Serial or Web Bluetooth.
+- Used in Chrome on macOS with the real board, over Web Serial ("COM") and Web Bluetooth (NUS): connecting and reconnecting, the PINs, settings, and firmware updates over both links, including the restart and reconnect at the end of an update (December 2026, WB 0.6.x).
+- **Not yet tested with a real stick** (the calibration panel), on other operating systems, or in other Chromium-based browsers.
 
 ## Planned
 

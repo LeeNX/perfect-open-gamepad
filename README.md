@@ -70,6 +70,7 @@ More detail: [firmware README](firmware/poc-gamepad/README.md) (wiring, flashing
 - `docs/project-plan.md` — phases and deliverables
 - `docs/architecture.md` — modular firmware architecture
 - `docs/breadboard-prototype.md` — safe proof-of-concept sequence
+- `docs/first-stick.md` — checklist for wiring the first stick to the test rig and calibrating it
 - `docs/hardware-inventory.md` — known parts and information gaps
 - `docs/joystick-options.md` — joystick evaluation criteria
 - `docs/related-projects.md` — HIL and robot project integration

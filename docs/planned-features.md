@@ -16,7 +16,7 @@ How Bluetooth LE reconnection works, and what that means here:
 
 Steps and limits:
 
-- The NimBLE library keeps 3 bonds by default. Raise it with a build flag (`-DCONFIG_BT_NIMBLE_MAX_BONDS=8`: 5 slots plus room for test hosts). Each bond uses a little NVS.
+- **Done:** the NimBLE library kept 3 bonds by default; the firmware now keeps 8 (5 slots plus room for test hosts), and 40 notification subscriptions to go with them. They are set as `-DMYNEWT_VAL_BLE_STORE_MAX_BONDS=8` and `-DMYNEWT_VAL_BLE_STORE_MAX_CCCDS=40`, because the Arduino core's `sdkconfig.h` already defines `CONFIG_BT_NIMBLE_MAX_BONDS` (as 3), so a `-DCONFIG_BT_NIMBLE_MAX_BONDS` flag is overridden. Each bond uses a little NVS.
 - Store slot → host identity address, plus a user-set label, in NVS.
 - Console commands, following the HIL's `ALLOW`/`BAN`/`BONDS?` style (new ones become HIL candidates in [command-set.md](command-set.md)):
   - `HOSTS?`: `HOSTS active=<n> 1=<addr>/<label>/<bonded> 2=… ` (one line, like `SLOTS?`)

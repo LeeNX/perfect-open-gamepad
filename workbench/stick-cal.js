@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // JavaScript mirror of firmware/poc-gamepad/lib/stick_cal (for plotting the
 // response in the Workbench). Keep in step with stick_cal.cpp.
 

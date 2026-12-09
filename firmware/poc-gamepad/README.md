@@ -183,7 +183,7 @@ The same console is available over BLE through the Nordic UART Service, using [N
 |---|---|---|
 | 0 | `PING`, `HELP`, `PROTO?`, `AUTH`, `LEVEL?`, `LOGOUT` | Always |
 | 1, read | Queries (`STATE?`, `SETTINGS?`, `STATS?`, …) and log lines | `nusdefault` ≥ 1 |
-| 2, control | `PRESS`, `RELEASE`, `AXIS`, `RESET`, `DEBUG` | `AUTH <pinctrl>` or `nusdefault 2` |
+| 2, control | `PRESS`, `RELEASE`, `AXIS`, `RESET`, `DEBUG`, `RAW`, `LED` | `AUTH <pinctrl>` or `nusdefault 2` |
 | 3, admin | `SET`, `SAVE`, `DEFAULTS`, `REBOOT`, `NAME`, `FACTORYRESET`, `CLEARBONDS` | `AUTH <pinadmin>` only |
 
 - Set PINs from "COM": `SET pinctrl <pin>`, `SET pinadmin <pin>` (4–16 letters or digits; `-` clears), then `SAVE`. With no PIN set, that level can't be reached over NUS. PINs are never displayed; queries show only `set` or `unset`.
@@ -238,6 +238,8 @@ RAW?
 RAW src=inject x=2750 y=2100 cx=10837 cy=0
 ```
 
+To wire a real stick and calibrate it, follow the [first stick checklist](../../docs/first-stick.md); the `esp32s3-rig` build (`pio run -e esp32s3-rig`) turns on the stick and the LED ring.
+
 The [Workbench](../../workbench/README.md) has a calibration panel that does the same with buttons and sliders, and plots the raw readings, dead zones and response curve.
 
 ### Unit tests
@@ -273,6 +275,8 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 | 2026-12-08 | macOS | Firmware updates | Pass: over "COM" (130 s) and Bluetooth (84 s), verified and kept; crashing and hanging images roll back by themselves; `BOOT` switches slots; wrong images and hashes refused. Details in [firmware updates](../../docs/firmware-updates.md#tested-on-the-board-macos-2026-12-08) |
 | 2026-12-08 | macOS | `CAL SET` | Pass: valid calibration applied and read back; centre outside the range and values over 4095 give `ERR range`; one axis only gives `ERR args`; `pio test -e native` 20/20 |
+
+| 2026-12-08 | macOS | `LED` override, `TASKS?` | Pass over "COM": `LED ON`/`OFF`/`<r> <g> <b>` give `OK`, 256 gives `ERR range`, `-1`, `1x` and missing values give `ERR args`; `TASKS?` lists 12 tasks in the HIL's format. The bond store holds 8 hosts (checked in the built image) |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
 

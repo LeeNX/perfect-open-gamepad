@@ -24,6 +24,8 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `AXIS <x\|y> <int16>` | ✓, x/y only | Range from `CONFIG?` (−32767..32767). The HIL's other axis names give `ERR axis` |
 | `RESET` | ✓ | Releases buttons and centres the stick |
 | `LED?` | ✓ | `LED rgb <gpio>` |
+| `LED ON\|OFF`, `LED <r> <g> <b>` | ✓ | Same replies (`ERR args`, `ERR range`); the override shows on the on-board LED and the ring, and ends at the next command other than `LED`/`LED?`, as on the HIL. A WB that is polling ends it at once |
+| `TASKS?` | ✓ | Same format: `TASKS span_ms=<n> <task>:<cpu %>:<least free stack> …`. `loopTask` reads close to 100 %, as on the HIL, because the loop polls without sleeping |
 | `TEMP?` | ✓ | `TEMP <celsius>` |
 | `STATS?` | ✓, subset | `up reset temp heap heap_min conn reports`, with the HIL's field names |
 | `ALLOW`, `BAN`, `BAN?`, `UNBAN`, `IDENT?` | – | Not yet; useful together with the NUS access levels |
@@ -31,12 +33,10 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `DIS?`, `PNP?`, `RSIZE?`, `RMAP?`, `PEERINFO?`, `BEGIN` | – | Descriptor and link introspection; add when needed |
 | `TPRESS`, `TRELEASE`, `BURST` | – | Latency measurement; needs reports sent from the command handler, not the input loop |
 | `SPECIAL`, `HAT`, `BATTERY`, `POWERSTATE`, `FEATURE`, `OUTPUT`, `SIM`, `MOTION`, `TOUCH`, `RUMBLE?`, `RGB?`, `PLED?` | – | Controls this PoC doesn't have yet |
-| `LED ON\|OFF`, `LED <r> <g> <b>` | – | LED override; not yet |
-| `TASKS?` | – | Not yet |
 
 ## Only in this firmware: candidates for the HIL
 
-> **To do — update the HIL to match.** These were added for the PoC in HIL style. Add the ones that fit to the HIL (`firmware/src/hil_runner.cpp` and `docs/serial-protocol.md`), then move them to the shared table above. Tracked in [related-projects.md](related-projects.md).
+> **In progress — HIL update.** These were added for the PoC in HIL style. `HELP`, `STATE?` and `REBOOT` are being added to the HIL's `hil_runner` (same formats; the HIL's `STATE?` also lists its other axes); move them to the shared table above once that is merged. The HIL's `docs/serial-protocol.md` lists the rest, with why each doesn't fit a serial-only test rig. Tracked in [related-projects.md](related-projects.md).
 
 | Command | Reply | Why |
 |---|---|---|
@@ -60,6 +60,6 @@ Over BLE NUS, commands are gated by level; "COM" (physical access) is always adm
 | Level | Commands |
 |---|---|
 | 0 | `PING` `HELP` `PROTO?` `AUTH` `LEVEL?` `LOGOUT` |
-| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `CAL?` `RAW?` `FW?` `SLOTS?` `OTA?`, plus log lines |
-| 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` `RAW` |
+| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `TASKS?` `CAL?` `RAW?` `FW?` `SLOTS?` `OTA?`, plus log lines |
+| 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` `RAW` `LED` |
 | 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` `CAL` `BOOT` `OTA` |
