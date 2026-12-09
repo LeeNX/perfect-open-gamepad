@@ -11,11 +11,27 @@ This is an initial inventory based on parts reported as available. It is not a v
 | MPU6050 IMU | Available | Breakout variant, voltage compatibility |
 | Xbox TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
 | PlayStation TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
+| "JoyStick" breakout board (black, one thumbstick) | Available; in the parts box photo (below) | Whether it is a plain potentiometer stick, its resistance, whether the VCC and GND pins are joined, and how the switch (S-K) is wired |
+| Loose analogue stick, metal frame with blue and green side parts, and a separate black thumbstick cap | Available; in the parts box photo | What it is (possibly one of the TMR replacements above), pinout, supply and output range |
 | Other joystick modules | Possible | Identify and document |
-| 12-LED RGB ring (likely WS2812-type) | Available | Exact LED type, supply voltage, current at chosen brightness, whether 3.3 V data is reliable |
+| 4×4 keypad, 16 tact switches ("CMU 4X4 16KEY TACT SWITCH KEYPAD") | Available; in the parts box photo | Matrix wiring (8 pins: R1–R4, C1–C4 by the board's labels); the firmware can't scan a matrix yet |
+| "ESP32S 38P" expansion board (Goouuu, purple) | Available; in the parts box photo | Made for the 38-pin ESP32 DevKit, not the S3 board here; possibly useful for a classic ESP32 HIL board |
+| 12-LED RGB ring (likely WS2812-type) | Available; in the parts box photo; not yet wired | Exact LED type, supply voltage, current at chosen brightness, whether 3.3 V data is reliable |
 | USB power bank | Available | Output current, whether it has an "always on" or low-current mode (some switch off at low load) |
 | Motors | Available, unidentified | Motor type, rated voltage/current, stall current, dimensions |
 | Battery | Not in first prototype | Chemistry, voltage range, protection and charging strategy |
+
+## Parts box (2026-12-09)
+
+![The parts box: a 4×4 keypad, a loose analogue stick and thumbstick cap, the ESP32-S3 N16R8 board, a "JoyStick" breakout board, a 12-LED ring and an ESP32S 38P expansion board](images/parts-box-2026-12-09.jpg)
+
+What the labels in the photo show; nothing here has been measured yet.
+
+- **ESP32-S3 board:** module marked "S3-N16R8"; two USB-C connectors; BOOT and RST buttons; on-board RGB LED. Header labels include GPIO1, GPIO2, GPIO21 and GPIO48 on one row and 3V3 on the other.
+- **"JoyStick" breakout:** three 3-pin right-angle headers, each labelled GND, VCC and a signal: S-X, S-Y and S-K (the push switch, by its name). An X/Y direction marking is printed on the board.
+- **4×4 keypad:** 16 tact switches on a green board, an 8-pin header labelled R1–R4 and C1–C4.
+- **12-LED ring:** 12 RGB LEDs of the WS2812 package style on a black ring.
+- **Expansion board:** labelled "ESP32S 38P/V4/Goouuu Expansion board", with a barrel jack, micro-USB and USB-C power inputs, a 3.3 V / 5 V jumper and power LED. Its pin labels (P23, P22, …) follow the classic ESP32 DevKit.
 
 ## ESP32-S3 board: verified details
 

@@ -28,6 +28,7 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ### Changed
 
+- **Hardware inventory:** a photo of the parts box, and entries for the joystick breakout, a loose stick, the 4×4 keypad and an expansion board, from their labels.
 - **WB docs:** the testing notes now record the WB's use with the real board over both links (WB 0.6.4).
 - **WB docs:** browsers on macOS: Opera works over "COM" and Bluetooth, Firefox over "COM" only; no others tested yet (WB 0.7.1).
 
