@@ -20,7 +20,7 @@ With the board unplugged:
 | X output | GPIO1 (ADC1) |
 | Y output | GPIO2 (ADC1) |
 
-A switch in the stick (pressing it down), if it has one, can go to a free button input (GPIO11–14) and GND, but isn't needed for these checks. See the [wiring diagram](../firmware/poc-gamepad/README.md#wiring).
+A switch in the stick (pressing it down), if it has one, goes to GPIO15 (button 6) and GND, but isn't needed for these checks. See the [wiring diagram](../firmware/poc-gamepad/README.md#wiring).
 
 ## 3. Firmware
 
@@ -42,7 +42,7 @@ On the console ("COM" or the WB's console):
 
 - [ ] `RAW?` with the stick at rest, several times: `src=adc`, and `x` and `y` steady within a few counts. Note the values and how much they move (noise at rest).
 - [ ] Push to each end of each axis and read `RAW?`: the values should go most of the way towards 0 and 4095, without reaching them (readings stuck at 0 or 4095 suggest the signal goes outside the ADC's range).
-- [ ] Move only X, then only Y: the other axis should barely change. If X and Y are swapped, or an axis is reversed, note it; the firmware doesn't yet have a setting to swap or reverse axes.
+- [ ] Move only X, then only Y: the other axis should barely change. If X and Y are swapped, or an axis is reversed, fix it with Reverse X, Reverse Y or Swap X and Y in the WB's calibration panel (`SET invx 1`, `invy`, `swapxy`), then Save. These act after calibration, so the captures don't need repeating.
 - [ ] Let go from each direction and read `RAW?`: how close does it come back to the centre each time? This is what the inner dead zone has to cover.
 
 ## 5. Calibration in the WB
@@ -59,4 +59,4 @@ On the console ("COM" or the WB's console):
 
 - The module's facts and how they were checked, in the [hardware inventory](hardware-inventory.md).
 - Raw centre, ranges, noise at rest and return-to-centre spread, the dead zone chosen, and the result of each step, in the [results table](../firmware/poc-gamepad/README.md#results).
-- Anything that didn't work, or that needs a new setting (axis swap or reverse), as a note for the next step.
+- Anything that didn't work, or that needs a new setting, as a note for the next step.

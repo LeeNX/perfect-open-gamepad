@@ -23,7 +23,7 @@
 //   STATE?               -> STATE src=gpio|serial buttons=0x.. x=.. y=.. (the state being sent)
 //   DEBUG?               -> DEBUG 0|1
 //   DEBUG ON|OFF         -> serial (1) or GPIO (0) input source
-//   PRESS <n>            -> press button n (1..5); switches to DEBUG ON
+//   PRESS <n>            -> press button n (1..6); switches to DEBUG ON
 //   RELEASE <n>          -> release button n; switches to DEBUG ON
 //   AXIS <x|y> <v>       -> set left stick axis, v = -32767..32767; switches to DEBUG ON
 //   RESET                -> release all buttons and centre the stick (serial state)

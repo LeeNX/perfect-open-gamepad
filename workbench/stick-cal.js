@@ -23,10 +23,13 @@ export function normalise(raw, axis) {
   return Math.max(-1, Math.min(1, d / span));
 }
 
-// cfg: { x: {min, centre, max}, y: {...}, dzinner, dzouter, dzmode, curve }
+// cfg: { x: {min, centre, max}, y: {...}, dzinner, dzouter, dzmode, curve, invx, invy, swapxy }
 export function apply(rawX, rawY, cfg) {
-  const nx = normalise(rawX, cfg.x);
-  const ny = normalise(rawY, cfg.y);
+  let nx = normalise(rawX, cfg.x);
+  let ny = normalise(rawY, cfg.y);
+  if (cfg.swapxy) [nx, ny] = [ny, nx];
+  if (cfg.invx) nx = -nx;
+  if (cfg.invy) ny = -ny;
   const out = (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767);
   if (cfg.dzmode === 'axial') {
     const sx = shape(Math.abs(nx), cfg.dzinner, cfg.dzouter, cfg.curve);
@@ -63,6 +66,9 @@ export function parseCal(line) {
     dzouter: Number(kv.dzouter || 0),
     dzmode: kv.dzmode || 'radial',
     curve: Number(kv.curve || 0),
+    invx: kv.invx === '1',
+    invy: kv.invy === '1',
+    swapxy: kv.swapxy === '1',
     capturing: kv.capture === 'range',
     seenX: pair(kv.seen_x),
     seenY: pair(kv.seen_y),

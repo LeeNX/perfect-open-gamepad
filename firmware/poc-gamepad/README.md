@@ -48,6 +48,7 @@ Buttons are active-low with internal pull-ups: wire a button, or just touch a ju
 | Button 3 | GPIO12 | |
 | Button 4 | GPIO13 | |
 | Button 5 | GPIO14 | |
+| Button 6 | GPIO15 | The stick's push switch (pressing the stick down), if it has one |
 | Left stick X | GPIO1 (ADC1) | Only with `POC_STICK_ENABLED=1` |
 | Left stick Y | GPIO2 (ADC1) | Only with `POC_STICK_ENABLED=1` |
 | On-board RGB LED | GPIO48 | Already on the board |
@@ -145,6 +146,8 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 | `dzouter` | 20 | 0–500 per mille: outer edge where the output is already full | Immediately |
 | `dzmode` | `radial` | `radial` (round dead zone, on stick distance) or `axial` (per axis) | Immediately |
 | `curve` | 0 | 0–100: response curve, 0 linear, 100 fully cubic (finer near centre) | Immediately |
+| `invx`, `invy` | 0 | 1 reverses the X or Y output, for a stick whose axis runs the other way | Immediately |
+| `swapxy` | 0 | 1 swaps the axes (the X reading drives Y and the other way round), for a stick mounted turned by 90°; `invx`/`invy` then act on the swapped axes | Immediately |
 | `dbgdefault` | 0 | 0/1: start with serial as the input source | After `REBOOT` |
 | `nus` | 1 | 0/1: offer the console over BLE NUS | After `REBOOT` |
 | `blename` | `POG PoC` | 1–29 printable characters, spaces allowed, no `"` | After `REBOOT` |
@@ -154,7 +157,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 
 ```
 SETTINGS?
-SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
+SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
 SET ledbright 8
 OK
 SET blename Test Pad
@@ -207,7 +210,7 @@ Calibration is stored with the other settings (`SAVE` to keep it). Without a sto
 
 | Command | Level | Reply / effect |
 |---|---|---|
-| `CAL?` | read | `CAL valid=0/1 x=min/centre/max y=min/centre/max dzinner=.. dzouter=.. dzmode=.. curve=.. capture=idle/range`, plus `seen_x=a/b seen_y=c/d` during a range capture |
+| `CAL?` | read | `CAL valid=0/1 x=min/centre/max y=min/centre/max dzinner=.. dzouter=.. dzmode=.. curve=.. invx=.. invy=.. swapxy=.. capture=idle/range`, plus `seen_x=a/b seen_y=c/d` during a range capture |
 | `RAW?` | read | `RAW src=adc/inject/none x=.. y=.. cx=.. cy=..`: last raw reading and the calibrated output |
 | `CAL CENTRE` | admin | Average 64 readings with the stick at rest as the centre |
 | `CAL RANGE START` / `STOP` / `CANCEL` | admin | Record the extremes while the stick is moved round its full travel; `STOP` stores them |

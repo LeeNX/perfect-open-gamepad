@@ -19,7 +19,7 @@ import { Updater, checkImage, sha256Hex, TRIAL_MS } from './ota-client.js';
 import { WB_VERSION } from './version.js';
 
 const $ = (id) => document.getElementById(id);
-const BUTTON_COUNT = 5;
+const BUTTON_COUNT = 6;
 const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?', 'RAW?', 'CAL?']);
 
 let client = null;
@@ -361,6 +361,9 @@ function showState(st) {
   $('f-src').textContent = st.src === 'serial' ? 'test controls' : 'wired inputs';
   $('f-x').textContent = x;
   $('f-y').textContent = y;
+  // What the host receives, in the calibration panel too (with the test
+  // controls on, it is their value rather than the stick's).
+  $('f-calout').textContent = `${x} / ${y}${st.src === 'serial' ? ' (test controls)' : ''}`;
   $('auto-actual').setAttribute('cx', (x / 32767).toFixed(3));
   $('auto-actual').setAttribute('cy', (y / 32767).toFixed(3));
 }
@@ -1179,6 +1182,8 @@ function renderCal() {
   ]) {
     if (document.activeElement !== $(id)) $(id).value = value;
   }
+  for (const key of ['invx', 'invy', 'swapxy']) $(`cal-${key}`).checked = cal[key];
+  renderFlip();
   renderTuning();
 
   $('f-cal').textContent = cal.capturing
@@ -1190,14 +1195,39 @@ function renderCal() {
   $('btn-cal-cancel').hidden = !cal.capturing;
 }
 
+// Draw the raw plot the way the output moves: with Swap X and Y the plot is
+// transposed, and Reverse X/Y mirror it (after the swap, as on the board).
+// The raw numbers shown beside it stay raw.
+function renderFlip() {
+  const { invx, invy, swapxy } = cal;
+  const parts = [];
+  if (invx || invy)
+    parts.push(`translate(${invx ? 4095 : 0} ${invy ? 4095 : 0}) scale(${invx ? -1 : 1} ${invy ? -1 : 1})`);
+  if (swapxy) parts.push('matrix(0 1 1 0 0 0)');
+  const view = $('raw-view');
+  if (parts.length) view.setAttribute('transform', parts.join(' '));
+  else view.removeAttribute('transform');
+  const what = [swapxy && 'X and Y swapped', invx && 'X reversed', invy && 'Y reversed'].filter(Boolean);
+  $('flip-note').hidden = what.length === 0;
+  $('flip-what').textContent = what.join(', ');
+}
+
 function renderTuning() {
   if (!cal) return;
   const t = tuning();
   $('o-dzinner').textContent = `${(t.dzinner / 10).toFixed(1)} %`;
   $('o-dzouter').textContent = `${(t.dzouter / 10).toFixed(1)} %`;
   $('o-curve').textContent = `${t.curve}`;
+  // Corner labels, outside the flipped group so they stay readable.
+  $('dz-label-inner').textContent = `inner dead zone ${(t.dzinner / 10).toFixed(1)} %`;
+  $('dz-label-outer').textContent = `outer saturation ${(t.dzouter / 10).toFixed(1)} %`;
   $('raw-dz-inner').setAttribute('points', zonePoints(t.dzinner / 1000, t.dzmode));
-  $('raw-dz-outer').setAttribute('points', zonePoints(1 - t.dzouter / 1000, t.dzmode));
+  const outer = zonePoints(1 - t.dzouter / 1000, t.dzmode);
+  $('raw-dz-outer').setAttribute('points', outer);
+  // Saturation band: the calibrated box minus the outer edge (even-odd fill).
+  const { x: ax, y: ay } = cal;
+  const box = `M${ax.min},${ay.min} H${ax.max} V${ay.max} H${ax.min} Z`;
+  $('raw-dz-band').setAttribute('d', `${box} M${outer.replace(/ /g, ' L')} Z`);
   const pts = [];
   for (let i = 0; i <= 100; i++) {
     const m = i / 100;
@@ -1440,6 +1470,12 @@ function init() {
   ]) {
     $(id).addEventListener('input', renderTuning);
     $(id).addEventListener('change', () => calCommand(`SET ${key} ${$(id).value}`, 'Applied. Press Save to keep it.'));
+  }
+  for (const key of ['invx', 'invy', 'swapxy']) {
+    const box = $(`cal-${key}`);
+    box.addEventListener('change', () =>
+      calCommand(`SET ${key} ${box.checked ? 1 : 0}`, 'Applied. Press Save to keep it.'),
+    );
   }
   const sendRaw = rawSender();
   const simInput = () => {

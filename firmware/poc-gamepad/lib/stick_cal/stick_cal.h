@@ -12,6 +12,9 @@
 //   1. Normalise each axis around its calibrated centre to -1..1, using the
 //      calibrated min and max separately for each side, so an off-centre or
 //      asymmetric stick still reaches full deflection in both directions.
+//      Then, if set, swap the axes (the X reading drives the Y output and the
+//      other way round), and reverse X and/or Y (after the swap, so they act
+//      on the output axes).
 //   2. Dead zones, radial (on the stick's distance from centre) or axial
 //      (per axis): inside the inner dead zone the output is 0; the outer dead
 //      zone saturates the last part of travel to full deflection. The range
@@ -40,6 +43,9 @@ struct Config {
     uint16_t outerPermille;  // 0..500: outer saturation zone, per mille
     DeadzoneMode mode;
     uint8_t curve;  // 0..100: expo amount; 0 = linear
+    bool swapXY;    // X reading drives the Y output and Y drives X
+    bool invertX;   // reverse the X output
+    bool invertY;   // reverse the Y output
 };
 
 struct Output {

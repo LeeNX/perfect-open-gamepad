@@ -17,6 +17,7 @@
 //   Button 3: GPIO12
 //   Button 4: GPIO13
 //   Button 5: GPIO14
+//   Button 6: GPIO15 (the stick's push switch, if it has one)
 //
 // Optional left stick (POC_STICK_ENABLED=1), on ADC1 pins only:
 //   X: GPIO1, Y: GPIO2. Signals must stay within 0-3.3 V.

@@ -32,6 +32,9 @@ export const SETTING_ROWS = [
   { key: 'dzouter', label: 'Outer dead zone (‰)' },
   { key: 'dzmode', label: 'Dead zone shape', values: { radial: 'Radial (round)', axial: 'Axial (per axis)' } },
   { key: 'curve', label: 'Curve' },
+  { key: 'invx', label: 'Reverse X', values: { 0: 'no', 1: 'yes' } },
+  { key: 'invy', label: 'Reverse Y', values: { 0: 'no', 1: 'yes' } },
+  { key: 'swapxy', label: 'Swap X and Y', values: { 0: 'no', 1: 'yes' } },
   { key: 'pinctrl', label: 'Control PIN', pin: true },
   { key: 'pinadmin', label: 'Admin PIN', pin: true },
 ];

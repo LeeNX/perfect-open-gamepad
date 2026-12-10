@@ -35,6 +35,9 @@ Config defaults(int32_t adcMax) {
     c.outerPermille = 20;  // last 2 % saturates
     c.mode = DeadzoneMode::Radial;
     c.curve = 0;
+    c.swapXY = false;
+    c.invertX = false;
+    c.invertY = false;
     return c;
 }
 
@@ -74,6 +77,13 @@ float normalise(int32_t raw, const AxisCal &a) {
 Output apply(int32_t rawX, int32_t rawY, const Config &cfg) {
     float nx = normalise(rawX, cfg.x);
     float ny = normalise(rawY, cfg.y);
+    if (cfg.swapXY) {
+        float t = nx;
+        nx = ny;
+        ny = t;
+    }
+    if (cfg.invertX) nx = -nx;
+    if (cfg.invertY) ny = -ny;
     float inner = (cfg.innerPermille > 500 ? 500 : cfg.innerPermille) / 1000.0f;
     float outer = (cfg.outerPermille > 500 ? 500 : cfg.outerPermille) / 1000.0f;
     float k = (cfg.curve > 100 ? 100 : cfg.curve) / 100.0f;

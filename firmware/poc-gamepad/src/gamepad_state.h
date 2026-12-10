@@ -16,4 +16,4 @@ struct GamepadState {
     bool operator!=(const GamepadState &o) const { return !(*this == o); }
 };
 
-constexpr uint8_t kButtonCount = 5;
+constexpr uint8_t kButtonCount = 6;
