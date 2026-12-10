@@ -104,4 +104,22 @@ From the video [A Budget TMR Joystick K-Silver Delivers the Goods](https://www.y
 - **On a board:** one 1.8 V regulator can supply both sticks.
 - **ADC:** an output of 0–1.8 V suits the ESP32-S3's 6 dB attenuation, which reads up to about 1.75 V and is the most linear part of its range. Check whether the output clips at the ends of travel, as reported for some Hall sticks ([Arduino forum](https://forum.arduino.cc/t/gulikit-hall-sensor-based-joysticks-wtih-arduino/1061401)).
 - **Controller firmware:** iFixit notes that aftermarket Hall/TMR sticks misbehave in some Xbox controller firmware unless resistors are added ([iFixit](https://www.ifixit.com/Wiki/Technical_Information_%28Series_Controller_1914%29)). That may mean the outputs need a load; check this when the stick is powered.
-- **Cost:** a TMR stick costs more than a generic potentiometer module, and needs a custom board or printed holder for the non-grid footprint. The extra electronics are small. Compare them by measurement, using the method above, against the potentiometer module already in use.
+- **Cost:** see the comparison below.
+
+### Cost against a potentiometer module
+
+Prices checked on 2026-12-10, in South African rand, VAT included:
+
+| Option | Stick | Extra parts | Mounting |
+|---|---|---|---|
+| Potentiometer module ("XY Joystick Module", [DIY Electronics](https://www.diyelectronics.co.za/store/input/220-xy-joystick-module.html)): two 5 kΩ potentiometers, a push switch and a 5-pin 2.54 mm header, as listed | R12 | none: runs from 3.3 V | plugs into a breadboard or jumper wires |
+| TMR replacement stick for Xbox or PlayStation controllers | R75 or more (from a survey of shop listings; no single listing recorded here) | a 1.8 V regulator and two capacitors, shared by both sticks: a few rand | through-hole and not on a 2.54 mm grid: a custom board, or a printed holder and hand wiring |
+
+The TMR stick costs at least 6 times as much, about R150 or more for a pad with two sticks against R24. The extra parts add little to that; mounting adds more, in parts and in time. In return it has no wiper wearing a track (the usual cause of drift and noise as a potentiometer stick ages), and draws about 0.23 mA per sensor against about 0.66 mA through a 5 kΩ potentiometer at 3.3 V.
+
+**Proposal (not yet agreed):** support both rather than choose one.
+
+- **Reference build:** the potentiometer module, at 3.3 V with the ADC at 12 dB attenuation. The cheapest and easiest to wire.
+- **Upgrade:** the TMR stick, at 1.8 V with the ADC at 6 dB, in the [stick holder](../hardware/stick-holder/) or, later, on a small adapter board with the same 5-pin header as the potentiometer module.
+- **Firmware:** a setting for each stick's ADC range, so both work with the same firmware. The calibration already measures each stick's centre and range.
+- **Evidence:** measure both on the same rig, using the method above, to see whether the upgrade is worth the difference.
