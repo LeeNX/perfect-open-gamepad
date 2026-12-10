@@ -28,10 +28,33 @@ This is an initial inventory based on parts reported as available. It is not a v
 What the labels in the photo show; nothing here has been measured yet.
 
 - **ESP32-S3 board:** module marked "S3-N16R8"; two USB-C connectors; BOOT and RST buttons; on-board RGB LED. Header labels include GPIO1, GPIO2, GPIO21 and GPIO48 on one row and 3V3 on the other.
-- **"JoyStick" breakout:** three 3-pin right-angle headers, each labelled GND, VCC and a signal: S-X, S-Y and S-K (the push switch, by its name). An X/Y direction marking is printed on the board.
+- **"JoyStick" breakout:** three 3-pin right-angle headers, each labelled GND, VCC and a signal: S-X, S-Y and S-K (the push switch, by its name). An X/Y direction marking is printed on the board. Pin order in [its own section](#joystick-breakout-labels-2026-12-10).
 - **4×4 keypad:** 16 tact switches on a green board, an 8-pin header labelled R1–R4 and C1–C4.
 - **12-LED ring:** 12 RGB LEDs of the WS2812 package style on a black ring.
 - **Expansion board:** labelled "ESP32S 38P/V4/Goouuu Expansion board", with a barrel jack, micro-USB and USB-C power inputs, a 3.3 V / 5 V jumper and power LED. Its pin labels (P23, P22, …) follow the classic ESP32 DevKit.
+
+## "JoyStick" breakout: labels (2026-12-10)
+
+![The "JoyStick" breakout from above: three right-angle headers on the left edge labelled S-Y/VCC/GND, S-X/VCC/GND and S-K/VCC/GND, and an X/Y direction marking at the bottom right](images/joystick-breakout-2026-12-10.jpg)
+
+Read from the board's silkscreen and the potentiometer's marking in the photos; nothing here has been measured yet.
+
+Seen from the stick side, with the headers on the left edge and their pins pointing left, the headers read from top to bottom:
+
+| Header | Pins, top to bottom |
+|---|---|
+| S-Y | S-Y, VCC, GND |
+| S-X | S-X, VCC, GND |
+| S-K | S-K, VCC, GND |
+
+- In every header the signal pin is the top one (nearest the edge with the stick's black lever) and GND the bottom one.
+- The direction marking at the bottom right shows Y pointing left, towards the headers, and X pointing down, towards the "JoyStick" text.
+- One of the stick's potentiometers, seen from the side, is marked "B10" followed by a digit that isn't readable in the photo (3 or 2), and "3810". The usual code "B103" would mean a 10 kΩ linear potentiometer; the resistance is still to be measured.
+
+  ![Side view of the "JoyStick" breakout: the stick's potentiometer, marked B10? and 3810, with the right-angle headers to the right](images/joystick-breakout-side-2026-12-10.jpg)
+
+- Each corner has a square and a round pad. They look like plated through-holes rather than mounting holes; not measured.
+- Still to check with a meter: whether the three VCC pins and the three GND pins are joined, the potentiometer resistance (expected about 10 kΩ), the output range at 3.3 V, and whether S-K switches to GND or to VCC (and whether the board has its own pull-up resistor).
 
 ## ESP32-S3 board: verified details
 

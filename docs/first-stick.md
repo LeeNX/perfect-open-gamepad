@@ -22,6 +22,22 @@ With the board unplugged:
 
 A switch in the stick (pressing it down), if it has one, goes to GPIO17 (button 6) and GND, but isn't needed for these checks. See the [wiring diagram](../firmware/poc-gamepad/README.md#wiring).
 
+### The "JoyStick" breakout
+
+The [breakout in the parts box](hardware-inventory.md#joystick-breakout-labels-2026-12-10) has no single 4-pin header: it has three 3-pin headers, each with its own VCC and GND. By its silkscreen:
+
+| Breakout | Board |
+|---|---|
+| S-X header: S-X (top pin) | GPIO1 |
+| S-Y header: S-Y (top pin) | GPIO2 |
+| VCC (middle pin) | 3V3 |
+| GND (bottom pin) | GND |
+| S-K header | not needed yet |
+
+- [ ] Before wiring, check with the meter (board unpowered) whether the three VCC pins are joined, and the three GND pins. If they are, VCC and GND on one header power the whole stick. If not, or until that's checked, wire VCC and GND to both the S-X and the S-Y headers; that is harmless either way.
+- [ ] The labels are only printed, not yet measured: confirm in step 4 that S-X really moves `x` and S-Y moves `y`.
+- [ ] Before using S-K as a button, find out whether pressing it connects S-K to GND (it can then go straight to a button input, whose pull-up is on) or to VCC (it would then need a different input setup).
+
 ## 3. Firmware
 
 The default build reads no stick. The `esp32s3-rig` build turns on the stick and the LED ring (GPIO21); it is otherwise the same firmware, so it installs as a normal update and keeps settings and pairings:
