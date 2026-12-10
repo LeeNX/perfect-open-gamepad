@@ -18,7 +18,8 @@ It isn't a closed shell. It's two prints, the tray and the ring holder, with no 
 |---|---|
 | Middle | The ESP32-S3 board, sunk in a well so that its parts sit just below the top, header pins down through two slots in the well's floor, with Dupont jumpers pushed up into the slots from below. The antenna end sticks out over the back edge, away from the wiring. The USB end faces the player, and the well is open there under the plate: straight USB-C cables plug in from below, entirely under the plate, and run under the tray to the wire exit at the front. No adapters needed. |
 | Over the board | The LED ring, on a holder over the board's USB end: a flat seat with a lip, on two legs that stand either side of the board and plug into slots in the tray. The board, with its own RGB LED, shows through the middle of the ring. The ring (marked WCMCU-2812B-12) has four solder pads on its back, DI, 5V, GND and DO: they sit over a curved slot in the seat, and their wires go down through a hole in the tray beside the board. |
-| Left | The joystick breakout, from below, in a cage, with the stick coming up through the plate. The cage is open at the back for the board's three headers, and a wire exit in the skirt sits behind it. |
+| Left | The joystick breakout, from below, in a cage, with the stick coming up through the plate under the engraved "JOYSTICK" label. A cable tie through the two slots in the cage's sides, under the PCB, holds it in. The cage is open at the back for the board's three headers, and a wire exit in the skirt sits behind it. |
+| Underneath | Pin labels, engraved to read from below, where the jumpers plug in: the ESP32-S3's pin names beside each header slot under the board's well, and the joystick's header names (S-Y, S-X, S-K, each signal, VCC, GND as "S V G") behind its headers. The board's own silkscreen can't be seen once it's in the tray. |
 | Right | Four 12 × 12 mm tactile switches in pockets (buttons 2–5, GPIO11–14), legs through slots. |
 | Front | A pocket for a self-adhesive 170-point mini breadboard, for the I²C modules and their wiring, with a wire slot on each side. |
 
@@ -45,6 +46,10 @@ The part sizes in the file are typical values or rough estimates from the [parts
    | `ring_lift` | Not a measurement now: with the board sunk, nothing under the ring stands above the top, so it's down to looks; could be as low as 2 mm. 9 mm still fits | 9 mm |
    | `button_size`, `button_leg_pitch` | Switch body, and the distance between the leg rows | 12, 12.5 mm |
    | `bb_size` | Mini breadboard | 47 × 35 mm |
+   | `pin1_from_usb` | Centre of the first header pin from the board's USB end (lines the pin labels up with the pins) | 2.0 mm |
+   | `stick_header_from_sy` | Middle pin of each of the joystick's three headers, measured from the PCB's S-Y end | 3.4, 13.1, 22.8 mm (photo estimate) |
+
+   The pin names themselves (`mcu_pins_left`, `mcu_pins_right`, `stick_headers`) were read from the boards' silkscreen in photos, not checked with a meter. If your board's labels differ, edit the lists.
 
    A photo of each part flat on a ruler or tape measure, taken from straight above, is enough for a first pass.
 2. Print the **fit test** and the **ring holder**. The fit test is four small coupons: the stick opening and cage, one button pocket, the board's USB end (the well, its floor with the pin slots, and the plate over the plugs), and the ring holder's leg slots. Check that each part fits, and adjust `clear` (0.3 mm per side) or `ring_clear` (0.5 mm) if it's too tight or too loose.
@@ -58,7 +63,10 @@ Record measured sizes in the [hardware inventory](../../docs/hardware-inventory.
 openscad -o pog-demo-tray.stl pog-demo-tray.scad
 openscad -D 'part="ring-holder"' -o pog-demo-tray-ring-holder.stl pog-demo-tray.scad
 openscad -D 'part="fit-test"' -o pog-demo-tray-fit-test.stl pog-demo-tray.scad
+openscad -D 'part="label-test"' -o pog-demo-tray-label-test.stl pog-demo-tray.scad
 ```
+
+The **label test** is two small flat pieces, the well's floor with the board's pin names and the strip with the joystick's header names, labels up. It checks that 2.2 mm text prints cleanly on your printer before it goes in a tray. The labels are only 2.2 mm tall because the pins are 2.54 mm apart. Rendering takes a few minutes, because of the text.
 
 The STLs are already turned for printing, and neither needs **supports**. The tray prints upside down, top face on the bed: every feature on the top is a recess, and the top comes out as smooth as the bed (a textured sheet looks good in photos). The ring holder is three flat pieces in one file: the seat, printed lip up, and two legs, printed lying on their sides.
 
@@ -69,7 +77,7 @@ The STLs are already turned for printing, and neither needs **supports**. The tr
 ## Assembly
 
 1. **Board:** lower it into the well, header pins down through the slots in its floor, antenna end out over the back edge. Connect jumpers from below. Plug the USB-C cables in from below, under the plate at the board's USB end, and run them under the tray to the front wire exit.
-2. **Joystick breakout:** from below, headers towards the back, push it up into the cage until it rests against the two side rails, with the stick through the plate. Loop a cable tie through the slots in the cage's sides, under the PCB, to hold it. Fit the thumbstick cap from above.
+2. **Joystick breakout:** from below, headers towards the back, push it up into the cage until it rests against the two side rails, with the stick through the plate. Loop a cable tie through the slots in the cage's sides, under the PCB, to hold it; nothing else stops it dropping out. Fit the thumbstick cap from above.
 3. **LED ring:** solder its wires to the DI, 5V and GND pads (DO stays free unless you chain another ring), feed them down through the curved slot in the holder's seat, and lay the ring in the seat with its pads over the slot. The ring should fit snugly inside the lip. Push the two legs into their slots either side of the board, shoulders down on the tray, then press the seat onto their top pegs, with the wires going down through the hole beside the board. Then set `POC_RING_OFFSET` to the LED that points "up" (see the [firmware README](../../firmware/poc-gamepad/README.md#optional-12-led-ring)).
 4. **Buttons:** press the switches into the pockets, legs through the slots, and wire each to its GPIO and GND underneath.
 5. **Breadboard:** stick it into the front pocket.

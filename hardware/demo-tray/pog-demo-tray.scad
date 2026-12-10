@@ -30,7 +30,7 @@
 //   openscad -D 'part="ring-holder"' -o pog-demo-tray-ring-holder.stl pog-demo-tray.scad
 //   openscad -D 'part="fit-test"' -o pog-demo-tray-fit-test.stl pog-demo-tray.scad
 
-part = "tray"; // [tray, ring-holder, fit-test, preview]
+part = "tray"; // [tray, ring-holder, fit-test, label-test, preview]
 
 /* [Fit] */
 clear = 0.3; // clearance per side for parts dropped into pockets
@@ -64,6 +64,22 @@ usb_plug = [32, 7.5];       // MEASURE: both straight plugs side by side: width,
 usb_plug_clear = 0.5;       // between a plug's body and the plate's underside
 usb_socket_z = 1.6;         // MEASURE: socket centre line above the PCB's top face
 
+/* [Pin labels] */
+// The board's own labels can't be seen once it's in the tray, so its pin
+// names are engraved under the well's floor, beside each pin, mirrored to
+// read from below where the jumpers plug in. Rows run from the USB end;
+// "left" and "right" are as seen from above, USB end towards the player.
+// Read from the board's silkscreen in a photo (2026-12-10); the first two on
+// the left confirmed by the maintainer. Not checked with a meter.
+mcu_pins_left = ["GND", "VCC", "14", "13", "12", "11", "10", "9", "46", "3", "8",
+                 "18", "17", "16", "15", "7", "6", "5", "4", "RST", "3V3", "3V3"];
+mcu_pins_right = ["GND", "GND", "19", "20", "21", "47", "48", "45", "0", "35", "36",
+                  "37", "38", "39", "40", "41", "42", "2", "1", "RX", "TX", "GND"];
+pin_pitch = 2.54;
+pin1_from_usb = 2.0;  // MEASURE: first pin's centre from the PCB's USB end
+pin_label_size = 2.2; // the 2.54 mm pitch leaves no room for bigger
+label_d = 0.6;        // engraving depth for all labels
+
 /* [Joystick breakout] */
 // The "JoyStick" board: a thumbstick on a square PCB, with three right-angle
 // 3-pin headers (S-K, S-X, S-Y) along one edge. It goes in from below, headers
@@ -78,6 +94,12 @@ stick_drop = 3;             // PCB top this far below the plate: clears the head
 stick_hole_d = 28;          // MEASURE: opening for the stick and the parts beside it
 cage_wall = 2;
 cage_rail = 1.5;            // ledges along the PCB's sides that it pushes up against
+// The three 3-pin headers along the back edge, from the breakout's
+// silkscreen in a photo: from the S-Y end, S-Y, S-X and S-K, each with the
+// signal pin nearest the S-Y end, then VCC, then GND. Labelled on the
+// plate's underside, just behind the headers, mirrored to read from below.
+stick_headers = ["S-Y", "S-X", "S-K"];
+stick_header_from_sy = [3.4, 13.1, 22.8]; // MEASURE: each header's middle pin from the S-Y end (photo estimate)
 
 /* [LED ring] */
 // The ring sits on a holder over the board's USB end, round the board's own
@@ -237,6 +259,42 @@ module ring_cuts() {
   translate(ring_wire_pos) pocket(plate_t + 1) offset(1) square(ring_wire - [2, 2], center = true);
 }
 
+// ---------------------------------------------------------------- labels
+
+// Text that reads correctly from below: mirrored in x.
+module text_from_below(t, size, halign) {
+  mirror([1, 0]) text(t, size = size, font = label_font, halign = halign, valign = "center");
+}
+
+// Board pin names, engraved up into the underside of the well's floor.
+module mcu_pin_labels() {
+  floor_z = -(well_d + well_floor_t);
+  gap = pin_slot_w / 2 + 0.6; // from the slot's centre line to the text
+  translate([0, 0, floor_z - 1]) linear_extrude(label_d + 1) {
+    for (i = [0 : len(mcu_pins_left) - 1])
+      translate([-pin_row_pitch / 2 + gap, board_usb_y + pin1_from_usb + i * pin_pitch])
+        text_from_below(mcu_pins_left[i], pin_label_size, "right");
+    for (i = [0 : len(mcu_pins_right) - 1])
+      translate([pin_row_pitch / 2 - gap, board_usb_y + pin1_from_usb + i * pin_pitch])
+        text_from_below(mcu_pins_right[i], pin_label_size, "left");
+  }
+}
+
+// Joystick header names on the plate's underside, behind the headers: the
+// pin order (S V G) over each header, and its name behind that.
+module stick_header_labels() {
+  edge_y = stick_pcb_centre[1] + stick_pcb[1] / 2;
+  sy_x = stick_pcb_centre[0] + stick_pcb[0] / 2;
+  translate([0, 0, -plate_t - 1]) linear_extrude(label_d + 1)
+    for (i = [0 : len(stick_headers) - 1]) {
+      x = sy_x - stick_header_from_sy[i];
+      for (j = [0 : 2])
+        translate([x + (1 - j) * pin_pitch, edge_y + 3])
+          text_from_below(["S", "V", "G"][j], pin_label_size, "center");
+      translate([x, edge_y + 7.5]) text_from_below(stick_headers[i], 3, "center");
+    }
+}
+
 function button_positions() =
   [for (a = [0, 90, 180, 270]) buttons_pos + button_spacing * [cos(a), sin(a)]];
 
@@ -263,6 +321,8 @@ module labels() {
     translate([-52, -48]) text("Perfect Open", size = 3.5, font = label_font, halign = "center", valign = "center");
     translate([-52, -53.5]) text("Gamepad", size = 3.5, font = label_font, halign = "center", valign = "center");
     translate([52, -40]) text("demo tray v2", size = 4.2, font = label_font, halign = "center", valign = "center");
+    translate([stick_pos[0], stick_pos[1] + stick_hole_d / 2 + 5])
+      text("JOYSTICK", size = 4, font = label_font, halign = "center", valign = "center");
   }
 }
 
@@ -314,6 +374,8 @@ module tray() {
     button_cuts();
     breadboard_cuts();
     labels();
+    mcu_pin_labels();
+    stick_header_labels();
   }
 }
 
@@ -404,11 +466,39 @@ module fit_test() {
   }
 }
 
+// Pin label test: the well's floor with the board's pin names, and the strip
+// of plate with the joystick header names, each laid flat, labels up (the
+// way they face when the tray prints). Checks that 2.2 mm text prints
+// cleanly before it goes in a tray. Quick and small.
+// Built directly rather than cut from the whole tray, which is slow to render.
+module label_test() {
+  // the well's floor: slots and pin names, labels up
+  floor_lo = -(well_d + well_floor_t);
+  w = pin_row_pitch + pin_slot_w + 4;
+  // turned over (not mirrored), as the tray is when it prints
+  translate([0, 0, floor_lo + well_floor_t]) rotate([180, 0, 0]) translate([0, -well_centre_y, 0])
+    difference() {
+      translate([0, well_centre_y, floor_lo]) linear_extrude(well_floor_t)
+        square([w, well_size[1]], center = true);
+      board_cuts();
+      mcu_pin_labels();
+    }
+  // the strip of plate behind the joystick's headers, labels up
+  edge_y = stick_pcb_centre[1] + stick_pcb[1] / 2;
+  translate([-w / 2 - stick_pcb[0] / 2 - 6, 0, 0]) rotate([180, 0, 0])
+    translate([-stick_pcb_centre[0], -edge_y - 5.5, 0]) difference() {
+      translate([stick_pcb_centre[0], edge_y + 5.5, -plate_t]) linear_extrude(plate_t)
+        square([stick_pcb[0] + 2, 11], center = true);
+      stick_header_labels();
+    }
+}
+
 // ---------------------------------------------------------------- output
 
 if (part == "tray") rotate([180, 0, 0]) tray();
 else if (part == "ring-holder") ring_holder_print();
 else if (part == "fit-test") rotate([180, 0, 0]) fit_test();
+else if (part == "label-test") label_test();
 else {
   color("SteelBlue") tray();
   color("DarkOrange") ring_holder();
