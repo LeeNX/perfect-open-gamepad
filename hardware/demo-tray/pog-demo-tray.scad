@@ -58,8 +58,8 @@ jumper_reach = 17;          // MEASURE: header spacer plus Dupont housing, below
 jumper_bend = 3;            // room for the jumpers' wires to turn before the desk
 board_overhang = 3;         // how far the antenna end sticks out past the back edge
 pin_row_pitch = 22.86;      // MEASURE: centre-to-centre of the two header rows
-pin_slot_w = 3.4;           // wide enough for Dupont housings to come up from below
-pin_slot_margin = [0.5, 5]; // MEASURE: length with no pins at the [USB end, antenna end]
+pin_slot_w = 4.2;           // Dupont plugs (2.54 mm) pushed on from below, with room for printing
+pin_slot_margin = [0, 5];   // MEASURE: length with no pins at the [USB end, antenna end]
 usb_plug = [32, 7.5];       // MEASURE: both straight plugs side by side: width, and a plug body's height
 usb_plug_clear = 0.5;       // between a plug's body and the plate's underside
 usb_socket_z = 1.6;         // MEASURE: socket centre line above the PCB's top face
@@ -83,23 +83,32 @@ label_d = 0.6;        // engraving depth for all labels
 /* [Joystick breakout] */
 // The "JoyStick" board: a thumbstick on a square PCB, with three right-angle
 // 3-pin headers (S-K, S-X, S-Y) along one edge. It goes in from below, headers
-// towards the back of the tray, and the stick comes up through the plate.
-stick_pos = [-50, 12];      // stick centre on the tray
+// towards the board, and the stick comes up through the plate.
+//
+// The breakout's own sizes below are in its frame: x along the header edge,
+// towards the S-Y end, and y towards the headers. stick_rot turns that frame
+// onto the tray: -90 puts the headers towards the board (+x) and the S-Y end
+// at the front (-y), as it fits in the printed v2 tray.
+stick_pos = [-59, 12];      // stick centre on the tray: far enough out for the plugs and labels
+stick_rot = -90;
 stick_pcb = [33, 30.5];     // MEASURE: PCB size, along the headers x across them (photo estimate)
 stick_pcb_t = 1.6;
-// MEASURE: stick centre from PCB centre, seen from above with the headers at
-// the back (+y): towards the S-Y end (+x) and away from the headers (-y). Photo estimate.
-stick_offset = [5.9, -3.9];
+// MEASURE: stick centre from PCB centre, towards the S-Y end and towards the
+// headers. From a photo of the breakout in the tray: nearly centred.
+stick_offset = [0.9, -1.5];
 stick_drop = 3;             // PCB top this far below the plate: clears the header plastic
 stick_hole_d = 28;          // MEASURE: opening for the stick and the parts beside it
 cage_wall = 2;
 cage_rail = 1.5;            // ledges along the PCB's sides that it pushes up against
-// The three 3-pin headers along the back edge, from the breakout's
+// The three 3-pin headers along the header edge, from the breakout's
 // silkscreen in a photo: from the S-Y end, S-Y, S-X and S-K, each with the
-// signal pin nearest the S-Y end, then VCC, then GND. Labelled on the
-// plate's underside, just behind the headers, mirrored to read from below.
+// signal pin (the square pad) nearest the S-Y end, then VCC, then GND.
+// Labelled on the plate's underside, past the ends of the jumper plugs,
+// under the wires, to read from below.
 stick_headers = ["S-Y", "S-X", "S-K"];
-stick_header_from_sy = [3.4, 13.1, 22.8]; // MEASURE: each header's middle pin from the S-Y end (photo estimate)
+stick_pin_names = ["SIG", "VCC", "GND"]; // each header's pins, signal first
+stick_label_gap = 13; // from the PCB's header edge to the pin names: past the plugs (about 12 mm)
+stick_header_from_sy = [7, 16.5, 26]; // MEASURE: each header's middle pin from the S-Y end (photo estimate)
 
 /* [LED ring] */
 // The ring sits on a holder over the board's USB end, round the board's own
@@ -219,29 +228,36 @@ module board_tub() {
     cube([well_size[0] + 2 * well_wall, len, h + 2 * e], center = true);
 }
 
-stick_pcb_centre = stick_pos - stick_offset;
+function rot2(v, a) = [v[0] * cos(a) - v[1] * sin(a), v[0] * sin(a) + v[1] * cos(a)];
+stick_pcb_centre = stick_pos - rot2(stick_offset, stick_rot);
+
+// Children in the breakout's frame: PCB centred, headers towards +y.
+module stick_frame() {
+  translate(stick_pcb_centre) rotate(stick_rot) children();
+}
 
 module stick_cuts() {
   // clipped to the PCB inside the rails, so the cage has plate above it all round
-  translate(stick_pos) pocket(plate_t + 1) intersection() {
-    circle(d = stick_hole_d);
-    translate(-stick_offset) square(stick_pcb - [2, 0] * cage_rail, center = true);
+  stick_frame() pocket(plate_t + 1) intersection() {
+    translate(stick_offset) circle(d = stick_hole_d);
+    square(stick_pcb - [2, 0] * cage_rail, center = true);
   }
 }
 
-// Cage under the plate for the breakout PCB, open at the back (+y) for the
-// headers and their jumpers. The PCB goes in from below, pushes up against
-// two side rails, and a cable tie through the side slots holds it there.
+// Cage under the plate for the breakout PCB, open on the header side for the
+// jumpers. The PCB goes in from below, pushes up against two side rails, and
+// two cable ties through the slots in the side walls, under the PCB, hold it.
 module stick_cage() {
   inner = stick_pcb + [2, 2] * clear;
   h = stick_drop + stick_pcb_t + 4;
-  translate([stick_pcb_centre[0], stick_pcb_centre[1], -plate_t]) {
+  stick_frame() translate([0, 0, -plate_t]) {
     difference() {
       translate([0, 0, -h]) linear_extrude(h + e) square(inner + [2, 2] * cage_wall, center = true);
       // inside, and the open back wall
       translate([0, cage_wall, -h - 1]) linear_extrude(h + 2) square(inner + [0, 2 * cage_wall + e], center = true);
       // cable tie slots, below the PCB
-      translate([0, 0, -h + 1.5]) cube([inner[0] + 2 * cage_wall + 2, 5, 2.5], center = true);
+      for (t = [-7, 7])
+        translate([0, t, -h + 1.5]) cube([inner[0] + 2 * cage_wall + 2, 5, 2.5], center = true);
     }
     for (s = [-1, 1])
       translate([s * (inner[0] - cage_rail) / 2, 0, -stick_drop / 2])
@@ -280,20 +296,28 @@ module mcu_pin_labels() {
   }
 }
 
-// Joystick header names on the plate's underside, behind the headers: the
-// pin order (S V G) over each header, and its name behind that.
+// Joystick pin names on the plate's underside, past the ends of the jumper
+// plugs, under the wires: the breakout's own silkscreen is hidden once it's in
+// the cage. Each pin's name runs along its wire, the header's name beside them.
+stick_label_len = 4.6; // length of the longest pin name, at 1.8 mm
 module stick_header_labels() {
-  edge_y = stick_pcb_centre[1] + stick_pcb[1] / 2;
-  sy_x = stick_pcb_centre[0] + stick_pcb[0] / 2;
-  translate([0, 0, -plate_t - 1]) linear_extrude(label_d + 1)
+  edge_y = stick_pcb[1] / 2;
+  sy_x = stick_pcb[0] / 2;
+  // mirrored, to read from below
+  translate([0, 0, -plate_t - 1]) linear_extrude(label_d + 1) stick_frame() mirror([1, 0])
     for (i = [0 : len(stick_headers) - 1]) {
-      x = sy_x - stick_header_from_sy[i];
+      x = -(sy_x - stick_header_from_sy[i]);
       for (j = [0 : 2])
-        translate([x + (1 - j) * pin_pitch, edge_y + 3])
-          text_from_below(["S", "V", "G"][j], pin_label_size, "center");
-      translate([x, edge_y + 7.5]) text_from_below(stick_headers[i], 3, "center");
+        translate([x - (1 - j) * pin_pitch, edge_y + stick_label_gap]) rotate(-90)
+          text(stick_pin_names[j], size = 1.8, font = label_font, halign = "right", valign = "center");
+      translate([x, edge_y + stick_label_gap + stick_label_len + 2.1])
+        text(stick_headers[i], size = 2.2, font = label_font, halign = "center", valign = "center");
     }
 }
+
+// The strip of plate the joystick labels are on, in the breakout's frame.
+stick_strip = [stick_pcb[0] + 2, stick_label_len + 6];
+stick_strip_y = stick_pcb[1] / 2 + stick_label_gap - 1 + stick_strip[1] / 2;
 
 function button_positions() =
   [for (a = [0, 90, 180, 270]) buttons_pos + button_spacing * [cos(a), sin(a)]];
@@ -320,7 +344,7 @@ module labels() {
     translate([-52, -36]) text("POG", size = 12, font = label_font, halign = "center", valign = "center");
     translate([-52, -48]) text("Perfect Open", size = 3.5, font = label_font, halign = "center", valign = "center");
     translate([-52, -53.5]) text("Gamepad", size = 3.5, font = label_font, halign = "center", valign = "center");
-    translate([52, -40]) text("demo tray v2", size = 4.2, font = label_font, halign = "center", valign = "center");
+    translate([52, -40]) text("demo tray v3", size = 4.2, font = label_font, halign = "center", valign = "center");
     translate([stick_pos[0], stick_pos[1] + stick_hole_d / 2 + 5])
       text("JOYSTICK", size = 4, font = label_font, halign = "center", valign = "center");
   }
@@ -343,8 +367,7 @@ module skirt() {
       outline();
       offset(delta = -skirt_t) outline();
     }
-    // wire exits: the chin (USB cables), behind the stick (its headers face
-    // that way) and behind the buttons
+    // wire exits: the chin (USB cables), behind the stick and behind the buttons
     translate([0, -66, 0]) notch(0);
     translate([stick_pos[0], body_top, 0]) notch(0);
     translate([buttons_pos[0], body_top, 0]) notch(0);
@@ -454,7 +477,7 @@ module fit_test() {
   intersection() {
     tray();
     union() {
-      translate([stick_pcb_centre[0], stick_pcb_centre[1], -30]) linear_extrude(31)
+      translate([0, 0, -30]) linear_extrude(31) stick_frame()
         square(stick_pcb + [10, 10], center = true);
       translate([buttons_pos[0], buttons_pos[1] + button_spacing, -plate_t - 1])
         linear_extrude(plate_t + 2) square(button_size + 8, center = true);
@@ -483,12 +506,12 @@ module label_test() {
       board_cuts();
       mcu_pin_labels();
     }
-  // the strip of plate behind the joystick's headers, labels up
-  edge_y = stick_pcb_centre[1] + stick_pcb[1] / 2;
-  translate([-w / 2 - stick_pcb[0] / 2 - 6, 0, 0]) rotate([180, 0, 0])
-    translate([-stick_pcb_centre[0], -edge_y - 5.5, 0]) difference() {
-      translate([stick_pcb_centre[0], edge_y + 5.5, -plate_t]) linear_extrude(plate_t)
-        square([stick_pcb[0] + 2, 11], center = true);
+  // the strip of plate under the joystick's wires, labels up
+  c = stick_pcb_centre + rot2([0, stick_strip_y], stick_rot);
+  translate([-w / 2 - stick_strip[1] / 2 - 6, 0, 0]) rotate([180, 0, 0])
+    translate([-c[0], -c[1], 0]) difference() {
+      translate([0, 0, -plate_t]) linear_extrude(plate_t) stick_frame()
+        translate([0, stick_strip_y]) square(stick_strip, center = true);
       stick_header_labels();
     }
 }
