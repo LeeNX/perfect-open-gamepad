@@ -56,7 +56,7 @@ The first TMR candidate on the bench, a replacement stick for Xbox controllers w
 | Blue sensor's outer face to the opposite side | 18.1 mm | about 17.7 mm |
 | Green sensor's outer face to the push-switch side | 20.4 mm | about 20.6–21.2 mm |
 
-### Footprint (from a model of the original; not yet checked on this stick)
+### Footprint (from a model of the original; checked on this stick)
 
 Taken from a measured model of an original Xbox stick, ["Joystick" by arcsiz](https://www.thingiverse.com/thing:3372106) (CC BY), with the stick's axis at 0,0, seen from above:
 
@@ -64,7 +64,7 @@ Taken from a measured model of an original Xbox stick, ["Joystick" by arcsiz](ht
 - The switch's 4 pins in a 6.3 × 4.8 mm rectangle behind the stick, and the 4 frame legs at ±6.25 / ±4.95 mm.
 - Plastic locating pegs under the body; the pins stand about 3.5 mm below it.
 
-The groups aren't on a common 2.54 mm grid, so the stick doesn't fit perfboard. A footprint test plate in [hardware/stick-holder/](../hardware/stick-holder/) checks whether this stick matches the original.
+The groups aren't on a common 2.54 mm grid, so the stick doesn't fit perfboard. **This stick has the same footprint as the original:** all 14 pins (6 sensor, 4 switch, 4 frame legs) went through a printed test plate with holes at these positions, and the body sat on the plate (the footprint test in [hardware/stick-holder/](../hardware/stick-holder/), printed 2026-12-10).
 
 ### Pinout (multimeter readings; not yet confirmed by powering it)
 
@@ -123,3 +123,14 @@ The TMR stick costs at least 6 times as much, about R150 or more for a pad with 
 - **Upgrade:** the TMR stick, at 1.8 V with the ADC at 6 dB, in the [stick holder](../hardware/stick-holder/) or, later, on a small adapter board with the same 5-pin header as the potentiometer module.
 - **Firmware:** a setting for each stick's ADC range, so both work with the same firmware. The calibration already measures each stick's centre and range.
 - **Evidence:** measure both on the same rig, using the method above, to see whether the upgrade is worth the difference.
+
+### Holder: where it stands (parked, 2026-12-11)
+
+Test prints in [hardware/stick-holder/](../hardware/stick-holder/), and what they showed:
+
+- **Footprint plate:** fits (see above).
+- **Shell:** the stick comes up through it as intended, but sits loose; the deck is 1 mm above the stick's frame and could clamp it instead.
+- **Solder-test plate with grooves:** the grooves are too narrow for a soldering iron's tip, and only about 0.5 mm of pin comes through the 3 mm plate.
+- **Pin sleeves (Mill-Max style, as in the CYD keypad case), so the stick plugs in:** a 1.8 mm bore holds the sleeves even at the sensors' 2.5 mm pitch, but the stick's flat blade pins are loose in them (the sleeves are made for pins 0.64–0.9 mm across). The stick falls out when held upside down, and contact can't be trusted.
+
+Not pursued for now: every route needs either fiddly hand soldering to small pins or a custom board, which adds to the cost difference above. If it's picked up again, the next steps would be soldering to the 1.6 mm footprint plate (about 2 mm of pin exposed) or a small adapter board.
