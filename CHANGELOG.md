@@ -16,7 +16,8 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ### Added
 
-- **SInput over Bluetooth:** `blemode sinput` makes the Bluetooth gamepad an [SInput](https://github.com/HandHeldLegend/SInput-HID) one, which SDL3 games and Steam recognise without a driver; the player number the host sends shows on the LED ring's player mode. Switching takes a restart and a fresh pairing. In the WB's Settings card as "Bluetooth gamepad type" (WB 0.13.0). `RGB?` shows the colour the host sent, in the HIL's format; `poc_check.py --link sinput` checks the reports.
+- **SInput over Bluetooth:** `blemode sinput` makes the Bluetooth gamepad an [SInput](https://github.com/HandHeldLegend/SInput-HID) one, which SDL3 games and Steam recognise without a driver; the player number the host sends shows on the LED ring's player mode. Switching takes a restart and a fresh pairing; the board asks each host to pair as it connects, without which a Mac stalls at "Connecting" (checked: macOS pairs, and SDL3 sets the player number and RGB). In the WB's Settings card as "Bluetooth gamepad type" (WB 0.13.0). `RGB?` shows the colour the host sent, in the HIL's format; `poc_check.py --link sinput` checks the reports.
+- **Bluetooth connection log:** `# ble: ...` console lines for connect, pairing, encryption, report subscriptions and disconnect reasons.
 - **Bluetooth hosts: names, allow and ban lists:** `HOSTS?` lists every host the board knows (paired, connected, on a list or named) with its signal; `HOST LABEL` names one, stored on the board; `HOST FORGET` deletes one host's pairing. `ALLOW`, `BAN`, `UNBAN`, `BAN?` and `IDENT?` work as on the HIL: only allowed hosts may connect, banned ones are disconnected and their pairing dropped. All in the WB's new **Bluetooth hosts** card (WB 0.14.0).
 - **WB:** settings the board's firmware doesn't have are greyed out and never sent, so a newer WB works with older firmware.
 
