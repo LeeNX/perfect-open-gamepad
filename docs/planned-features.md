@@ -45,7 +45,7 @@ The 12-LED ring (WS2812-type, on hand) as a clock face. One thing is shown at a 
 | Information | LEDs | Colour | When |
 |---|---|---|---|
 | Host slot | 1–5 LEDs from 12 o'clock | Blue; green for USB | Blinking while waiting for that host; solid for 2 s on connect; fast white blink while pairing |
-| Player number | 1–4 LEDs at 12, 3, 6 and 9 o'clock | White | **Built** as `ringmode player`, set by `PLED` for now; from the host with SInput |
+| Player number | 1–4 LEDs at 12, 3, 6 and 9 o'clock | White | **Built** as `ringmode player`; the number comes from the host with `blemode sinput` (SInput over Bluetooth), or from `PLED` |
 | Profile number | 1–N LEDs | Each profile's own colour | For 2 s after switching profile |
 | Battery level | Arc of 1–12 LEDs | Green → amber → red | On request (button hold or WB), at start-up; red blink when low |
 | Signal strength (RSSI) | Arc of 1–12 LEDs from 12 o'clock | Green, amber, red by strength | **Built** as `ringmode signal` (weakest link); later also on request and in config mode |

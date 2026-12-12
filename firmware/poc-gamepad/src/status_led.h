@@ -51,10 +51,13 @@ void statusLedSetRingMode(RingMode mode);
 void statusLedShowNow();
 uint8_t statusLedRingPin();
 
-// Player number for the ring's "player" mode, 0 = none. Set by the console's
-// PLED for now; later by the host (SInput's player LED).
+// Player number for the ring's "player" mode, 0 = none. Set by the host
+// (SInput's player LED, blemode sinput) or by the console's PLED, whichever
+// came last. statusLedPlayerChanged() says whether it was set since the last
+// call (PLED?'s recv=).
 void statusLedSetPlayer(uint8_t player);
 uint8_t statusLedPlayer();
+bool statusLedPlayerChanged();
 uint8_t statusLedRingCount();
 
 // Ring test (console RING <n>): light one LED by its index on the chain, the

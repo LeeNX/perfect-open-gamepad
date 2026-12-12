@@ -49,6 +49,7 @@ Settings makeDefaults() {
     s.ringRev = false;
     s.ringMode = RingMode::Status;
     s.outMode = OutputMode::Auto;
+    s.bleMode = BleMode::Generic;
     s.stick = stickcal::defaults();
     s.calValid = false;
     s.debugDefault = POC_DEBUG_DEFAULT;
@@ -59,6 +60,8 @@ Settings makeDefaults() {
     s.pinAdmin[0] = '\0';
     return s;
 }
+
+const char *bleModeName(BleMode m) { return m == BleMode::SInput ? "sinput" : "generic"; }
 
 const char *outModeName(OutputMode m) {
     switch (m) {
@@ -126,6 +129,7 @@ void settingsLoad() {
             current.ringRev = p.getBool("ringrev", current.ringRev);
             current.ringMode = static_cast<RingMode>(p.getUChar("ringmode", static_cast<uint8_t>(current.ringMode)));
             current.outMode = static_cast<OutputMode>(p.getUChar("outmode", static_cast<uint8_t>(current.outMode)));
+            current.bleMode = static_cast<BleMode>(p.getUChar("blemode", static_cast<uint8_t>(current.bleMode)));
             current.stick.innerPermille = p.getUShort("dzinner", current.stick.innerPermille);
             current.stick.outerPermille = p.getUShort("dzouter", current.stick.outerPermille);
             current.stick.mode =
@@ -159,6 +163,8 @@ void settingsLoad() {
         current.ringMode = RingMode::Status;
     if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble))
         current.outMode = OutputMode::Auto;
+    if (static_cast<uint8_t>(current.bleMode) > static_cast<uint8_t>(BleMode::SInput))
+        current.bleMode = BleMode::Generic;
     if (current.nusDefault > kLevelControl) current.nusDefault = kLevelRead;
     if (current.stick.innerPermille > 500) current.stick.innerPermille = 500;
     if (current.stick.outerPermille > 500) current.stick.outerPermille = 500;
@@ -179,8 +185,9 @@ bool settingsSave() {
     bool ok =
         p.putUChar("schema", kSchemaVersion) && p.putUChar("ledpin", current.ledPin) &&
         p.putUChar("ledbright", current.ledBright) && p.putUChar("outmode", static_cast<uint8_t>(current.outMode)) &&
-        p.putBool("ring", current.ringOn) && p.putUChar("ringoff", current.ringOff) &&
-        p.putBool("ringrev", current.ringRev) && p.putUChar("ringmode", static_cast<uint8_t>(current.ringMode)) &&
+        p.putUChar("blemode", static_cast<uint8_t>(current.bleMode)) && p.putBool("ring", current.ringOn) &&
+        p.putUChar("ringoff", current.ringOff) && p.putBool("ringrev", current.ringRev) &&
+        p.putUChar("ringmode", static_cast<uint8_t>(current.ringMode)) &&
         p.putUShort("dzinner", current.stick.innerPermille) && p.putUShort("dzouter", current.stick.outerPermille) &&
         p.putUChar("dzmode", static_cast<uint8_t>(current.stick.mode)) && p.putUChar("curve", current.stick.curve) &&
         p.putBool("swapxy", current.stick.swapXY) && p.putBool("invx", current.stick.invertX) &&
@@ -193,7 +200,7 @@ bool settingsSave() {
         // putString returns 0 for "", so check the empty case separately.
         (current.pinCtrl[0] ? p.putString("pinctrl", current.pinCtrl) > 0 : (p.remove("pinctrl"), true)) &&
         (current.pinAdmin[0] ? p.putString("pinadmin", current.pinAdmin) > 0 : (p.remove("pinadmin"), true));
-    p.remove("deadzone");  // replaced by dzinner/dzouter
+    if (p.isKey("deadzone")) p.remove("deadzone");  // replaced by dzinner/dzouter
     p.end();
     if (ok) dirty = false;
     return ok;
@@ -248,6 +255,15 @@ SetResult settingsSet(const char *key, const char *value) {
             current.outMode = OutputMode::Ble;
         else
             return SetResult::BadValue;
+    } else if (!strcasecmp(key, "blemode")) {
+        if (!strcasecmp(value, "generic"))
+            current.bleMode = BleMode::Generic;
+        else if (!strcasecmp(value, "sinput"))
+            current.bleMode = BleMode::SInput;
+        else
+            return SetResult::BadValue;
+        dirty = true;
+        return SetResult::OkReboot;
     } else if (!strcasecmp(key, "dzinner") || !strcasecmp(key, "dzouter")) {
         if (!parseLong(value, n) || n < 0 || n > 500) return SetResult::BadValue;
         if (!strcasecmp(key, "dzinner"))
@@ -330,6 +346,8 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
         snprintf(out, outLen, "%s", ringModeName(current.ringMode));
     else if (!strcasecmp(key, "outmode"))
         snprintf(out, outLen, "%s", outModeName(current.outMode));
+    else if (!strcasecmp(key, "blemode"))
+        snprintf(out, outLen, "%s", bleModeName(current.bleMode));
     else if (!strcasecmp(key, "dzinner"))
         snprintf(out, outLen, "%u", current.stick.innerPermille);
     else if (!strcasecmp(key, "dzouter"))
@@ -364,15 +382,17 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
 void settingsPrintAll(Print &out) {
     printTo(
         out,
-        "SETTINGS ledpin=%u ledbright=%u ring=%d ringoff=%u ringrev=%d ringmode=%s outmode=%s dzinner=%u dzouter=%u "
+        "SETTINGS ledpin=%u ledbright=%u ring=%d ringoff=%u ringrev=%d ringmode=%s outmode=%s blemode=%s dzinner=%u "
+        "dzouter=%u "
         "dzmode=%s "
         "curve=%u "
         "invx=%d invy=%d swapxy=%d dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
         current.ledPin, current.ledBright, current.ringOn, current.ringOff, current.ringRev,
-        ringModeName(current.ringMode), outModeName(current.outMode), current.stick.innerPermille,
-        current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve, current.stick.invertX,
-        current.stick.invertY, current.stick.swapXY, current.debugDefault, current.nusEnabled, current.nusDefault,
-        current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty, current.bleName);
+        ringModeName(current.ringMode), outModeName(current.outMode), bleModeName(current.bleMode),
+        current.stick.innerPermille, current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve,
+        current.stick.invertX, current.stick.invertY, current.stick.swapXY, current.debugDefault, current.nusEnabled,
+        current.nusDefault, current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty,
+        current.bleName);
 }
 
 uint8_t settingsCheckPin(const char *pin) {

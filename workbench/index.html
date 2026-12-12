@@ -359,6 +359,14 @@
                 <option value="ble">Bluetooth only</option>
               </select>
             </label>
+            <label
+              title="SInput is recognised by SDL3 games and Steam, which send the player number to the LED ring. Takes Save and Reboot, then forget the board on the host and pair it again."
+              >Bluetooth gamepad type
+              <select name="blemode">
+                <option value="generic">Generic HID gamepad</option>
+                <option value="sinput">SInput (SDL3, Steam: player LED from the host)</option>
+              </select>
+            </label>
             <label>LED pin <input name="ledpin" type="number" min="0" max="48" /></label>
             <label>LED brightness <input name="ledbright" type="number" min="1" max="255" /></label>
             <label

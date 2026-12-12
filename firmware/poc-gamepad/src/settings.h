@@ -17,6 +17,12 @@
 
 enum class OutputMode : uint8_t { Auto, Usb, Ble };
 
+// What the gamepad looks like over Bluetooth. Generic: the library's HID
+// gamepad. SInput: the SInput layout and IDs (2E8A:10C6) that SDL3 and Steam
+// recognise, with the host's player number and RGB. Takes a restart, and the
+// host must forget the board and pair again (the descriptor changes).
+enum class BleMode : uint8_t { Generic, SInput };
+
 // What the LED ring shows (see status_led.h).
 enum class RingMode : uint8_t { Status, Signal, Player, Off };
 
@@ -42,6 +48,7 @@ struct Settings {
     bool ringRev;     // ring's chain runs anticlockwise
     RingMode ringMode;
     OutputMode outMode;
+    BleMode bleMode;
     stickcal::Config stick;  // calibration, dead zones and curve
     bool calValid;           // stick calibration captured (else centre is taken at boot)
     bool debugDefault;

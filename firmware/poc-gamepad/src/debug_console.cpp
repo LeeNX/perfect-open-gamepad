@@ -87,15 +87,28 @@ private:
     size_t len_ = 0;
 };
 
+// Delete every bond. The controller refuses to change its address
+// resolving list while advertising, so a bond can't be deleted then:
+// stop advertising for it, and start again if it was on.
+bool deleteAllBonds() {
+    NimBLEServer *server = NimBLEDevice::getServer();
+    NimBLEAdvertising *adv = server ? server->getAdvertising() : nullptr;
+    bool wasAdvertising = adv && adv->isAdvertising();
+    if (wasAdvertising) adv->stop();
+    bool ok = NimBLEDevice::deleteAllBonds();
+    if (wasAdvertising) adv->start();
+    return ok;
+}
+
 LineWriter lineWriter;
 Print *io = nullptr;  // reply target for the command being handled
 
 // Minimum access level for each command; unknown commands need level 0 so
 // they get "ERR unknown" rather than "ERR denied".
 uint8_t requiredLevel(const char *c) {
-    static const char *const read[] = {"ID?",    "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",  "CONFIG?",
-                                       "NAME?",  "ADDR?", "BONDS?", "LED?",   "TEMP?",  "STATS?",    "CAL?", "RAW?",
-                                       "SLOTS?", "FW?",   "OTA?",   "TASKS?", "RING?",  "RSSI?",     "PLED?"};
+    static const char *const read[] = {"ID?",    "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",   "CONFIG?",
+                                       "NAME?",  "ADDR?", "BONDS?", "LED?",   "TEMP?",  "STATS?",    "CAL?",  "RAW?",
+                                       "SLOTS?", "FW?",   "OTA?",   "TASKS?", "RING?",  "RSSI?",     "PLED?", "RGB?"};
     static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW", "LED", "RING", "PLED"};
     static const char *const admin[] = {"SET",          "SAVE",       "DEFAULTS", "REBOOT", "NAME",
                                         "FACTORYRESET", "CLEARBONDS", "CAL",      "BOOT",   "OTA"};
@@ -109,7 +122,6 @@ uint8_t requiredLevel(const char *c) {
 }
 
 bool active = POC_DEBUG_DEFAULT;
-bool playerChanged = false;  // PLED set since the last PLED?
 GamepadState serialState;
 GamepadState effectiveState;  // what is being sent, from debugApply()
 
@@ -236,6 +248,7 @@ void printHelp() {
     reply("# LED ON|OFF | LED <r> <g> <b> (control; held until the next other command)");
     reply("# RING? (read) | RING <index> [<r> <g> <b>] | RING OFF (control; one ring LED for 15 s)");
     reply("# RSSI? (read: each Bluetooth link's signal) | PLED? (read) | PLED <0-4> (control: test player number)");
+    reply("# RGB? (read: the colour an SInput host sent; blemode sinput)");
     reply("# LINK? (USB/BLE detail)");
     reply("# PRESS <1-6> | RELEASE <1-6> | AXIS <x|y> <-32767..32767> | RESET");
     reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
@@ -421,7 +434,7 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "CLEARBONDS")) {
         int before = NimBLEDevice::getNumBonds();
-        bool ok = NimBLEDevice::deleteAllBonds();
+        bool ok = deleteAllBonds();
         printTo(*io, "OK cleared=%d remaining=%d rc=%d\n", before - NimBLEDevice::getNumBonds(),
                 NimBLEDevice::getNumBonds(), ok ? 0 : 1);
         return;
@@ -432,7 +445,7 @@ void handle(char *cmdLine) {
         Preferences p;
         bool ok = p.begin("pog", false) && p.clear();
         p.end();
-        NimBLEDevice::deleteAllBonds();
+        deleteAllBonds();
         if (!ok) {
             reply("ERR nvs");
             return;
@@ -572,14 +585,26 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "PLED?")) {
         // As the HIL's sinput PLED?: recv=1 when set since the last query.
-        printTo(*io, "PLED recv=%d %u\n", playerChanged, statusLedPlayer());
-        playerChanged = false;
+        bool changed = statusLedPlayerChanged();
+        printTo(*io, "PLED recv=%d %u\n", changed, statusLedPlayer());
+        return;
+    }
+
+    if (!strcmp(c, "RGB?")) {
+        // As the HIL's sinput RGB?: the colour the host last sent.
+        uint8_t rgb[3];
+        bool received = false;
+        if (!bleOutputHostRgb(rgb, received)) {
+            reply("ERR disabled");
+            return;
+        }
+        printTo(*io, "RGB recv=%d r=%u g=%u b=%u\n", received, rgb[0], rgb[1], rgb[2]);
         return;
     }
 
     if (!strcmp(c, "PLED")) {
-        // PLED <0-4>: the player number for the ring's player mode, until a
-        // host sends one (SInput) or the board restarts. 0 = none.
+        // PLED <0-4>: the player number for the ring's player mode, until the
+        // host sends one (blemode sinput) or the board restarts. 0 = none.
         long v;
         if (n != 2 || !parseInt(t[1], v)) {
             reply("ERR args");
@@ -590,7 +615,6 @@ void handle(char *cmdLine) {
             return;
         }
         statusLedSetPlayer(static_cast<uint8_t>(v));
-        playerChanged = true;
         reply("OK");
         return;
     }

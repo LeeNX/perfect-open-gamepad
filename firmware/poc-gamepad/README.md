@@ -7,7 +7,7 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 ## What it does
 
 - **USB HID** on the board's native **"USB"** port (TinyUSB), with its own report descriptor: six buttons, and X and Y as signed 16-bit values (−32767 to 32767), the same as over Bluetooth. (Before `stick-btn-6`, the Arduino core's `USBHIDGamepad` declared 32 buttons, six 8-bit axes and a hat, and hosts showed them all.)
-- **BLE HID** advertised as **"POG PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
+- **BLE HID** advertised as **"POG PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino), as a generic HID gamepad or, with `blemode sinput`, as an [SInput](#sinput-over-bluetooth) gamepad.
 - **Device identity:** over Bluetooth, the Device Information Service gives model number "POG PoC", firmware and software revision as the firmware version (the same as `FW?`), hardware revision `pog/poc esp32s3`, and the board's MAC address as serial number. Over USB, the device version (`bcdDevice`) is the last release, e.g. 0.0.1 for v0.0.1 (builds between releases carry the last release's number), and the serial number is the same MAC address. USB has no field for a hardware revision.
 - **Output policy:** if the "USB" port is connected to a host, reports go over USB; otherwise over BLE. BLE keeps advertising either way.
 - **Serial logs** on the **"COM"** port (CH340) at 115200 baud: output changes and every input change.
@@ -40,7 +40,7 @@ What the ring shows is the `ringmode` setting (the WB's LED ring card has a menu
 |---|---|
 | `status` | The link colour dimly on every LED, brighter while a button is held, and the LED nearest the stick direction in white |
 | `signal` | Bluetooth signal strength: an arc from 12 o'clock, 1 LED at −90 dBm or weaker up to all 12 at −40 dBm or stronger; green from −65 dBm, amber from −78, red below. With several links, the weakest. With no Bluetooth link, 12 o'clock blinks red |
-| `player` | The player number: 1–4 white LEDs at 12, 3, 6 and 9 o'clock. With none, 12 o'clock only, dimly. For now set with `PLED <n>`; later sent by the host (SInput) |
+| `player` | The player number: 1–4 white LEDs at 12, 3, 6 and 9 o'clock. With none, 12 o'clock only, dimly. Sent by the host in SInput mode (`blemode sinput`), or set with `PLED <n>` to test; whichever came last. 5 and up light all four |
 | `off` | Nothing (the `LED` override and `RING` test still show) |
 
 Firmware updates show on the ring in every mode, `off` included:
@@ -58,6 +58,16 @@ Firmware updates show on the ring in every mode, `off` included:
 The pin (GPIO21) and LED count (12) are build flags; `POC_RING_ENABLED` and `POC_RING_OFFSET` only set the defaults for `ring` and `ringoff`.
 
 Brightness is deliberately low: a 12-LED ring at full white can draw over 0.5 A, which is more than a USB port or the board's regulator should be asked to supply. WS2812 LEDs powered at 5 V sometimes miss a 3.3 V data signal; if the ring flickers or shows the wrong colours, try powering it from 3.3 V (dimmer, but usually reliable for a few LEDs at low brightness).
+
+## SInput over Bluetooth
+
+[SInput](https://github.com/HandHeldLegend/SInput-HID) is an open gamepad protocol that SDL3 (3.4 and later) and Steam recognise without a driver of their own: a fixed report layout under the IDs `2E8A:10C6`. With `SET blemode sinput`, `SAVE` and `REBOOT`, the board's Bluetooth gamepad uses it (the library's SInput mode, as in the HIL's `sinput` profile):
+
+- **Inputs:** buttons 1–4 are South, East, West and North (A, B, X, Y on an Xbox layout), 5 and 6 the left and right shoulders; the stick is the left stick, in the same signed range as USB.
+- **What the host is told:** a left stick, the player LED and an RGB LED; no rumble motor, touchpad or motion sensors.
+- **From the host:** the player number goes to the LED ring's `player` mode (and `PLED?`); the RGB colour is kept for `RGB?`, and not shown yet.
+- **Pairing:** the IDs and report layout change, so the host must forget the board and pair it again after switching, either way. Until then it keeps the old layout and nothing works properly (macOS reports a missing report; SDL sees no gamepad). In SInput mode the board asks each host to pair as soon as it connects: the library leaves SInput's reports readable without encryption (for Windows' generic HID driver), so otherwise nothing prompts a Mac to pair, and macOS stalls at "Connecting".
+- **USB** stays a generic gamepad for now; with both connected the board sends over USB, so unplug it (or `SET outmode ble`) to use SInput.
 
 ## Wiring
 
@@ -170,6 +180,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 | `ringrev` | 0 | 0 or 1: the ring's chain runs anticlockwise | Immediately |
 | `ringmode` | `status` | What the ring shows: `status`, `signal`, `player` or `off` (see [the ring](#optional-12-led-ring)) | Immediately |
 | `outmode` | `auto` | `auto` (USB if connected, else BLE), `usb`, `ble` | Immediately |
+| `blemode` | `generic` | `generic` (HID gamepad), `sinput` ([SInput](#sinput-over-bluetooth), for SDL3 and Steam; the player number comes from the host). The host must forget the board and pair again after a change | After a reboot |
 | `dzinner` | 40 | 0–500 per mille of stick travel: inner dead zone, reads as centred | Immediately |
 | `dzouter` | 20 | 0–500 per mille: outer edge where the output is already full | Immediately |
 | `dzmode` | `radial` | `radial` (round dead zone, on stick distance) or `axial` (per axis) | Immediately |
@@ -185,7 +196,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 
 ```
 SETTINGS?
-SETTINGS ledpin=48 ledbright=32 ring=0 ringoff=0 ringrev=0 ringmode=status outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
+SETTINGS ledpin=48 ledbright=32 ring=0 ringoff=0 ringrev=0 ringmode=status outmode=auto blemode=generic dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
 SET ledbright 8
 OK
 SET blename Test Pad
@@ -203,6 +214,7 @@ OK
 The same console is available over BLE through the Nordic UART Service, using [NuS-NimBLE-Serial](https://github.com/afpineda/NuS-NimBLE-Serial). Connect with any BLE UART terminal, for example nRF Connect or "Serial Bluetooth Terminal". The board advertises NUS alongside the gamepad, with "POG PoC" as the short name in scan results.
 
 - On subscribe, the device sends `hello pog/poc 1`; `PROTO?` returns `proto pog/poc 1`. This follows the NuS wire contract in ESP32-BLE-Gamepad's `examples/NuS/README.md`, so companion apps can identify the firmware.
+- Connection events are logged on both channels as `# ble: ...` lines: connect, the security request (SInput), encryption, the host subscribing to reports, connection parameter updates and disconnect reasons, to see where a pairing stops.
 - Replies go to the channel that sent the command. Log lines such as output and input-source changes go to both channels; per-input logs stay on "COM" to avoid flooding the BLE link.
 - Turn off with `SET nus 0`, `SAVE`, `REBOOT`; remove from the build entirely with `-DPOC_NUS_ENABLED=0`.
 
@@ -291,6 +303,7 @@ pio test -e native
 pip install hidapi pyserial
 python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link usb   # "USB" connected
 python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unplugged, paired
+python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link sinput   # blemode sinput, paired again
 ```
 
 ### Results
