@@ -28,6 +28,7 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 ### Changed
 
 - **WB docs:** the testing notes now record the WB's use with the real board over both links (WB 0.6.4).
+- **WB docs:** browsers on macOS: Opera works over "COM" and Bluetooth, Firefox over "COM" only; no others tested yet (WB 0.7.1).
 
 ## [0.0.1] - 2026-12-08
 
