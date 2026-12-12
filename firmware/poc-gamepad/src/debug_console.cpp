@@ -875,7 +875,8 @@ void handle(char *cmdLine) {
         const char *err = "args";
         if (!strcasecmp(sub, "BEGIN") && n == 4) {
             long size;
-            err = parseInt(t[2], size) && size > 0 ? otaBegin(static_cast<uint32_t>(size), t[3]) : "args";
+            err = parseInt(t[2], size) && size > 0 ? otaBegin(static_cast<uint32_t>(size), t[3], cur->stream != &Serial)
+                                                   : "args";
             if (!err) {
                 otaBleTune();  // faster Bluetooth link while the image arrives
                 reply("OK");

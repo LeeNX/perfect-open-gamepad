@@ -100,6 +100,9 @@ void showPlayer(LinkStatus link) {
 //   on trial  : amber arc filling as the trial runs, a slower amber runner
 //   kept      : green for 2 s
 //   rolled back: alternate LEDs red for 5 s
+constexpr uint32_t kRunnerStepMs = 80;  // update runner: one LED step
+uint32_t completeSinceMs = 0;           // when the update's last byte arrived (0: not yet)
+
 bool showFirmware(uint32_t nowMs, bool blinkOn) {
     const uint8_t n = POC_RING_COUNT;
     auto at = [](int position) { return ringmap::indexFor(ringLayout, position); };
@@ -108,11 +111,25 @@ bool showFirmware(uint32_t nowMs, bool blinkOn) {
     uint32_t since = nowMs - eventMs;
     ring.clear();
     if (otaReceiving()) {
+        // Green over the COM serial port, blue over Bluetooth. A white runner
+        // while data arrives; once it is all in (checking, then OTA END), one
+        // last lap and then a full ring, so it doesn't look stuck.
+        uint32_t arc =
+            otaOverBluetooth() ? Adafruit_NeoPixel::Color(0, 0, kLevelOn) : Adafruit_NeoPixel::Color(0, kLevelOn, 0);
+        bool complete = otaPosition() >= otaTotal();
+        if (!complete) {
+            completeSinceMs = 0;
+        } else if (completeSinceMs == 0) {
+            completeSinceMs = nowMs | 1;
+        }
         int lit = ringmap::progressLeds(otaPosition(), otaTotal(), n);
-        for (int p = 0; p < lit; ++p) ring.setPixelColor(at(p), Adafruit_NeoPixel::Color(0, 0, kLevelOn));
-        ring.setPixelColor(at(ringmap::runnerPosition(nowMs, 80, n)), white(kLevelOn));
+        for (int p = 0; p < lit; ++p) ring.setPixelColor(at(p), arc);
+        int runner = complete ? ringmap::finalLapPosition(nowMs - completeSinceMs, kRunnerStepMs, n)
+                              : ringmap::runnerPosition(nowMs, kRunnerStepMs, n);
+        if (runner >= 0) ring.setPixelColor(at(runner), white(kLevelOn));
         return true;
     }
+    completeSinceMs = 0;
     if (event == FwEvent::Ready) {
         ring.fill(Adafruit_NeoPixel::Color(0, kLevelOn, 0));
         return true;

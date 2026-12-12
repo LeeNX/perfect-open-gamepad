@@ -14,6 +14,10 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ## [Unreleased]
 
+### Changed
+
+- **Updates on the LED ring:** the progress arc is green for an update over the COM serial port and blue over Bluetooth. Its last LED lights only when the last byte is in, and then the white LED makes one last lap instead of circling while the image is checked, which looked stuck.
+
 ## [0.1.0] - 2026-12-12
 
 **AI help:** 32 commits since v0.0.1 record AI tokens: input 3,192, cache-write 3,833,887, cache-read 223,709,717, output 1,049,502 (claude-haiku-5-5, claude-opus-5-5). Tokens, not money: see AGENTS.md.

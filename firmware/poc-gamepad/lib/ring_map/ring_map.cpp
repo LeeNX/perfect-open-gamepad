@@ -53,8 +53,14 @@ bool playerLit(int position, uint8_t count, uint8_t player) {
 int progressLeds(uint32_t done, uint32_t total, uint8_t count) {
     if (total == 0 || count == 0) return 0;
     if (done >= total) return count;
-    uint64_t scaled = static_cast<uint64_t>(done) * count;
-    return static_cast<int>((scaled + total - 1) / total);
+    // Rounded down, so the last LED lights only when it is all there.
+    return static_cast<int>(static_cast<uint64_t>(done) * count / total);
+}
+
+int finalLapPosition(uint32_t sinceMs, uint32_t stepMs, uint8_t count) {
+    if (count == 0 || stepMs == 0) return -1;
+    uint32_t step = sinceMs / stepMs;
+    return step < count ? static_cast<int>(step) : -1;
 }
 
 int runnerPosition(uint32_t nowMs, uint32_t stepMs, uint8_t count) {

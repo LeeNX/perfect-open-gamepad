@@ -102,11 +102,21 @@ void test_player_positions() {
 
 void test_progress_leds() {
     TEST_ASSERT_EQUAL_INT(0, progressLeds(0, 735520, 12));
-    TEST_ASSERT_EQUAL_INT(1, progressLeds(1, 735520, 12));  // any progress shows
+    TEST_ASSERT_EQUAL_INT(0, progressLeds(735520 / 12 - 1, 735520, 12));  // a whole twelfth first
+    TEST_ASSERT_EQUAL_INT(1, progressLeds(735520 / 12 + 1, 735520, 12));
     TEST_ASSERT_EQUAL_INT(6, progressLeds(735520 / 2, 735520, 12));
-    TEST_ASSERT_EQUAL_INT(12, progressLeds(735519, 735520, 12));
+    TEST_ASSERT_EQUAL_INT(11, progressLeds(735519, 735520, 12));  // the last LED waits for the last byte
     TEST_ASSERT_EQUAL_INT(12, progressLeds(735520, 735520, 12));
     TEST_ASSERT_EQUAL_INT(0, progressLeds(10, 0, 12));
+}
+
+void test_final_lap_goes_round_once() {
+    TEST_ASSERT_EQUAL_INT(0, finalLapPosition(0, 80, 12));
+    TEST_ASSERT_EQUAL_INT(5, finalLapPosition(5 * 80 + 10, 80, 12));
+    TEST_ASSERT_EQUAL_INT(11, finalLapPosition(12 * 80 - 1, 80, 12));
+    TEST_ASSERT_EQUAL_INT(-1, finalLapPosition(12 * 80, 80, 12));
+    TEST_ASSERT_EQUAL_INT(-1, finalLapPosition(100000, 80, 12));
+    TEST_ASSERT_EQUAL_INT(-1, finalLapPosition(0, 0, 12));
 }
 
 void test_runner_moves_and_wraps() {
@@ -131,5 +141,6 @@ int main(int, char **) {
     RUN_TEST(test_player_positions);
     RUN_TEST(test_progress_leds);
     RUN_TEST(test_runner_moves_and_wraps);
+    RUN_TEST(test_final_lap_goes_round_once);
     return UNITY_END();
 }

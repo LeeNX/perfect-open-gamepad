@@ -35,13 +35,16 @@ void fwPoll(uint32_t now);  // from loop(): trial timer, abandoned-update timeou
 void fwDescribe(Print &out);
 
 // Console commands. Each returns nullptr on success, else an error token for "ERR <token>".
-const char *otaBegin(uint32_t size, const char *sha256Hex);             // OTA BEGIN <size> <sha256>
-const char *otaData(uint32_t offset, const char *b64, uint32_t &next);  // OTA DATA <offset> <base64>
+// overBluetooth: sent over the Bluetooth console (NUS) rather than the COM
+// serial port, which the LED ring shows in blue rather than green.
+const char *otaBegin(uint32_t size, const char *sha256Hex, bool overBluetooth);  // OTA BEGIN <size> <sha256>
+const char *otaData(uint32_t offset, const char *b64, uint32_t &next);           // OTA DATA <offset> <base64>
 // Binary data at offset (the Bluetooth data path, ota_ble.h); same rules as OTA DATA.
 const char *otaWrite(uint32_t offset, const uint8_t *buf, size_t n, uint32_t &next);
 bool otaReceiving();
-uint32_t otaPosition();  // bytes received so far
-uint32_t otaTotal();     // size of the update being received
+uint32_t otaPosition();   // bytes received so far
+uint32_t otaTotal();      // size of the update being received
+bool otaOverBluetooth();  // whether it came over Bluetooth (otaBegin)
 
 // For the LED ring: whether this firmware is on trial (and for how much
 // longer), and the last update event with when it happened (millis()).
