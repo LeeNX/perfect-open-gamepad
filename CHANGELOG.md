@@ -25,6 +25,7 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 - **Device identity:** Bluetooth's device information now gives the model ("POG PoC"), the firmware version as firmware and software revision, the hardware profile (`pog/poc esp32s3`) and the board's MAC address as serial number, in place of the library's placeholders; over USB, the device version is the last release (0.0.1). A host paired over Bluetooth before this change may show the old values until the board is forgotten and paired again.
 - **USB descriptor:** over USB the board now declares only what it has, six buttons and X/Y, with the stick as 16-bit values instead of 8-bit; gamepad testers no longer show 32 buttons and 10 axes. `tools/poc_check.py` reads the new report.
 - **Build log:** a dated photo log of the build (`docs/build-log.md`), starting with the demo tray in use and the stick's button.
+- **Logo:** the POG mark, an open gamepad outline with radar arcs above its opening and an orbit behind it (a nod to LeeNX), as SVG files in `docs/logo/` and at the top of the README; the WB uses it as its favicon and beside its title (WB 0.8.0); the demo tray (v5) has it engraved in the right grip, drawn in OpenSCAD (`hardware/logo/pog-mark.scad`), with a `logo-test` print to check that its lines print cleanly.
 - **Licence headers:** every source file carries an SPDX licence header, and `scripts/check.sh` checks for them.
 
 ### Changed

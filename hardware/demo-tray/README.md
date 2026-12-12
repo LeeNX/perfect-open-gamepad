@@ -1,4 +1,4 @@
-# Demo tray (v4)
+# Demo tray (v5)
 
 A quick, open, gamepad-shaped tray that holds the proof-of-concept parts for demos and photos, and can be held in two hands:
 
@@ -20,7 +20,7 @@ It isn't a closed shell. It's two prints, the tray and the ring holder, with no 
 | Over the board | The LED ring, on a holder over the board's USB end: a flat seat with a lip, on two legs that stand either side of the board and plug into slots in the tray. The board, with its own RGB LED, shows through the middle of the ring. The ring (marked WCMCU-2812B-12) has four solder pads on its back, DI, 5V, GND and DO: they sit over a curved slot in the seat, and their wires go down through a hole in the tray beside the board. |
 | Left | The joystick breakout, from below, in a cage, with the stick coming up through the plate under the engraved "JOYSTICK" label. Its three headers face the front, towards the player, so the jumpers leave towards the bottom of the tray, with S-K nearest the board and S-Y outermost; the cage is open on that side for the jumpers. (v3 had the headers towards the board; turned on a printed tray, 2026-12-12, for the wires.) Two cable ties through the slots in the cage's sides, under the PCB, hold it in. |
 | Underneath | Pin labels, engraved to read from below, where the jumpers plug in: the ESP32-S3's pin names beside each header slot under the board's well, and the joystick's pin names (SIG, VCC, GND, each along its pin) and header names (S-Y, S-X, S-K) on the plate in front of the joystick, past the ends of the jumper plugs, under the wires, for reseating a jumper that comes off. The board's own silkscreen can't be seen once it's in the tray. |
-| Right | Four 12 × 12 mm tactile switches in pockets (buttons 2–5, GPIO11–14), legs through slots. |
+| Right | Four 12 × 12 mm tactile switches in pockets (buttons 2–5, GPIO11–14), legs through slots. Below them, the [POG mark](../../docs/logo/), engraved 24 mm wide (new in v5; `logo = false` leaves it out). |
 | Front | A pocket for a self-adhesive 170-point mini breadboard, for the I²C modules and their wiring, with a wire slot on each side. |
 
 ## Status: dimensions not verified yet
@@ -65,9 +65,12 @@ openscad -o pog-demo-tray.stl pog-demo-tray.scad
 openscad -D 'part="ring-holder"' -o pog-demo-tray-ring-holder.stl pog-demo-tray.scad
 openscad -D 'part="fit-test"' -o pog-demo-tray-fit-test.stl pog-demo-tray.scad
 openscad -D 'part="label-test"' -o pog-demo-tray-label-test.stl pog-demo-tray.scad
+openscad -D 'part="logo-test"' -o pog-demo-tray-logo-test.stl pog-demo-tray.scad
 ```
 
 The **label test** is two small flat pieces, the well's floor with the board's pin names and the strip of plate under the joystick's wires with its pin and header names, labels up. It checks that the small text prints cleanly on your printer before it goes in a tray: the board's pin names are 2.2 mm tall and the joystick's 1.8 mm. The labels are this small because the pins are 2.54 mm apart. Rendering takes a few minutes, because of the text.
+
+The **logo test** is a small piece of plate, 52 × 25 mm, with the POG mark engraved at the tray's size (24 mm wide) and at 16 mm, printed top face down like the tray. At 24 mm the mark's lines are about 0.9 to 1.4 mm wide, and the gaps between them about the same: it should print with a 0.4 mm nozzle, but this checks it on your printer. If the 24 mm one comes out muddy, make `logo_w` bigger or set `logo = false`.
 
 The STLs are already turned for printing, and neither needs **supports**. The tray prints upside down, top face on the bed: every feature on the top is a recess, and the top comes out as smooth as the bed (a textured sheet looks good in photos). The ring holder is three flat pieces in one file: the seat, printed lip up, and two legs, printed lying on their sides.
 

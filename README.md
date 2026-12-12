@@ -1,5 +1,7 @@
 # Perfect Open Gamepad (POG)
 
+<img src="docs/logo/pog-mark.svg" width="156" alt="The POG mark: a gamepad outline open at the top, radar arcs above the opening, and an orbit ring behind">
+
 A breadboard-first, open DIY gamepad/controller project centred on an ESP32-S3 development board. The initial goal is a reliable, configurable BLE HID controller, with USB HID treated as a planned extension rather than a blocker.
 
 This is as much a learning journey as a build: a way to understand what goes into a gamepad, and what commercial and "pro" controllers actually give you for their price. See [the journey](docs/journey.md).

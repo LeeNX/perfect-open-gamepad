@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -4 66 61" width="66" height="61" role="img" aria-label="POG mark">
+<!--
+  SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+  SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+  <title>POG mark, small</title>
+  <style>
+    .pad { stroke: #5b2eb8; }
+    .fill { fill: #5b2eb8; }
+    .radar { stroke: #1e88e5; }
+    @media (prefers-color-scheme: dark) {
+      .pad { stroke: #ffffff; }
+      .fill { fill: #ffffff; }
+      .radar { stroke: #2fc0f5; }
+    }
+  </style>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="pad" d="M26 16H18C10 16 6 22 5 32L3 44C2 50 6 54 11 52L20 44H44L53 52C58 54 62 50 61 44L59 32C58 22 54 16 46 16H38" stroke-width="6" />
+    <circle class="pad" cx="20" cy="30" r="5" stroke-width="5" />
+    <path class="radar" d="M28.82 8.82A4.5 4.5 0 0 1 35.18 8.82" stroke-width="4.5" />
+    <path class="radar" d="M25.99 5.99A8.5 8.5 0 0 1 38.01 5.99" stroke-width="4.5" opacity="0.7" />
+    <path class="radar" d="M23.16 3.16A12.5 12.5 0 0 1 40.84 3.16" stroke-width="4.5" opacity="0.4" />
+  </g>
+  <g class="fill">
+    <circle cx="44" cy="24.5" r="3.2" />
+    <circle cx="50" cy="31" r="3.2" />
+    <circle cx="44" cy="37.5" r="3.2" />
+    <circle cx="38" cy="31" r="3.2" />
+  </g>
+</svg>
