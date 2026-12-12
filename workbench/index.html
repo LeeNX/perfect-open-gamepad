@@ -20,6 +20,9 @@
       <div class="connect">
         <button id="btn-serial" type="button">Connect over USB serial (COM)</button>
         <button id="btn-ble" type="button">Connect over Bluetooth (NUS)</button>
+        <button id="btn-demo" type="button" title="A simulated board in this page, to try the WB without hardware">
+          Try the demo (no board)
+        </button>
         <button id="btn-disconnect" type="button" hidden>Disconnect</button>
       </div>
       <p id="status" class="status" role="status">Not connected.</p>
@@ -318,7 +321,7 @@
           How strongly the board receives each Bluetooth host (RSSI, in dBm: closer to 0 is stronger). Walk away with
           the host, or move the board, and watch the line. The ring's <em>Signal</em> mode shows the weakest link.
         </p>
-        <svg id="rssi-chart" viewBox="0 0 600 170" preserveAspectRatio="none" aria-label="Signal strength over time">
+        <svg id="rssi-chart" viewBox="0 0 600 170" aria-label="Signal strength over time">
           <g id="rssi-grid"></g>
           <polyline id="rssi-line" class="rssi-line"></polyline>
         </svg>

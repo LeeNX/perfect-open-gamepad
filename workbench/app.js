@@ -17,6 +17,7 @@ import { STICK_PATTERNS, BUTTON_PATTERNS, CYCLE, CYCLE_LABEL, sample } from './s
 import { readSettingsFile, compareSettings, restoreResult } from './settings-file.js';
 import { Updater, checkImage, sha256Hex, TRIAL_MS } from './ota-client.js';
 import { WB_VERSION } from './version.js';
+import { openDemo } from './demo-board.js';
 import { indexFor, positionOf, parseRing, hourLabel, parseRssi, signalLeds, signalBand } from './ring.js';
 
 const $ = (id) => document.getElementById(id);
@@ -84,13 +85,14 @@ function onTraffic(dir, line) {
     }
     if (quietReply) return;
   }
-  if (!$('show-polls').checked && (POLL_COMMANDS.has(word) || lastPollReply(word, dir, line))) return;
+  if (!$('show-polls').checked && (POLL_COMMANDS.has(word) || lastPollReply(word, dir))) return;
   log((dir === 'tx' ? '> ' : '') + line, dir === 'tx' ? 'tx' : line.startsWith('ERR') ? 'err' : '');
 }
 
-// Poll replies start with the polled name (STATE, LINK, STATS, LEVEL).
-function lastPollReply(word, dir, line) {
-  return dir === 'rx' && /^(STATE|LINK|STATS|LEVEL|RAW|CAL) /.test(line);
+// Poll replies start with the polled command's name, without its "?" (STATE,
+// RSSI, …), so every command in POLL_COMMANDS is covered.
+function lastPollReply(word, dir) {
+  return dir === 'rx' && POLL_COMMANDS.has(`${word}?`);
 }
 
 // --- Connection ------------------------------------------------------------
@@ -103,6 +105,8 @@ function setStatus(text, ok = false) {
 function setConnectedUi(connected) {
   $('btn-serial').hidden = connected;
   $('btn-ble').hidden = connected;
+  $('btn-demo').hidden = connected;
+  document.body.classList.toggle('demo', connected && linkKind === 'demo');
   $('btn-disconnect').hidden = !connected;
   if (!connected) {
     stopAuto(false, 'Stopped: disconnected.');
@@ -144,13 +148,20 @@ async function connect(kind, { device = null, quiet = false } = {}) {
         ? reconnectNote || 'Reconnecting…'
         : kind === 'serial'
           ? "Choose the board's COM port…"
-          : 'Choose "POG PoC"…',
+          : kind === 'demo'
+            ? 'Starting the simulated board…'
+            : 'Choose "POG PoC"…',
     );
     const handlers = {
       onText: (text) => client && client.feed(text),
       onClose: () => disconnected('Connection closed.'),
     };
-    transport = kind === 'serial' ? await openSerial(handlers) : await openBluetooth({ ...handlers, device });
+    transport =
+      kind === 'serial'
+        ? await openSerial(handlers)
+        : kind === 'demo'
+          ? openDemo(handlers)
+          : await openBluetooth({ ...handlers, device });
     if (transport.device) lastBle = transport.device;
     client = new ConsoleClient(transport, {
       onLog: (l) => log(l, l.startsWith('#') ? 'info' : ''),
@@ -188,11 +199,17 @@ async function connect(kind, { device = null, quiet = false } = {}) {
         $('auth-msg').textContent = `Not unlocked after the restart: ${why}.`;
       }
     }
-    await refreshAll();
     linkKind = kind;
-    setStatus(`Connected over ${kind === 'serial' ? 'USB serial (COM)' : 'Bluetooth (NUS)'}.`, true);
-    pollEvery = kind === 'serial' ? 1 : 2;
-    if (!updating) startPolling(kind === 'serial' ? 300 : 600);
+    await refreshAll();
+    setStatus(
+      kind === 'demo'
+        ? 'Demo: connected to a simulated board in this page, not real hardware. Disconnect to use a real board.'
+        : `Connected over ${kind === 'serial' ? 'USB serial (COM)' : 'Bluetooth (NUS)'}.`,
+      true,
+    );
+    setConnectedUi(true);
+    pollEvery = kind === 'ble' ? 2 : 1;
+    if (!updating) startPolling(kind === 'ble' ? 600 : 300);
     return true;
   } catch (err) {
     if (err && err.name === 'NotFoundError') {
@@ -511,7 +528,7 @@ function startPolling(intervalMs) {
       ++pollTick;
       if (pollTick % pollEvery === 0) showRaw(parseKeyValues(await send('RAW?')));
       if (cal && cal.capturing) await refreshCal();
-      if (rssiSupported && pollTick % (linkKind === 'serial' ? 3 : 2) === 0) await refreshRssi();
+      if (rssiSupported && pollTick % (linkKind === 'ble' ? 2 : 3) === 0) await refreshRssi();
       if (pollTick % 8 === 0) {
         await refreshStats();
         if (ring && !ringChase) await refreshRing(); // a test LED goes out by itself after 15 s
@@ -772,7 +789,7 @@ function finishInstall() {
   if (t) log(`# WB: ${$('fw-progress-time').textContent}`, 'info');
   updating = null;
   $('btn-fw-cancel').hidden = true;
-  if (client) startPolling(linkKind === 'serial' ? 300 : 600);
+  if (client) startPolling(linkKind === 'ble' ? 600 : 300);
   updateInstallButton();
   if (client) refreshFirmware().catch(() => {});
 }
@@ -1488,7 +1505,14 @@ function rssiY(dbm) {
   return ((RSSI_TOP - clamped) / (RSSI_TOP - RSSI_BOTTOM)) * 160 + 5;
 }
 
+// The chart is drawn at its width on the page, so its labels aren't stretched.
+function rssiWidth() {
+  return Math.max(200, Math.round($('rssi-chart').getBoundingClientRect().width) || 600);
+}
+
 function drawRssiGrid() {
+  const w = rssiWidth();
+  $('rssi-chart').setAttribute('viewBox', `0 0 ${w} 170`);
   const grid = $('rssi-grid');
   grid.replaceChildren();
   // Bands as the ring colours them, and labelled lines every 10 dBm.
@@ -1499,7 +1523,7 @@ function drawRssiGrid() {
   ]) {
     const rect = document.createElementNS(SVG_NS, 'rect');
     rect.setAttribute('x', '0');
-    rect.setAttribute('width', '600');
+    rect.setAttribute('width', String(w));
     rect.setAttribute('y', rssiY(top));
     rect.setAttribute('height', rssiY(bottom) - rssiY(top));
     rect.setAttribute('class', cls);
@@ -1508,7 +1532,7 @@ function drawRssiGrid() {
   for (let d = -40; d >= -90; d -= 10) {
     const line = document.createElementNS(SVG_NS, 'line');
     line.setAttribute('x1', '0');
-    line.setAttribute('x2', '600');
+    line.setAttribute('x2', String(w));
     line.setAttribute('y1', rssiY(d));
     line.setAttribute('y2', rssiY(d));
     line.setAttribute('class', 'rssi-gridline');
@@ -1522,10 +1546,12 @@ function drawRssiGrid() {
 }
 
 function drawRssi() {
+  const w = rssiWidth();
+  if ($('rssi-chart').viewBox.baseVal.width !== w) drawRssiGrid();
   const now = Date.now();
   const points = rssiSamples
     .filter((s) => s.weakest !== null)
-    .map((s) => `${(600 - ((now - s.t) / RSSI_WINDOW_MS) * 600).toFixed(1)},${rssiY(s.weakest).toFixed(1)}`);
+    .map((s) => `${(w - ((now - s.t) / RSSI_WINDOW_MS) * w).toFixed(1)},${rssiY(s.weakest).toFixed(1)}`);
   $('rssi-line').setAttribute('points', points.join(' '));
 }
 
@@ -1536,6 +1562,32 @@ function rssiCsv() {
     rows.push(`${new Date(s.t).toISOString()},${s.weakest === null ? '' : s.weakest},${links}`);
   }
   return rows.join('\n') + '\n';
+}
+
+// --- Screenshots -----------------------------------------------------------------
+
+// ?shot=<card id> (tools/screenshots.sh): only that card, on the simulated
+// board, set up to show something; "page" keeps the whole page.
+const SHOT_SETUP = {
+  'card-ring': () => ringLight(2),
+  'card-sim': () => {
+    $('auto-stick').selectedIndex = 1;
+    return startAuto();
+  },
+  'card-control': async () => {
+    await send('PRESS 3');
+    await send('AXIS x 12000');
+    await send('AXIS y -20000');
+  },
+};
+
+async function startShot(id) {
+  document.body.classList.add('shot');
+  if (id !== 'page') {
+    for (const card of document.querySelectorAll('main > section')) card.hidden = card.id !== id;
+    document.body.classList.add('shot-card');
+  }
+  if (await connect('demo')) await SHOT_SETUP[id]?.();
 }
 
 // --- Wiring --------------------------------------------------------------------
@@ -1566,6 +1618,12 @@ function init() {
 
   $('btn-serial').addEventListener('click', () => connect('serial'));
   $('btn-ble').addEventListener('click', () => connect('ble'));
+  $('btn-demo').addEventListener('click', () => connect('demo'));
+  // ?demo in the address: start on the simulated board (for trying the WB
+  // without hardware, and for the screenshots).
+  const params = new URLSearchParams(location.search);
+  if (params.has('shot')) startShot(params.get('shot'));
+  else if (params.has('demo')) connect('demo');
   $('btn-disconnect').addEventListener('click', async () => {
     await disconnect();
     setStatus('Disconnected.');

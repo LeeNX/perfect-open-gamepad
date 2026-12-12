@@ -1,6 +1,6 @@
 # POG Workbench (WB)
 
-A browser page for setting up and testing the PoC gamepad. It talks to the firmware's console ([command set](../docs/command-set.md)), over USB or Bluetooth, with nothing to install.
+A browser page for setting up and testing the PoC gamepad; see the [tour with screenshots](../docs/workbench-tour.md). It talks to the firmware's console ([command set](../docs/command-set.md)), over USB or Bluetooth, with nothing to install.
 
 - **Device:** name, firmware, active link, uptime, temperature, memory, reports sent, access level.
 - **Firmware:** running version and its status (on trial, kept, or flashed directly), a warning after a rollback, and both firmware slots with their versions and states; admins can start the other slot (`BOOT`). **Install firmware** (admin): choose a `firmware.bin`; the page checks it is this project's firmware for this board (its identity marker), sends it to the spare slot, checks the board's copy (`OTA SUM`), installs it, reconnects after the restart (the connection drops while the board restarts; the page says so and reconnects by itself) (over Bluetooth by itself, unlocking again with the PIN used this session, held in memory only) and follows the 15 s trial to "kept" or "rolled back". Under the progress bar: the time so far and, while sending, about how long is left; at the end, the total time. Over Bluetooth it uses the board's update data service (writes without response), over "COM" the console. Same steps as `tools/fw_update.py`; see [firmware updates](../docs/firmware-updates.md).
@@ -26,6 +26,7 @@ python3 -m http.server 8000
 Open <http://localhost:8000>, then:
 
 - **Connect over USB serial (COM):** pick the board's "COM" port (CH340, e.g. `cu.usbserial-…`). Opening the port restarts the board; the page waits for it. You have full (admin) access.
+- **Try the demo (no board):** connects to a simulated board inside the page (`demo-board.js`), which answers the same commands with a stick moving by itself and a Bluetooth signal that wanders, so every card can be tried without hardware. Opening the page with `?demo` at the end of the address starts it straight away. Firmware installs, restarts and factory resets aren't simulated.
 - **Connect over Bluetooth (NUS):** pick "POG PoC". Access starts at the `nusdefault` level (read-only by default); enter the control or admin PIN under **Access** to do more. The PIN is accepted only once the board is paired with this computer, so the link is encrypted.
 
 ## Files
@@ -36,6 +37,8 @@ Open <http://localhost:8000>, then:
 - `settings-file.js`: reads a downloaded settings file, compares it with the board, and gives the commands to restore it (testable in Node).
 - `version.js`: the WB's version (`WB_VERSION`), shown next to the title and written into downloaded logs and settings files. Bump it with every WB change: minor for features, patch for fixes.
 - `ring.js`: a JavaScript copy of the firmware's LED ring layout maths (`lib/ring_map`): clock positions, the signal display, and parsing `RING?` and `RSSI?`. Keep the two in step.
+- `demo-board.js`: the demo's simulated board: the console commands the page uses, answered in the firmware's reply formats (testable in Node). Keep it in step with the firmware's console.
+- `tools/screenshots.sh`: takes the screenshots in [`docs/images/wb/`](../docs/images/wb/) for the [tour](../docs/workbench-tour.md), using the demo board and headless Chrome. `?shot=<card id>` shows just that card, set up to show something. Run it after changing a card.
 - `simulator.js`: the simulator's stick and button patterns, as plain functions of time (testable in Node).
 - `console-client.js`: the protocol client (line framing, one command at a time, reply matching, parsing) and the Web Serial and Web Bluetooth transports. It has no browser dependencies apart from the transports, so it can be tested in Node.
 

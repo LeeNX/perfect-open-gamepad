@@ -31,9 +31,12 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 - **LED ring modes:** a `ringmode` setting chooses what the ring shows: `status` (as before), `signal` (an arc from 12 o'clock, longer for a stronger Bluetooth signal, green, amber or red), `player` (the player number, 1–4 LEDs at 12, 3, 6 and 9 o'clock) or `off`. `PLED <0-4>` sets a player number for testing until a host sends one, and `PLED?` reads it in the HIL's format. Chosen in the WB's LED ring card (WB 0.10.0).
 - **Updates on the LED ring:** while a firmware update arrives, the ring fills with a blue arc as it progresses, with a white LED running round; it turns green when the image is checked, blinks red if the update fails or is aborted, shows the 15 s trial after the restart in amber, then green when the new firmware is kept, or alternate red LEDs if it rolled back. In every ring mode.
 - **Bluetooth signal (RSSI):** `STATS?` now has the HIL's `rssi=` field, and `RSSI?` lists the signal of every Bluetooth link and the smoothed weakest one. A new Bluetooth signal card in the WB charts it over the last 5 minutes, with the ring's colour bands, and downloads it as CSV, for range tests (WB 0.10.0).
+- **WB demo mode and tour:** **Try the demo (no board)**, or `?demo` in the address, connects the WB to a simulated board in the page, so it can be tried without hardware. A [tour of the WB](docs/workbench-tour.md) with screenshots of every card, linked from the README; `workbench/tools/screenshots.sh` retakes them from the demo with headless Chrome (WB 0.11.0).
 - **Licence headers:** every source file carries an SPDX licence header, and `scripts/check.sh` checks for them.
 
 ### Changed
+
+- **WB console:** with "Show polling" unticked, replies to the newer polled commands (`RING?`, `RSSI?`, `PLED?`) no longer fill the log (WB 0.11.0).
 
 - **Hardware inventory:** a photo of the parts box, and entries for the joystick breakout, a loose stick, the 4×4 keypad and an expansion board, from their labels; close-ups of the joystick breakout with its header pin order and potentiometer marking.
 - **First stick:** wiring for the joystick breakout's three 3-pin headers, the switch on GPIO17, and the meter readings: VCC and GND joined across the headers, the X potentiometer about 8.6 kΩ, the switch to GND with its own 10 kΩ pull-up.

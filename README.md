@@ -6,6 +6,10 @@ A breadboard-first, open DIY gamepad/controller project centred on an ESP32-S3 d
 
 This is as much a learning journey as a build: a way to understand what goes into a gamepad, and what commercial and "pro" controllers actually give you for their price. See [the journey](docs/journey.md).
 
+**[POG Workbench](docs/workbench-tour.md):** set up and test the gamepad from a web page, over USB or Bluetooth, with nothing to install: calibrate the stick, line up the LED ring, chart the Bluetooth signal, change settings and update the firmware. It has a demo mode, so you can try it without a board.
+
+[![The POG Workbench's Bluetooth signal card: a chart of signal strength over five minutes in green, amber and red bands](docs/images/wb/wb-card-signal.png)](docs/workbench-tour.md)
+
 This repository is a **planning and prototyping starter**, not a verified hardware design. Board pinouts, joystick module wiring, motor specifications and USB connector routing must be confirmed before building.
 
 ## Project principles
