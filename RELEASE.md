@@ -30,7 +30,7 @@ git push origin main && git push origin v0.0.1
 scripts/release.sh 0.0.1 --push --remote origin --remote gitlab --remote github
 ```
 
-`scripts/release.sh` runs `scripts/check.sh` first (skip with `--no-checks`), and refuses: a dirty tree, an existing tag, an empty `[Unreleased]`, a branch other than `main` (`--allow-branch` to override), a `main` behind the remote's, and no `LICENSE` file. A version with a suffix (`0.0.2-rc1`) is a prerelease.
+`scripts/release.sh` runs `scripts/check.sh` first (skip with `--no-checks`), and refuses: a dirty tree, an existing tag, an empty `[Unreleased]`, a branch other than `main` (`--allow-branch` to override), a `main` behind the remote's, and no `LICENSE` file. A version with a suffix (`0.1.0-rc1`) is a prerelease: it bumps `VERSION` only, and its release notes come from `[Unreleased]`, which keeps its entries for the release itself.
 
 **AI help.** Under the version's heading in the changelog, and so in the release notes, `scripts/release.sh` adds the AI tokens recorded in the `AI-Tokens:` lines of the commits since the last release (prereleases don't count as one), from [`scripts/ai_tokens_total.py`](scripts/ai_tokens_total.py); the dry run shows it. The release commit's own line goes in `RELEASE_TRAILERS` (see [AGENTS.md](AGENTS.md)), for example:
 

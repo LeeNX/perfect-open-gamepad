@@ -19,7 +19,7 @@ This repository is a **planning and prototyping starter**, not a verified hardwa
 | [GitHub](https://github.com/LeeNX/perfect-open-gamepad) | `main` and the release tags. |
 | [GitLab](https://gitlab.com/leet/perfect-open-gamepad) | `main` and the release tags. |
 | [POG Workbench on GitHub Pages](https://leenx.github.io/perfect-open-gamepad/) | The WB from `main`, ready to use, with its demo board. |
-| [POG Workbench on GitLab Pages](https://leet.gitlab.io/perfect-open-gamepad/) | The same. |
+| [POG Workbench on GitLab Pages](https://perfect-open-gamepad-176e4e.gitlab.io/) | The same. |
 
 To take part, see [CONTRIBUTING.md](CONTRIBUTING.md).
 

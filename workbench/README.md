@@ -16,7 +16,7 @@ A browser page for setting up and testing the PoC gamepad; see the [tour with sc
 
 ## Run it
 
-The WB from `main` is hosted on [GitHub Pages](https://leenx.github.io/perfect-open-gamepad/) and [GitLab Pages](https://leet.gitlab.io/perfect-open-gamepad/): open either one, with nothing to install. To run your own copy instead (for example a branch):
+The WB from `main` is hosted on [GitHub Pages](https://leenx.github.io/perfect-open-gamepad/) and [GitLab Pages](https://perfect-open-gamepad-176e4e.gitlab.io/): open either one, with nothing to install. To run your own copy instead (for example a branch):
 
 Web Serial and Web Bluetooth need a desktop browser that has them: **Chrome, Edge or Opera** (both links), or **Firefox** for "COM" only (it has no Web Bluetooth); and only on `localhost` or `https://` pages. See the testing notes below for what has been tried.
 
