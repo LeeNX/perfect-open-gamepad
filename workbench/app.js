@@ -17,11 +17,11 @@ import { STICK_PATTERNS, BUTTON_PATTERNS, CYCLE, CYCLE_LABEL, sample } from './s
 import { readSettingsFile, compareSettings, restoreResult } from './settings-file.js';
 import { Updater, checkImage, sha256Hex, TRIAL_MS } from './ota-client.js';
 import { WB_VERSION } from './version.js';
-import { indexFor, positionOf, parseRing, hourLabel } from './ring.js';
+import { indexFor, positionOf, parseRing, hourLabel, parseRssi, signalLeds, signalBand } from './ring.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON_COUNT = 6;
-const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?', 'RAW?', 'CAL?', 'RING?']);
+const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?', 'RAW?', 'CAL?', 'RING?', 'RSSI?', 'PLED?']);
 
 let client = null;
 let transport = null;
@@ -38,6 +38,9 @@ let fwTimer = null; // refreshes the firmware card when a trial ends
 let linkKind = null; // 'serial' or 'ble'
 let ring = null; // parsed RING? reply, or null if the firmware has no ring commands
 let ringChase = null; // { stop: bool } while a chase runs
+let rssiSupported = false; // the firmware answers RSSI?
+const rssiSamples = []; // { t: ms since epoch, weakest: dBm|null, links }
+const RSSI_WINDOW_MS = 5 * 60 * 1000; // the chart shows the last 5 minutes
 const auto = { timer: null, start: 0, busy: false, mask: 0, x: null, y: null, shown: '', ticks: 0, trail: [] }; // simulator
 const SIM_COMMANDS = new Set(['AXIS', 'PRESS', 'RELEASE']);
 let quietReply = false; // the next reply belongs to a hidden command
@@ -235,6 +238,7 @@ async function disconnect() {
   else if (t) await t.close().catch(() => {});
   if (ringChase) ringChase.stop = true;
   ring = null;
+  rssiSupported = false;
   renderRing();
   setConnectedUi(false);
 }
@@ -281,6 +285,7 @@ async function refreshAll() {
     await refreshStats();
     await refreshCal();
     await refreshRing();
+    await refreshRssi();
     await refreshFirmware();
   }
 }
@@ -506,6 +511,7 @@ function startPolling(intervalMs) {
       ++pollTick;
       if (pollTick % pollEvery === 0) showRaw(parseKeyValues(await send('RAW?')));
       if (cal && cal.capturing) await refreshCal();
+      if (rssiSupported && pollTick % (linkKind === 'serial' ? 3 : 2) === 0) await refreshRssi();
       if (pollTick % 8 === 0) {
         await refreshStats();
         if (ring && !ringChase) await refreshRing(); // a test LED goes out by itself after 15 s
@@ -1299,6 +1305,10 @@ const RING_ERRORS = {
 async function refreshRing() {
   const reply = await send('RING?').catch(() => '');
   ring = parseRing(reply);
+  if (ring) {
+    const pled = /^PLED recv=\d (\d)/.exec(await send('PLED?').catch(() => ''));
+    if (pled) $('ring-player').value = pled[1];
+  }
   renderRing();
 }
 
@@ -1323,6 +1333,7 @@ function renderRing() {
   $('ring-centre').textContent = ring.on ? '' : 'off';
   $('ring-rev').checked = ring.reverse;
   $('ring-on').checked = ring.on;
+  if (loadedSettings.ringmode) $('ring-mode').value = loadedSettings.ringmode;
   for (let p = 0; p < ring.count; p++) {
     const a = (p / ring.count) * 2 * Math.PI;
     const index = indexFor(ring, p);
@@ -1421,8 +1432,8 @@ async function ringStop() {
 async function ringSet(key, value, okText) {
   const reply = await send(`SET ${key} ${value}`).catch((e) => `ERR ${e.message}`);
   ringMessage(reply.startsWith('OK') ? okText : RING_ERRORS[reply] || `SET ${key}: ${reply}`);
+  await refreshSettings().catch(() => {}); // first: the ring card reads ringmode from it
   await refreshRing();
-  await refreshSettings().catch(() => {});
 }
 
 async function ringMakeUp() {
@@ -1434,6 +1445,97 @@ async function ringMakeUp() {
   const index = ring.test;
   await ringSet('ringoff', index, `LED ${index} is now 12 o'clock. Try "Chase clockwise", then Save.`);
   await ringCommand(`RING ${index} 0 64 0`); // keep it lit, in green: it's the top now
+}
+
+// --- Bluetooth signal ----------------------------------------------------------
+
+const RSSI_TOP = -30; // dBm at the top of the chart
+const RSSI_BOTTOM = -100; // and at the bottom
+
+async function refreshRssi() {
+  const reply = await send('RSSI?').catch(() => '');
+  const r = parseRssi(reply);
+  rssiSupported = Boolean(r);
+  if (!r) {
+    $('f-rssi').textContent = client ? 'not in this firmware' : '–';
+    return;
+  }
+  const now = Date.now();
+  rssiSamples.push({ t: now, weakest: r.weakest, links: r.links });
+  while (rssiSamples.length && now - rssiSamples[0].t > RSSI_WINDOW_MS) rssiSamples.shift();
+  renderRssi(r);
+}
+
+function renderRssi(r) {
+  const count = ring ? ring.count : 12;
+  if (r.weakest === null) $('f-rssi').textContent = 'no Bluetooth link';
+  else
+    $('f-rssi').textContent =
+      `${r.weakest} dBm, ${signalBand(r.weakest)} (ring: ${signalLeds(r.weakest, count)} of ${count} LEDs)`;
+  $('f-rssi-links').textContent = r.links.length
+    ? r.links.map((l) => `${l.addr}: ${l.rssi === null ? 'n/a' : `${l.rssi} dBm`}`).join('; ')
+    : 'none';
+  const values = rssiSamples.map((s) => s.weakest).filter((v) => v !== null);
+  $('f-rssi-range').textContent = values.length
+    ? `${Math.min(...values)} to ${Math.max(...values)} dBm, average ${Math.round(values.reduce((a, b) => a + b, 0) / values.length)} dBm`
+    : '–';
+  drawRssi();
+}
+
+// Chart y (5 at the top to 165 at the bottom) for a value in dBm, clamped.
+function rssiY(dbm) {
+  const clamped = Math.max(RSSI_BOTTOM, Math.min(RSSI_TOP, dbm));
+  return ((RSSI_TOP - clamped) / (RSSI_TOP - RSSI_BOTTOM)) * 160 + 5;
+}
+
+function drawRssiGrid() {
+  const grid = $('rssi-grid');
+  grid.replaceChildren();
+  // Bands as the ring colours them, and labelled lines every 10 dBm.
+  for (const [top, bottom, cls] of [
+    [RSSI_TOP, -65, 'band-good'],
+    [-65, -78, 'band-fair'],
+    [-78, RSSI_BOTTOM, 'band-weak'],
+  ]) {
+    const rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', '0');
+    rect.setAttribute('width', '600');
+    rect.setAttribute('y', rssiY(top));
+    rect.setAttribute('height', rssiY(bottom) - rssiY(top));
+    rect.setAttribute('class', cls);
+    grid.append(rect);
+  }
+  for (let d = -40; d >= -90; d -= 10) {
+    const line = document.createElementNS(SVG_NS, 'line');
+    line.setAttribute('x1', '0');
+    line.setAttribute('x2', '600');
+    line.setAttribute('y1', rssiY(d));
+    line.setAttribute('y2', rssiY(d));
+    line.setAttribute('class', 'rssi-gridline');
+    const label = document.createElementNS(SVG_NS, 'text');
+    label.setAttribute('x', '4');
+    label.setAttribute('y', rssiY(d) - 2);
+    label.setAttribute('class', 'rssi-label');
+    label.textContent = `${d} dBm`;
+    grid.append(line, label);
+  }
+}
+
+function drawRssi() {
+  const now = Date.now();
+  const points = rssiSamples
+    .filter((s) => s.weakest !== null)
+    .map((s) => `${(600 - ((now - s.t) / RSSI_WINDOW_MS) * 600).toFixed(1)},${rssiY(s.weakest).toFixed(1)}`);
+  $('rssi-line').setAttribute('points', points.join(' '));
+}
+
+function rssiCsv() {
+  const rows = ['time,weakest_dbm,links'];
+  for (const s of rssiSamples) {
+    const links = s.links.map((l) => `${l.addr}=${l.rssi === null ? 'na' : l.rssi}`).join(' ');
+    rows.push(`${new Date(s.t).toISOString()},${s.weakest === null ? '' : s.weakest},${links}`);
+  }
+  return rows.join('\n') + '\n';
 }
 
 // --- Wiring --------------------------------------------------------------------
@@ -1635,6 +1737,28 @@ function init() {
   $('ring-on').addEventListener('change', (e) =>
     ringSet('ring', e.target.checked ? 1 : 0, e.target.checked ? 'Ring turned on.' : 'Ring turned off.'),
   );
+  $('ring-mode').addEventListener('change', (e) =>
+    ringSet(
+      'ringmode',
+      e.target.value,
+      `The ring now shows: ${e.target.selectedOptions[0].textContent}. Save to keep it.`,
+    ),
+  );
+  $('ring-player').addEventListener('change', async (e) => {
+    if (await ringCommand(`PLED ${e.target.value}`))
+      ringMessage(
+        e.target.value === '0'
+          ? 'No player number. In "Player number" mode, only 12 o\'clock shows, dimly.'
+          : `Player ${e.target.value} set for testing; choose "Player number" under Shows to see it on the ring.`,
+      );
+  });
+  drawRssiGrid();
+  $('btn-rssi-clear').addEventListener('click', () => {
+    rssiSamples.length = 0;
+    drawRssi();
+    $('f-rssi-range').textContent = '–';
+  });
+  $('btn-rssi-csv').addEventListener('click', () => download(`pog-rssi-${fileStamp()}.csv`, rssiCsv(), 'text/csv'));
   $('btn-ring-save').addEventListener('click', async () => {
     const reply = await send('SAVE').catch((e) => `ERR ${e.message}`);
     ringMessage(reply.startsWith('OK') ? 'Saved: the ring keeps this layout after a restart.' : `SAVE: ${reply}`);

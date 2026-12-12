@@ -42,6 +42,8 @@ How it is built:
 - The firmware remembers each slot's version, and the slot it asked to boot, in NVS (namespace `ogfw`), so `FW?` can name both versions and spot a rollback.
 - Test builds `esp32s3-crashtest` and `esp32s3-hangtest` (in `platformio.ini`) crash or hang 8 s after start, to check the rollback.
 
+On a board with the LED ring fitted, the ring shows the update as it happens: progress while the image arrives, green once it's checked, the trial after the restart, and whether the new firmware was kept or rolled back. See [the ring](../firmware/poc-gamepad/README.md#optional-12-led-ring).
+
 ### Image identity
 
 Arduino builds always say "arduino-lib-builder" as their project name in the app description, so that can't tell our images apart. The firmware carries its own marker string instead:

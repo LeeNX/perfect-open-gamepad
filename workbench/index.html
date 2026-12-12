@@ -284,11 +284,56 @@
           <label class="check"><input id="ring-on" type="checkbox" /> Ring fitted</label>
           <button id="btn-ring-save" type="button">Save</button>
         </div>
+        <div class="row">
+          <label data-level="3"
+            >Shows
+            <select id="ring-mode">
+              <option value="status">Status: link colour and stick pointer</option>
+              <option value="signal">Signal: Bluetooth strength</option>
+              <option value="player">Player number</option>
+              <option value="off">Nothing (dark)</option>
+            </select>
+          </label>
+          <label data-level="2"
+            >Test player
+            <select id="ring-player">
+              <option value="0">none</option>
+              <option value="1">1</option>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </label>
+        </div>
         <p id="ring-msg" class="small" role="status">
           To line it up: step through with Next until the LED at the top is lit, press
           <strong>Lit LED is 12 o'clock</strong>, then <strong>Chase clockwise</strong>. If the chase runs
           anticlockwise, tick <strong>Chain runs anticlockwise</strong>. Then <strong>Save</strong>.
         </p>
+      </section>
+
+      <section id="card-signal" class="card wide" aria-labelledby="h-signal" data-level="1">
+        <h2 id="h-signal">Bluetooth signal</h2>
+        <p class="small">
+          How strongly the board receives each Bluetooth host (RSSI, in dBm: closer to 0 is stronger). Walk away with
+          the host, or move the board, and watch the line. The ring's <em>Signal</em> mode shows the weakest link.
+        </p>
+        <svg id="rssi-chart" viewBox="0 0 600 170" preserveAspectRatio="none" aria-label="Signal strength over time">
+          <g id="rssi-grid"></g>
+          <polyline id="rssi-line" class="rssi-line"></polyline>
+        </svg>
+        <dl class="facts">
+          <dt>Weakest link now</dt>
+          <dd id="f-rssi">–</dd>
+          <dt>Links</dt>
+          <dd id="f-rssi-links">–</dd>
+          <dt>Over the chart</dt>
+          <dd id="f-rssi-range">–</dd>
+        </dl>
+        <div class="row">
+          <button id="btn-rssi-clear" type="button">Clear chart</button>
+          <button id="btn-rssi-csv" type="button">Download CSV</button>
+        </div>
       </section>
 
       <section id="card-settings" class="card" aria-labelledby="h-settings" data-level="1">
