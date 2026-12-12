@@ -34,6 +34,26 @@ Off by default (on in the `esp32s3-rig` build). When on, the whole ring shows th
 2. Turn it on: `SET ring 1`, or tick "Ring fitted" in the WB's LED ring card.
 3. Line it up once it's mounted, in the WB's LED ring card or on the console: `RING <n>` lights LED `n` on the chain (0 = first after DI) for 15 s; `SET ringoff <n>` makes the LED at the top 12 o'clock, and `SET ringrev 1` if the stick pointer then moves the wrong way round. `SAVE` keeps it.
 
+What the ring shows is the `ringmode` setting (the WB's LED ring card has a menu):
+
+| Mode | Shows |
+|---|---|
+| `status` | The link colour dimly on every LED, brighter while a button is held, and the LED nearest the stick direction in white |
+| `signal` | Bluetooth signal strength: an arc from 12 o'clock, 1 LED at −90 dBm or weaker up to all 12 at −40 dBm or stronger; green from −65 dBm, amber from −78, red below. With several links, the weakest. With no Bluetooth link, 12 o'clock blinks red |
+| `player` | The player number: 1–4 white LEDs at 12, 3, 6 and 9 o'clock. With none, 12 o'clock only, dimly. For now set with `PLED <n>`; later sent by the host (SInput) |
+| `off` | Nothing (the `LED` override and `RING` test still show) |
+
+Firmware updates show on the ring in every mode, `off` included:
+
+| Update phase | Ring |
+|---|---|
+| Receiving | A blue arc filling clockwise from 12 o'clock with progress, and a white LED running round |
+| Checked, restarting into it | All green |
+| Failed or aborted | Red, blinking, for 3 s |
+| On trial after the restart (15 s) | An amber arc filling as the trial runs, and a slower amber LED running round |
+| Kept | Green for 2 s |
+| Rolled back | Alternate LEDs red for 5 s |
+
 The pin (GPIO21) and LED count (12) are build flags; `POC_RING_ENABLED` and `POC_RING_OFFSET` only set the defaults for `ring` and `ringoff`.
 
 Brightness is deliberately low: a 12-LED ring at full white can draw over 0.5 A, which is more than a USB port or the board's regulator should be asked to supply. WS2812 LEDs powered at 5 V sometimes miss a 3.3 V data signal; if the ring flickers or shows the wrong colours, try powering it from 3.3 V (dimmer, but usually reliable for a few LEDs at low brightness).
@@ -147,6 +167,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 | `ring` | 0 (1 in `esp32s3-rig`) | 0 or 1: LED ring fitted and shown | Immediately |
 | `ringoff` | 0 | 0–11: the ring LED (by its place on the chain) at 12 o'clock | Immediately |
 | `ringrev` | 0 | 0 or 1: the ring's chain runs anticlockwise | Immediately |
+| `ringmode` | `status` | What the ring shows: `status`, `signal`, `player` or `off` (see [the ring](#optional-12-led-ring)) | Immediately |
 | `outmode` | `auto` | `auto` (USB if connected, else BLE), `usb`, `ble` | Immediately |
 | `dzinner` | 40 | 0–500 per mille of stick travel: inner dead zone, reads as centred | Immediately |
 | `dzouter` | 20 | 0–500 per mille: outer edge where the output is already full | Immediately |
@@ -163,7 +184,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 
 ```
 SETTINGS?
-SETTINGS ledpin=48 ledbright=32 ring=0 ringoff=0 ringrev=0 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
+SETTINGS ledpin=48 ledbright=32 ring=0 ringoff=0 ringrev=0 ringmode=status outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
 SET ledbright 8
 OK
 SET blename Test Pad

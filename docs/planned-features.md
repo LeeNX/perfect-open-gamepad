@@ -18,6 +18,7 @@ Steps and limits:
 
 - **Done:** the NimBLE library kept 3 bonds by default; the firmware now keeps 8 (5 slots plus room for test hosts), and 40 notification subscriptions to go with them. They are set as `-DMYNEWT_VAL_BLE_STORE_MAX_BONDS=8` and `-DMYNEWT_VAL_BLE_STORE_MAX_CCCDS=40`, because the Arduino core's `sdkconfig.h` already defines `CONFIG_BT_NIMBLE_MAX_BONDS` (as 3), so a `-DCONFIG_BT_NIMBLE_MAX_BONDS` flag is overridden. Each bond uses a little NVS.
 - Store slot → host identity address, plus a user-set label, in NVS.
+- **Default labels from the host:** after a host connects, read its GAP Device Name characteristic (most desktop and Android hosts publish one) and use it as the slot's label until the user sets one.
 - Console commands, following the HIL's `ALLOW`/`BAN`/`BONDS?` style (new ones become HIL candidates in [command-set.md](command-set.md)):
   - `HOSTS?`: `HOSTS active=<n> 1=<addr>/<label>/<bonded> 2=… ` (one line, like `SLOTS?`)
   - `HOST <n>`: switch to slot n (disconnect the current host, reconnect to n)
@@ -44,10 +45,10 @@ The 12-LED ring (WS2812-type, on hand) as a clock face. One thing is shown at a 
 | Information | LEDs | Colour | When |
 |---|---|---|---|
 | Host slot | 1–5 LEDs from 12 o'clock | Blue; green for USB | Blinking while waiting for that host; solid for 2 s on connect; fast white blink while pairing |
-| Player number | 1–4 LEDs at 12, 3, 6 and 9 o'clock | White | When the host assigns one (see note) |
+| Player number | 1–4 LEDs at 12, 3, 6 and 9 o'clock | White | **Built** as `ringmode player`, set by `PLED` for now; from the host with SInput |
 | Profile number | 1–N LEDs | Each profile's own colour | For 2 s after switching profile |
 | Battery level | Arc of 1–12 LEDs | Green → amber → red | On request (button hold or WB), at start-up; red blink when low |
-| Signal strength (RSSI) | Arc of 0–4 LEDs ("bars") | Cyan | On request, and in config mode |
+| Signal strength (RSSI) | Arc of 1–12 LEDs from 12 o'clock | Green, amber, red by strength | **Built** as `ringmode signal` (weakest link); later also on request and in config mode |
 | Config mode | All 12, slow breathing | Purple | While in config mode |
 | Error | Alternate LEDs | Red | Failed update, rolled back, low battery shutdown |
 

@@ -5,8 +5,9 @@
 
 #include <Adafruit_NeoPixel.h>
 
+#include "ble_output.h"
+#include "fw_update.h"
 #include "ring_map.h"
-#include "settings.h"
 
 #ifndef POC_BOARD_LED_PIN
 #define POC_BOARD_LED_PIN 48
@@ -37,6 +38,8 @@ uint32_t overrideColour = 0;
 bool ringOn = false;
 bool ringStarted = false;  // ring.begin() called: the pin is driven
 ringmap::Layout ringLayout{POC_RING_COUNT, 0, false};
+RingMode ringMode = RingMode::Status;
+uint8_t player = 0;
 int ringTestIndex = -1;
 uint32_t ringTestColour = 0;
 uint32_t ringTestStartMs = 0;
@@ -52,13 +55,102 @@ uint32_t linkColour(LinkStatus link, uint8_t level) {
 
 uint32_t white(uint8_t level) { return Adafruit_NeoPixel::Color(level, level, level); }
 
-void updateRing(LinkStatus link, const GamepadState &state, bool blinkOn) {
+void showStatus(LinkStatus link, const GamepadState &state, bool blinkOn) {
     bool pressed = state.buttons != 0;
     uint32_t base = (link == LinkStatus::Waiting && !blinkOn) ? 0 : linkColour(link, pressed ? kLevelOn : kLevelDim);
     ring.fill(base);
 
     int position = ringmap::stickPosition(state.lx, state.ly, POC_RING_COUNT, kPointerThreshold);
     if (position >= 0) ring.setPixelColor(ringmap::indexFor(ringLayout, position), white(kLevelOn));
+}
+
+void showSignal(bool blinkOn) {
+    ring.clear();
+    int rssi = bleOutputWeakestRssi();
+    int lit = ringmap::signalLeds(rssi, POC_RING_COUNT);
+    if (lit == 0) {
+        if (blinkOn) ring.setPixelColor(ringmap::indexFor(ringLayout, 0), Adafruit_NeoPixel::Color(kLevelOn, 0, 0));
+        return;
+    }
+    uint32_t colour;
+    switch (ringmap::signalBand(rssi)) {
+        case 0: colour = Adafruit_NeoPixel::Color(0, kLevelOn, 0); break;
+        case 1: colour = Adafruit_NeoPixel::Color(kLevelOn, kLevelOn / 2, 0); break;
+        default: colour = Adafruit_NeoPixel::Color(kLevelOn, 0, 0); break;
+    }
+    for (int p = 0; p < lit; ++p) ring.setPixelColor(ringmap::indexFor(ringLayout, p), colour);
+}
+
+void showPlayer(LinkStatus link) {
+    ring.clear();
+    if (player == 0) {
+        ring.setPixelColor(ringmap::indexFor(ringLayout, 0), linkColour(link, kLevelDim));
+        return;
+    }
+    for (int p = 0; p < POC_RING_COUNT; ++p) {
+        if (ringmap::playerLit(p, POC_RING_COUNT, player))
+            ring.setPixelColor(ringmap::indexFor(ringLayout, p), white(kLevelOn));
+    }
+}
+
+// Firmware updates, in every ring mode: returns true when it drew something.
+//   receiving : blue arc filling with progress, a white LED running round
+//   ready     : all green until the restart
+//   failed    : red, blinking, for 3 s
+//   on trial  : amber arc filling as the trial runs, a slower amber runner
+//   kept      : green for 2 s
+//   rolled back: alternate LEDs red for 5 s
+bool showFirmware(uint32_t nowMs, bool blinkOn) {
+    const uint8_t n = POC_RING_COUNT;
+    auto at = [](int position) { return ringmap::indexFor(ringLayout, position); };
+    uint32_t eventMs = 0;
+    FwEvent event = fwLastEvent(eventMs);
+    uint32_t since = nowMs - eventMs;
+    ring.clear();
+    if (otaReceiving()) {
+        int lit = ringmap::progressLeds(otaPosition(), otaTotal(), n);
+        for (int p = 0; p < lit; ++p) ring.setPixelColor(at(p), Adafruit_NeoPixel::Color(0, 0, kLevelOn));
+        ring.setPixelColor(at(ringmap::runnerPosition(nowMs, 80, n)), white(kLevelOn));
+        return true;
+    }
+    if (event == FwEvent::Ready) {
+        ring.fill(Adafruit_NeoPixel::Color(0, kLevelOn, 0));
+        return true;
+    }
+    if (event == FwEvent::Failed && since < 3000) {
+        if (blinkOn) ring.fill(Adafruit_NeoPixel::Color(kLevelOn, 0, 0));
+        return true;
+    }
+    if (event == FwEvent::RolledBack && since < 5000) {
+        for (int p = 0; p < n; p += 2) ring.setPixelColor(at(p), Adafruit_NeoPixel::Color(kLevelOn, 0, 0));
+        return true;
+    }
+    if (fwOnTrial()) {
+        uint32_t amberDim = Adafruit_NeoPixel::Color(kLevelDim, kLevelDim / 2, 0);
+        int lit = ringmap::progressLeds(kTrialMs - fwTrialLeftMs(nowMs), kTrialMs, n);
+        for (int p = 0; p < lit; ++p) ring.setPixelColor(at(p), amberDim);
+        ring.setPixelColor(at(ringmap::runnerPosition(nowMs, 150, n)),
+                           Adafruit_NeoPixel::Color(kLevelOn, kLevelOn / 2, 0));
+        return true;
+    }
+    if (event == FwEvent::Kept && since < 2000) {
+        ring.fill(Adafruit_NeoPixel::Color(0, kLevelOn, 0));
+        return true;
+    }
+    return false;
+}
+
+void updateRing(LinkStatus link, const GamepadState &state, bool blinkOn) {
+    if (showFirmware(millis(), blinkOn)) {
+        ring.show();
+        return;
+    }
+    switch (ringMode) {
+        case RingMode::Signal: showSignal(blinkOn); break;
+        case RingMode::Player: showPlayer(link); break;
+        case RingMode::Off: ring.clear(); break;
+        default: showStatus(link, state, blinkOn); break;
+    }
     ring.show();
 }
 
@@ -71,6 +163,7 @@ void statusLedBegin() {
     boardLed.setPixelColor(0, white(kLevelDim));  // boot indicator
     boardLed.show();
     statusLedSetRing(settings().ringOn, settings().ringOff, settings().ringRev);
+    statusLedSetRingMode(settings().ringMode);
     if (ringOn) {
         ring.fill(white(kLevelDim));
         ring.show();
@@ -107,7 +200,7 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
     if (overrideOn) {
         ring.fill(overrideColour);
         ring.show();
-    } else if (ringTestIndex >= 0) {
+    } else if (ringTestIndex >= 0 && !otaReceiving()) {
         ring.clear();
         ring.setPixelColor(ringTestIndex, ringTestColour);
         ring.show();
@@ -146,6 +239,16 @@ void statusLedSetRing(bool on, uint8_t offset, bool reverse) {
     }
     ringOn = on;
 }
+
+void statusLedSetRingMode(RingMode mode) { ringMode = mode; }
+
+void statusLedShowNow() {
+    lastUpdateMs = millis() - kUpdateIntervalMs;
+    if (ringOn && !overrideOn && showFirmware(millis(), true)) ring.show();
+}
+
+void statusLedSetPlayer(uint8_t n) { player = n; }
+uint8_t statusLedPlayer() { return player; }
 
 uint8_t statusLedRingPin() { return POC_RING_PIN; }
 uint8_t statusLedRingCount() { return POC_RING_COUNT; }

@@ -92,10 +92,10 @@ Print *io = nullptr;  // reply target for the command being handled
 // Minimum access level for each command; unknown commands need level 0 so
 // they get "ERR unknown" rather than "ERR denied".
 uint8_t requiredLevel(const char *c) {
-    static const char *const read[] = {"ID?",     "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",
-                                       "CONFIG?", "NAME?", "ADDR?",  "BONDS?", "LED?",   "TEMP?",     "STATS?",
-                                       "CAL?",    "RAW?",  "SLOTS?", "FW?",    "OTA?",   "TASKS?",    "RING?"};
-    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW", "LED", "RING"};
+    static const char *const read[] = {"ID?",    "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",  "CONFIG?",
+                                       "NAME?",  "ADDR?", "BONDS?", "LED?",   "TEMP?",  "STATS?",    "CAL?", "RAW?",
+                                       "SLOTS?", "FW?",   "OTA?",   "TASKS?", "RING?",  "RSSI?",     "PLED?"};
+    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW", "LED", "RING", "PLED"};
     static const char *const admin[] = {"SET",          "SAVE",       "DEFAULTS", "REBOOT", "NAME",
                                         "FACTORYRESET", "CLEARBONDS", "CAL",      "BOOT",   "OTA"};
     for (const char *k : admin)
@@ -108,6 +108,7 @@ uint8_t requiredLevel(const char *c) {
 }
 
 bool active = POC_DEBUG_DEFAULT;
+bool playerChanged = false;  // PLED set since the last PLED?
 GamepadState serialState;
 GamepadState effectiveState;  // what is being sent, from debugApply()
 
@@ -233,11 +234,13 @@ void printHelp() {
     reply("# HIL-compatible: CONN? CONFIG? NAME? NAME ADDR? BONDS? CLEARBONDS FACTORYRESET LED? TEMP? STATS? TASKS?");
     reply("# LED ON|OFF | LED <r> <g> <b> (control; held until the next other command)");
     reply("# RING? (read) | RING <index> [<r> <g> <b>] | RING OFF (control; one ring LED for 15 s)");
+    reply("# RSSI? (read: each Bluetooth link's signal) | PLED? (read) | PLED <0-4> (control: test player number)");
     reply("# LINK? (USB/BLE detail)");
     reply("# PRESS <1-6> | RELEASE <1-6> | AXIS <x|y> <-32767..32767> | RESET");
     reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
     reply("# keys: ledpin ledbright outmode(auto|usb|ble) dbgdefault nus blename");
     reply("#       ring (0|1) ringoff (LED index at 12 o'clock) ringrev (0|1: chain anticlockwise)");
+    reply("#       ringmode (status|signal|player|off)");
     reply("#       nusdefault(0-2) pinctrl pinadmin (4-16 letters/digits, - to clear)");
     reply("#       dzinner dzouter (0-500 per mille) dzmode(radial|axial) curve(0-100)");
     reply("#       invx invy swapxy (0|1): reverse X or Y, swap the axes");
@@ -531,11 +534,63 @@ void handle(char *cmdLine) {
     }
 
     if (!strcmp(c, "STATS?")) {
-        // A subset of HIL's STATS? fields, with the same names.
-        io->printf("STATS up=%lu reset=%s temp=%.1f heap=%lu heap_min=%lu conn=%d reports=%lu\n",
+        // A subset of HIL's STATS? fields, with the same names. rssi: the first
+        // Bluetooth link's, as on the HIL (RSSI? lists every link).
+        char rssi[8];
+        int r = bleOutputRssi();
+        if (r == kRssiNone)
+            strlcpy(rssi, "na", sizeof rssi);
+        else
+            snprintf(rssi, sizeof rssi, "%d", r);
+        io->printf("STATS up=%lu reset=%s temp=%.1f heap=%lu heap_min=%lu conn=%d reports=%lu rssi=%s\n",
                    static_cast<unsigned long>(millis()), resetReasonName(), temperatureRead(),
                    static_cast<unsigned long>(ESP.getFreeHeap()), static_cast<unsigned long>(ESP.getMinFreeHeap()),
-                   activeLinkName()[0] != 'n', static_cast<unsigned long>(pocReportsSent()));
+                   activeLinkName()[0] != 'n', static_cast<unsigned long>(pocReportsSent()), rssi);
+        return;
+    }
+
+    if (!strcmp(c, "RSSI?")) {
+        // RSSI weakest=<dBm|na> [<addr>=<dBm|na> ...]: every Bluetooth link,
+        // and the smoothed weakest one the ring's signal mode shows.
+        BlePeerRssi list[4];
+        size_t count = bleOutputPeers(list, 4);
+        int weakest = bleOutputWeakestRssi();
+        if (weakest == kRssiNone)
+            io->print("RSSI weakest=na");
+        else
+            io->printf("RSSI weakest=%d", weakest);
+        for (size_t i = 0; i < count; ++i) {
+            if (list[i].rssi == kRssiNone)
+                io->printf(" %s=na", list[i].addr);
+            else
+                io->printf(" %s=%d", list[i].addr, list[i].rssi);
+        }
+        io->print("\n");
+        return;
+    }
+
+    if (!strcmp(c, "PLED?")) {
+        // As the HIL's sinput PLED?: recv=1 when set since the last query.
+        io->printf("PLED recv=%d %u\n", playerChanged, statusLedPlayer());
+        playerChanged = false;
+        return;
+    }
+
+    if (!strcmp(c, "PLED")) {
+        // PLED <0-4>: the player number for the ring's player mode, until a
+        // host sends one (SInput) or the board restarts. 0 = none.
+        long v;
+        if (n != 2 || !parseInt(t[1], v)) {
+            reply("ERR args");
+            return;
+        }
+        if (v < 0 || v > 4) {
+            reply("ERR range");
+            return;
+        }
+        statusLedSetPlayer(static_cast<uint8_t>(v));
+        playerChanged = true;
+        reply("OK");
         return;
     }
 
@@ -840,6 +895,7 @@ void handle(char *cmdLine) {
             err = otaEnd(slot);
             if (!err) {
                 io->printf("OK slot=%d restarting\n", slot);
+                statusLedShowNow();  // green: checked, restarting into it
                 delay(500);
                 ESP.restart();
             }

@@ -70,6 +70,52 @@ void test_stick_at_rest_shows_nothing() {
     TEST_ASSERT_EQUAL_INT(-1, stickPosition(32767, 0, 0, 8000));
 }
 
+void test_signal_leds() {
+    TEST_ASSERT_EQUAL_INT(0, signalLeds(kSignalNone, 12));
+    TEST_ASSERT_EQUAL_INT(1, signalLeds(-100, 12));
+    TEST_ASSERT_EQUAL_INT(1, signalLeds(-90, 12));
+    TEST_ASSERT_EQUAL_INT(12, signalLeds(-40, 12));
+    TEST_ASSERT_EQUAL_INT(12, signalLeds(-20, 12));
+    TEST_ASSERT_EQUAL_INT(7, signalLeds(-65, 12));  // half way: 1 + 5.5 rounded
+    for (int r = -95; r < -35; ++r) TEST_ASSERT_TRUE(signalLeds(r, 12) <= signalLeds(r + 1, 12));
+}
+
+void test_signal_band() {
+    TEST_ASSERT_EQUAL_INT(0, signalBand(-50));
+    TEST_ASSERT_EQUAL_INT(0, signalBand(-65));
+    TEST_ASSERT_EQUAL_INT(1, signalBand(-70));
+    TEST_ASSERT_EQUAL_INT(2, signalBand(-85));
+}
+
+void test_player_positions() {
+    // Player 2 on a 12-LED ring: 12 and 3 o'clock.
+    TEST_ASSERT_TRUE(playerLit(0, 12, 2));
+    TEST_ASSERT_TRUE(playerLit(3, 12, 2));
+    TEST_ASSERT_FALSE(playerLit(6, 12, 2));
+    TEST_ASSERT_FALSE(playerLit(1, 12, 2));
+    // Player 4: all four quarters; none: nothing.
+    int lit = 0;
+    for (int p = 0; p < 12; ++p) lit += playerLit(p, 12, 4);
+    TEST_ASSERT_EQUAL_INT(4, lit);
+    for (int p = 0; p < 12; ++p) TEST_ASSERT_FALSE(playerLit(p, 12, 0));
+}
+
+void test_progress_leds() {
+    TEST_ASSERT_EQUAL_INT(0, progressLeds(0, 735520, 12));
+    TEST_ASSERT_EQUAL_INT(1, progressLeds(1, 735520, 12));  // any progress shows
+    TEST_ASSERT_EQUAL_INT(6, progressLeds(735520 / 2, 735520, 12));
+    TEST_ASSERT_EQUAL_INT(12, progressLeds(735519, 735520, 12));
+    TEST_ASSERT_EQUAL_INT(12, progressLeds(735520, 735520, 12));
+    TEST_ASSERT_EQUAL_INT(0, progressLeds(10, 0, 12));
+}
+
+void test_runner_moves_and_wraps() {
+    TEST_ASSERT_EQUAL_INT(0, runnerPosition(0, 80, 12));
+    TEST_ASSERT_EQUAL_INT(1, runnerPosition(80, 80, 12));
+    TEST_ASSERT_EQUAL_INT(0, runnerPosition(80 * 12, 80, 12));
+    TEST_ASSERT_EQUAL_INT(0, runnerPosition(1000, 0, 12));
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_no_offset_is_identity);
@@ -80,5 +126,10 @@ int main(int, char **) {
     RUN_TEST(test_each_position_is_one_led);
     RUN_TEST(test_stick_directions);
     RUN_TEST(test_stick_at_rest_shows_nothing);
+    RUN_TEST(test_signal_leds);
+    RUN_TEST(test_signal_band);
+    RUN_TEST(test_player_positions);
+    RUN_TEST(test_progress_leds);
+    RUN_TEST(test_runner_moves_and_wraps);
     return UNITY_END();
 }

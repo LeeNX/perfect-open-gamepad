@@ -107,6 +107,7 @@ void loop() {
 
     uint32_t now = millis();
     fwPoll(now);
+    bleOutputPoll(now);
     otaBlePoll();
     if (now - lastPollMs < kPollIntervalMs) {
         return;

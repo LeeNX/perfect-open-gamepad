@@ -41,6 +41,38 @@ export function parseRing(line) {
   };
 }
 
+// Signal display, as the firmware's ringmap::signalLeds: LEDs lit for an RSSI.
+export const SIGNAL_WEAK_DBM = -90;
+export const SIGNAL_STRONG_DBM = -40;
+export function signalLeds(rssi, count) {
+  if (!count || rssi === null || rssi === undefined) return 0;
+  if (rssi <= SIGNAL_WEAK_DBM) return 1;
+  if (rssi >= SIGNAL_STRONG_DBM) return count;
+  const f = (rssi - SIGNAL_WEAK_DBM) / (SIGNAL_STRONG_DBM - SIGNAL_WEAK_DBM);
+  return Math.min(count, Math.max(1, 1 + Math.round(f * (count - 1))));
+}
+
+// Colour band, as ringmap::signalBand: good, fair or weak.
+export function signalBand(rssi) {
+  return rssi >= -65 ? 'good' : rssi >= -78 ? 'fair' : 'weak';
+}
+
+// Parse "RSSI weakest=-70 aa:bb:cc:dd:ee:ff=-70 11:22:33:44:55:66=na".
+export function parseRssi(line) {
+  if (!/^RSSI /.test(line)) return null;
+  const num = (v) => (v === 'na' || v === undefined ? null : Number(v));
+  const out = { weakest: null, links: [] };
+  for (const part of line.slice(5).trim().split(/\s+/)) {
+    const eq = part.lastIndexOf('=');
+    if (eq < 0) continue;
+    const key = part.slice(0, eq);
+    const value = part.slice(eq + 1);
+    if (key === 'weakest') out.weakest = num(value);
+    else out.links.push({ addr: key, rssi: num(value) });
+  }
+  return out;
+}
+
 // Clock-face label for a position on a ring of `count` LEDs ("12", "3", …),
 // or "" between the hours.
 export function hourLabel(position, count) {

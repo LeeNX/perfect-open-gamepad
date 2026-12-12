@@ -46,6 +46,7 @@ Settings makeDefaults() {
     s.ringOn = POC_RING_ENABLED;
     s.ringOff = POC_RING_OFFSET % POC_RING_COUNT;
     s.ringRev = false;
+    s.ringMode = RingMode::Status;
     s.outMode = OutputMode::Auto;
     s.stick = stickcal::defaults();
     s.calValid = false;
@@ -85,6 +86,15 @@ bool parseBool(const char *s, bool &out) {
     return false;
 }
 
+const char *ringModeName(RingMode m) {
+    switch (m) {
+        case RingMode::Signal: return "signal";
+        case RingMode::Player: return "player";
+        case RingMode::Off: return "off";
+        default: return "status";
+    }
+}
+
 const char *dzModeName(stickcal::DeadzoneMode m) { return m == stickcal::DeadzoneMode::Axial ? "axial" : "radial"; }
 
 bool reservedPin(long pin) {
@@ -96,6 +106,7 @@ void applyLive() {
     if (statusLedBoardPin() != current.ledPin) statusLedSetBoardPin(current.ledPin);
     statusLedSetBrightness(current.ledBright);
     statusLedSetRing(current.ringOn, current.ringOff, current.ringRev);
+    statusLedSetRingMode(current.ringMode);
 }
 
 }  // namespace
@@ -112,6 +123,7 @@ void settingsLoad() {
             current.ringOn = p.getBool("ring", current.ringOn);
             current.ringOff = p.getUChar("ringoff", current.ringOff);
             current.ringRev = p.getBool("ringrev", current.ringRev);
+            current.ringMode = static_cast<RingMode>(p.getUChar("ringmode", static_cast<uint8_t>(current.ringMode)));
             current.outMode = static_cast<OutputMode>(p.getUChar("outmode", static_cast<uint8_t>(current.outMode)));
             current.stick.innerPermille = p.getUShort("dzinner", current.stick.innerPermille);
             current.stick.outerPermille = p.getUShort("dzouter", current.stick.outerPermille);
@@ -142,6 +154,8 @@ void settingsLoad() {
     if (reservedPin(current.ledPin) || current.ledPin > 48) current.ledPin = POC_BOARD_LED_PIN;
     if (current.ledBright == 0) current.ledBright = POC_LED_BRIGHTNESS;
     if (current.ringOff >= POC_RING_COUNT) current.ringOff = 0;
+    if (static_cast<uint8_t>(current.ringMode) > static_cast<uint8_t>(RingMode::Off))
+        current.ringMode = RingMode::Status;
     if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble))
         current.outMode = OutputMode::Auto;
     if (current.nusDefault > kLevelControl) current.nusDefault = kLevelRead;
@@ -165,8 +179,8 @@ bool settingsSave() {
         p.putUChar("schema", kSchemaVersion) && p.putUChar("ledpin", current.ledPin) &&
         p.putUChar("ledbright", current.ledBright) && p.putUChar("outmode", static_cast<uint8_t>(current.outMode)) &&
         p.putBool("ring", current.ringOn) && p.putUChar("ringoff", current.ringOff) &&
-        p.putBool("ringrev", current.ringRev) && p.putUShort("dzinner", current.stick.innerPermille) &&
-        p.putUShort("dzouter", current.stick.outerPermille) &&
+        p.putBool("ringrev", current.ringRev) && p.putUChar("ringmode", static_cast<uint8_t>(current.ringMode)) &&
+        p.putUShort("dzinner", current.stick.innerPermille) && p.putUShort("dzouter", current.stick.outerPermille) &&
         p.putUChar("dzmode", static_cast<uint8_t>(current.stick.mode)) && p.putUChar("curve", current.stick.curve) &&
         p.putBool("swapxy", current.stick.swapXY) && p.putBool("invx", current.stick.invertX) &&
         p.putBool("invy", current.stick.invertY) && p.putBool("calok", current.calValid) &&
@@ -210,6 +224,17 @@ SetResult settingsSet(const char *key, const char *value) {
             current.ringOn = b;
         else
             current.ringRev = b;
+    } else if (!strcasecmp(key, "ringmode")) {
+        if (!strcasecmp(value, "status"))
+            current.ringMode = RingMode::Status;
+        else if (!strcasecmp(value, "signal"))
+            current.ringMode = RingMode::Signal;
+        else if (!strcasecmp(value, "player"))
+            current.ringMode = RingMode::Player;
+        else if (!strcasecmp(value, "off"))
+            current.ringMode = RingMode::Off;
+        else
+            return SetResult::BadValue;
     } else if (!strcasecmp(key, "ringoff")) {
         if (!parseLong(value, n) || n < 0 || n >= POC_RING_COUNT) return SetResult::BadValue;
         current.ringOff = static_cast<uint8_t>(n);
@@ -300,6 +325,8 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
         snprintf(out, outLen, "%u", current.ringOff);
     else if (!strcasecmp(key, "ringrev"))
         snprintf(out, outLen, "%d", current.ringRev);
+    else if (!strcasecmp(key, "ringmode"))
+        snprintf(out, outLen, "%s", ringModeName(current.ringMode));
     else if (!strcasecmp(key, "outmode"))
         snprintf(out, outLen, "%s", outModeName(current.outMode));
     else if (!strcasecmp(key, "dzinner"))
@@ -335,13 +362,14 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
 
 void settingsPrintAll(Print &out) {
     out.printf(
-        "SETTINGS ledpin=%u ledbright=%u ring=%d ringoff=%u ringrev=%d outmode=%s dzinner=%u dzouter=%u dzmode=%s "
+        "SETTINGS ledpin=%u ledbright=%u ring=%d ringoff=%u ringrev=%d ringmode=%s outmode=%s dzinner=%u dzouter=%u "
+        "dzmode=%s "
         "curve=%u "
         "invx=%d invy=%d swapxy=%d dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
         current.ledPin, current.ledBright, current.ringOn, current.ringOff, current.ringRev,
-        outModeName(current.outMode), current.stick.innerPermille, current.stick.outerPermille,
-        dzModeName(current.stick.mode), current.stick.curve, current.stick.invertX, current.stick.invertY,
-        current.stick.swapXY, current.debugDefault, current.nusEnabled, current.nusDefault,
+        ringModeName(current.ringMode), outModeName(current.outMode), current.stick.innerPermille,
+        current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve, current.stick.invertX,
+        current.stick.invertY, current.stick.swapXY, current.debugDefault, current.nusEnabled, current.nusDefault,
         current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty, current.bleName);
 }
 

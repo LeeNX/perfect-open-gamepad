@@ -24,6 +24,11 @@ export const SETTING_ROWS = [
   { key: 'ring', label: 'LED ring fitted', values: { 0: 'no', 1: 'yes' } },
   { key: 'ringoff', label: "LED ring: LED at 12 o'clock" },
   { key: 'ringrev', label: 'LED ring: chain anticlockwise', values: { 0: 'no', 1: 'yes' } },
+  {
+    key: 'ringmode',
+    label: 'LED ring shows',
+    values: { status: 'status', signal: 'Bluetooth signal', player: 'player number', off: 'nothing' },
+  },
   { key: 'nus', label: 'Bluetooth console (NUS)', values: { 0: 'off', 1: 'on' } },
   {
     key: 'nusdefault',
