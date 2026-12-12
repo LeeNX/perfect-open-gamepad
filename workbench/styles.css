@@ -592,6 +592,10 @@ dialog#restore-dialog::backdrop {
   color: var(--on);
 }
 
+.project-links {
+  margin: -6px 0 12px;
+  color: var(--muted);
+}
 .wb-version {
   font-size: 0.8rem;
   font-weight: 400;

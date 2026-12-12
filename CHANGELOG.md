@@ -39,6 +39,7 @@ The first release since the proof of concept first ran: a sixth button and stick
 
 #### POG Workbench
 
+- The WB links back to the project (GitHub, GitLab, releases and the WB tour) at the top and bottom of the page, so people opening a shared Pages link can find the rest.
 - **WB demo mode and tour:** **Try the demo (no board)**, or `?demo` in the address, connects the WB to a simulated board in the page, so it can be tried without hardware. A [tour of the WB](docs/workbench-tour.md) with screenshots of every card, linked from the README; `workbench/tools/screenshots.sh` retakes them from the demo with headless Chrome (WB 0.11.0).
 - **WB on the web:** the WB is published from `main` on [GitHub Pages](https://leenx.github.io/perfect-open-gamepad/) and [GitLab Pages](https://perfect-open-gamepad-176e4e.gitlab.io/), so it can be opened, or its demo tried, without running a server (`scripts/build-pages.sh`, `.github/workflows/pages.yml`, GitLab's `pages` job).
 
