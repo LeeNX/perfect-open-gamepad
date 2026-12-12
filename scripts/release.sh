@@ -134,6 +134,7 @@ echo "Current: $current   New: $version   Tag: $tag   Remote(s): ${remotes[*]}"
 if $dry_run; then
   echo "(dry run) would: run scripts/check.sh, write VERSION, move CHANGELOG [Unreleased] to [$version] - $today," \
     "commit 'Release $tag', tag $tag"
+  echo "(dry run) release notes would start with: $(python3 scripts/ai_tokens_total.py --markdown)"
   exit 0
 fi
 
@@ -144,11 +145,15 @@ fi
 
 printf '%s\n' "$version" > VERSION
 
-python3 - "$version" "$today" <<'PY'
+# The AI tokens recorded since the last release (AGENTS.md), as a paragraph
+# under the version's heading, so the release notes carry it.
+ai_help="$(python3 scripts/ai_tokens_total.py --markdown)"
+
+python3 - "$version" "$today" "$ai_help" <<'PY'
 import sys
-version, today = sys.argv[1], sys.argv[2]
+version, today, ai_help = sys.argv[1], sys.argv[2], sys.argv[3]
 t = open("CHANGELOG.md").read()
-t = t.replace("## [Unreleased]\n", f"## [Unreleased]\n\n## [{version}] - {today}\n", 1)
+t = t.replace("## [Unreleased]\n", f"## [Unreleased]\n\n## [{version}] - {today}\n\n{ai_help}\n", 1)
 open("CHANGELOG.md", "w").write(t)
 PY
 

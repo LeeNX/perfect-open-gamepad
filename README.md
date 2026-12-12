@@ -18,6 +18,8 @@ This repository is a **planning and prototyping starter**, not a verified hardwa
 |---|---|
 | [GitHub](https://github.com/LeeNX/perfect-open-gamepad) | `main` and the release tags. |
 | [GitLab](https://gitlab.com/leet/perfect-open-gamepad) | `main` and the release tags. |
+| [POG Workbench on GitHub Pages](https://leenx.github.io/perfect-open-gamepad/) | The WB from `main`, ready to use, with its demo board. |
+| [POG Workbench on GitLab Pages](https://leet.gitlab.io/perfect-open-gamepad/) | The same. |
 
 To take part, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -47,14 +49,14 @@ Known to be available or under consideration:
 
 See [hardware inventory](docs/hardware-inventory.md).
 
-## Suggested first milestone
+## First milestone: progress
 
-1. Identify the exact ESP32-S3 board and map its USB connectors.
-2. Identify one joystick module and verify its supply voltage, pinout and output range.
-3. Read one axis, then two axes, first with the ESP32 ADC and then the ADS1115.
-4. Record noise, centre stability, range and sample rate.
-5. Expose calibrated axes and buttons over BLE HID.
-6. Exercise the device using the existing HIL project.
+1. **Done:** identify the ESP32-S3 board and map its USB connectors ([hardware inventory](docs/hardware-inventory.md#esp32-s3-board-verified-details)).
+2. **Done for the "JoyStick" breakout:** its pinout, supply and output range, measured ([hardware inventory](docs/hardware-inventory.md)). The TMR replacement sticks are still to identify.
+3. **Half done:** two axes read with the ESP32's own ADC; the ADS1115 is still to try.
+4. **To do:** record noise, centre stability, range and sample rate in a repeatable way.
+5. **Done:** calibrated axes and buttons over BLE HID, and over USB HID too ([firmware](firmware/poc-gamepad/README.md)).
+6. **To do:** exercise the gamepad with the [ESP32 BLE Gamepad HIL](https://github.com/LeeNX/ESP32-BLE-Gamepad-HIL) project.
 
 ## Credits and inspiration
 

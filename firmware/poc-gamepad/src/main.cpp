@@ -20,6 +20,7 @@
 #include "inputs.h"
 #include "nus_console.h"
 #include "ota_ble.h"
+#include "print_fmt.h"
 #include "settings.h"
 #include "status_led.h"
 #include "usb_output.h"
@@ -95,9 +96,9 @@ void setup() {
     debugConsoleAddChannel(Serial, kLevelAdmin, true);  // physical access: always admin
     nusConsoleBegin(settings().nusEnabled);             // after the gamepad: starts advertising
 
-    Serial.printf("# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);
-    Serial.printf("# debug console ready (HELP for commands), input source: %s\n", debugActive() ? "serial" : "gpio");
-    Serial.printf("# firmware %s\n", fwVersion());
+    printTo(Serial, "# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);
+    printTo(Serial, "# debug console ready (HELP for commands), input source: %s\n", debugActive() ? "serial" : "gpio");
+    printTo(Serial, "# firmware %s\n", fwVersion());
     fwBegin();  // last: a new firmware's trial starts once everything above is up
 }
 
@@ -133,8 +134,8 @@ void loop() {
     if (outputChanged || current != lastSent || now - lastSendMs >= kHeartbeatMs) {
         // Per-input logs stay on "COM" only, to avoid flooding the BLE link.
         if (current != lastSent) {
-            Serial.printf("# [%s] buttons=0x%02lx lx=%6d ly=%6d\n", outputName(o),
-                          static_cast<unsigned long>(current.buttons), current.lx, current.ly);
+            printTo(Serial, "# [%s] buttons=0x%02lx lx=%6d ly=%6d\n", outputName(o),
+                    static_cast<unsigned long>(current.buttons), current.lx, current.ly);
         }
         send(o, current);
         lastSent = current;

@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "print_fmt.h"
 #include "status_led.h"
 
 #ifndef POC_BOARD_LED_PIN
@@ -361,7 +362,8 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
 }
 
 void settingsPrintAll(Print &out) {
-    out.printf(
+    printTo(
+        out,
         "SETTINGS ledpin=%u ledbright=%u ring=%d ringoff=%u ringrev=%d ringmode=%s outmode=%s dzinner=%u dzouter=%u "
         "dzmode=%s "
         "curve=%u "
