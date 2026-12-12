@@ -19,7 +19,7 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 - **Console:** `LED ON|OFF` and `LED <r> <g> <b>` override the on-board LED and the ring until the next other command, and `TASKS?` lists each FreeRTOS task's CPU share and stack headroom; both as on the ESP32 BLE Gamepad HIL.
 - **Bluetooth:** the board remembers up to 8 paired hosts instead of 3.
 - **First stick:** a checklist for wiring and calibrating the first stick (`docs/first-stick.md`), and an `esp32s3-rig` build with the stick and LED ring turned on.
-- **Demo tray:** a quick-to-print, gamepad-shaped open tray (OpenSCAD, `hardware/demo-tray/`) that holds the board (sunk in a well, antenna out of the back, straight USB-C cables under the plate), the joystick breakout (headers towards the board), four buttons and a mini breadboard, with a three-piece, support-free holder for the LED ring above the board; pin names engraved underside for the board and the joystick wires, a "JOYSTICK" label; most part sizes not yet verified, with fit-test and label-test prints.
+- **Demo tray:** a quick-to-print, gamepad-shaped open tray (OpenSCAD, `hardware/demo-tray/`) that holds the board (sunk in a well, antenna out of the back, straight USB-C cables under the plate, held by two cable ties), the joystick breakout (headers towards the front), four buttons and a mini breadboard, with a three-piece, support-free holder for the LED ring above the board; pin names engraved underside for the board and the joystick wires, a "JOYSTICK" label; most part sizes not yet verified, with fit-test and label-test prints.
 - **Licence headers:** every source file carries an SPDX licence header, and `scripts/check.sh` checks for them.
 
 ### Changed

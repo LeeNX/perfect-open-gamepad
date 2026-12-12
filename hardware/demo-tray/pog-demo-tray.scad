@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
 // SPDX-License-Identifier: CERN-OHL-S-2.0
 //
-// Perfect Open Gamepad (POG): demo tray, v2.
+// Perfect Open Gamepad (POG): demo tray, v4.
 //
 // An open, gamepad-shaped tray that holds the proof-of-concept parts for
 // demos and photos, and can be held in two hands: the ESP32-S3 board, the
@@ -63,6 +63,13 @@ pin_slot_margin = [0, 5];   // MEASURE: length with no pins at the [USB end, ant
 usb_plug = [32, 7.5];       // MEASURE: both straight plugs side by side: width, and a plug body's height
 usb_plug_clear = 0.5;       // between a plug's body and the plate's underside
 usb_socket_z = 1.6;         // MEASURE: socket centre line above the PCB's top face
+// Cable ties hold the board down: each goes over the board, down through a
+// slot beside each long edge of the well (top to bottom, through the tub's
+// side wall), and back across under the well's floor. Kept behind the LED
+// ring holder's legs and wire hole; the maintainer tied a v2 tray this way
+// through drilled holes (2026-12-12).
+board_tie_y = [17, 36];     // slot centres, from the tray's centre (the board's USB end is at -10)
+board_tie_slot = [2.5, 4.5]; // across x along the board: room for a 3.6 mm tie
 
 /* [Pin labels] */
 // The board's own labels can't be seen once it's in the tray, so its pin
@@ -83,14 +90,16 @@ label_d = 0.6;        // engraving depth for all labels
 /* [Joystick breakout] */
 // The "JoyStick" board: a thumbstick on a square PCB, with three right-angle
 // 3-pin headers (S-K, S-X, S-Y) along one edge. It goes in from below, headers
-// towards the board, and the stick comes up through the plate.
+// towards the front, and the stick comes up through the plate.
 //
 // The breakout's own sizes below are in its frame: x along the header edge,
 // towards the S-Y end, and y towards the headers. stick_rot turns that frame
-// onto the tray: -90 puts the headers towards the board (+x) and the S-Y end
-// at the front (-y), as it fits in the printed v2 tray.
-stick_pos = [-59, 12];      // stick centre on the tray: far enough out for the plugs and labels
-stick_rot = -90;
+// onto the tray: 180 puts the headers towards the front (-y), so the jumpers
+// leave towards the player, and the S-Y end outwards (-x), S-K nearest the
+// board. That is how the maintainer turned it in a printed v2 tray
+// (2026-12-12), for the wires' sake.
+stick_pos = [-50, 12];      // stick centre on the tray, where the v2 tray had it
+stick_rot = 180;
 stick_pcb = [33, 30.5];     // MEASURE: PCB size, along the headers x across them (photo estimate)
 stick_pcb_t = 1.6;
 // MEASURE: stick centre from PCB centre, towards the S-Y end and towards the
@@ -215,6 +224,10 @@ module board_cuts() {
     for (s = [-1, 1])
       translate([s * pin_row_pitch / 2, off]) pocket(well_d + well_floor_t + 1) square([pin_slot_w, len], center = true);
   }
+  // cable-tie slots beside the well, from the well's edge outwards
+  for (y = board_tie_y, s = [-1, 1])
+    translate([s * (well_size[0] + board_tie_slot[0]) / 2, y]) pocket(well_d + well_floor_t + 1)
+      square(board_tie_slot, center = true);
   // The tub has no front wall: the plugs go in from below, under the plate in
   // front of the board.
 }
@@ -344,7 +357,7 @@ module labels() {
     translate([-52, -36]) text("POG", size = 12, font = label_font, halign = "center", valign = "center");
     translate([-52, -48]) text("Perfect Open", size = 3.5, font = label_font, halign = "center", valign = "center");
     translate([-52, -53.5]) text("Gamepad", size = 3.5, font = label_font, halign = "center", valign = "center");
-    translate([52, -40]) text("demo tray v3", size = 4.2, font = label_font, halign = "center", valign = "center");
+    translate([52, -40]) text("demo tray v4", size = 4.2, font = label_font, halign = "center", valign = "center");
     translate([stick_pos[0], stick_pos[1] + stick_hole_d / 2 + 5])
       text("JOYSTICK", size = 4, font = label_font, halign = "center", valign = "center");
   }
