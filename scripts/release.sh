@@ -132,6 +132,11 @@ today="$(date -u +%Y-%m-%d)"
 echo "Current: $current   New: $version   Tag: $tag   Remote(s): ${remotes[*]}"
 
 if $dry_run; then
+  if [[ "$version" == *-* ]]; then
+    echo "(dry run) would: run scripts/check.sh, write VERSION (a prerelease: CHANGELOG stays in [Unreleased])," \
+      "commit 'Release $tag', tag $tag"
+    exit 0
+  fi
   echo "(dry run) would: run scripts/check.sh, write VERSION, move CHANGELOG [Unreleased] to [$version] - $today," \
     "commit 'Release $tag', tag $tag"
   echo "(dry run) release notes would start with: $(python3 scripts/ai_tokens_total.py --markdown)"
@@ -145,19 +150,25 @@ fi
 
 printf '%s\n' "$version" > VERSION
 
-# The AI tokens recorded since the last release (AGENTS.md), as a paragraph
-# under the version's heading, so the release notes carry it.
-ai_help="$(python3 scripts/ai_tokens_total.py --markdown)"
+# A prerelease (0.1.0-rc1) bumps VERSION only: its notes come from
+# [Unreleased] (scripts/make-release-artifacts.sh), which keeps its entries
+# for the release itself.
+if [[ "$version" == *-* ]]; then
+  git add VERSION
+else
+  # The AI tokens recorded since the last release (AGENTS.md), as a paragraph
+  # under the version's heading, so the release notes carry it.
+  ai_help="$(python3 scripts/ai_tokens_total.py --markdown)"
 
-python3 - "$version" "$today" "$ai_help" <<'PY'
+  python3 - "$version" "$today" "$ai_help" <<'PY'
 import sys
 version, today, ai_help = sys.argv[1], sys.argv[2], sys.argv[3]
 t = open("CHANGELOG.md").read()
 t = t.replace("## [Unreleased]\n", f"## [Unreleased]\n\n## [{version}] - {today}\n\n{ai_help}\n", 1)
 open("CHANGELOG.md", "w").write(t)
 PY
-
-git add VERSION CHANGELOG.md
+  git add VERSION CHANGELOG.md
+fi
 if [[ -n "${RELEASE_TRAILERS:-}" ]]; then
   git commit -m "Release $tag" -m "$RELEASE_TRAILERS"
 else
