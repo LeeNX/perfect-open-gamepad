@@ -66,7 +66,7 @@ Brightness is deliberately low: a 12-LED ring at full white can draw over 0.5 A,
 - **Inputs:** buttons 1–4 are South, East, West and North (A, B, X, Y on an Xbox layout), 5 and 6 the left and right shoulders; the stick is the left stick, in the same signed range as USB.
 - **What the host is told:** a left stick, the player LED and an RGB LED; no rumble motor, touchpad or motion sensors.
 - **From the host:** the player number goes to the LED ring's `player` mode (and `PLED?`); the RGB colour is kept for `RGB?`, and not shown yet.
-- **Pairing:** the IDs and report layout change, so the host must forget the board and pair it again after switching, either way. Until then it keeps the old layout and nothing works properly (macOS reports a missing report; SDL sees no gamepad).
+- **Pairing:** the IDs and report layout change, so the host must forget the board and pair it again after switching, either way. Until then it keeps the old layout and nothing works properly (macOS reports a missing report; SDL sees no gamepad). In SInput mode the board asks each host to pair as soon as it connects: the library leaves SInput's reports readable without encryption (for Windows' generic HID driver), so otherwise nothing prompts a Mac to pair, and macOS stalls at "Connecting".
 - **USB** stays a generic gamepad for now; with both connected the board sends over USB, so unplug it (or `SET outmode ble`) to use SInput.
 
 ## Wiring
@@ -214,6 +214,7 @@ OK
 The same console is available over BLE through the Nordic UART Service, using [NuS-NimBLE-Serial](https://github.com/afpineda/NuS-NimBLE-Serial). Connect with any BLE UART terminal, for example nRF Connect or "Serial Bluetooth Terminal". The board advertises NUS alongside the gamepad, with "POG PoC" as the short name in scan results.
 
 - On subscribe, the device sends `hello pog/poc 1`; `PROTO?` returns `proto pog/poc 1`. This follows the NuS wire contract in ESP32-BLE-Gamepad's `examples/NuS/README.md`, so companion apps can identify the firmware.
+- Connection events are logged on both channels as `# ble: ...` lines: connect, the security request (SInput), encryption, the host subscribing to reports, connection parameter updates and disconnect reasons, to see where a pairing stops.
 - Replies go to the channel that sent the command. Log lines such as output and input-source changes go to both channels; per-input logs stay on "COM" to avoid flooding the BLE link.
 - Turn off with `SET nus 0`, `SAVE`, `REBOOT`; remove from the build entirely with `-DPOC_NUS_ENABLED=0`.
 
