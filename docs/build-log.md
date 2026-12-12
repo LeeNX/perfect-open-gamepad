@@ -4,6 +4,16 @@ Photos of the Perfect Open Gamepad (POG) as it's made: for reference, and for th
 
 Photos are resized to 1600 px and have their metadata (camera details, any location) removed before they're committed.
 
+## 2026-12-12: Dupont jumpers that won't stay on
+
+Cheap knock-off Dupont jumpers don't grip the header pins well. Pushed onto the board's pins from below in the tray, they hang upside down, and a light tug on the wires or a knock while testing is enough to pull one off, or loosen it so the contact comes and goes. A loose jumper can look like a software fault: a button that stops working, an axis that jumps.
+
+For now, while testing, the jumpers are held on with hot glue ("hot snot", from a glue gun): a dab over the housings and the pins. It holds, but it isn't a fix: moving a wire means peeling the glue off, and it can leave strings and lumps on the pins.
+
+The longer-term idea is the [Dupont gang holder](../hardware/dupont-holder/): a small two-part print that clamps a row of six housings into one block and takes the pull of the wires off the pins. It's still a test model, with its sizes not yet verified.
+
+**Got a better idea?** If you know a cheap way to keep test wires on header pins while you're still changing things, one that holds better than loose jumpers, comes off more cleanly than hot glue, and doesn't cost an arm and a leg, please [open an issue](https://gitea.h.leenx.nz/leenx-foss/perfect-open-gamepad/issues) and tell us about it.
+
 ## 2026-12-12: the demo tray in use, and the stick's button
 
 The first printed demo tray (v2) with the ESP32-S3 board and the "JoyStick" breakout wired up. Using it led to some changes, made by hand on this print and then put into the [tray's model](../hardware/demo-tray/) as v4:
