@@ -86,7 +86,7 @@ Open a new terminal afterwards so the new PATH entries apply.
 ## Get the code and check the setup
 
 ```sh
-git clone https://gitea.h.leenx.nz/leenx-foss/perfect-open-gamepad.git
+git clone https://github.com/LeeNX/perfect-open-gamepad.git   # or https://gitlab.com/leet/perfect-open-gamepad.git
 cd perfect-open-gamepad
 npm ci                          # Prettier and ESLint
 scripts/check.sh                # formatting, lint and unit tests (Windows: bash scripts/check.sh)
