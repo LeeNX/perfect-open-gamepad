@@ -11,11 +11,65 @@ This is an initial inventory based on parts reported as available. It is not a v
 | MPU6050 IMU | Available | Breakout variant, voltage compatibility |
 | Xbox TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
 | PlayStation TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
+| "JoyStick" breakout board (black, one thumbstick) | Available; wired on the rig, X, Y and the switch working ([measured](#joystick-breakout-measured-2026-12-11-and-12)) | The Y potentiometer's resistance; which header really carries X and which Y |
+| Loose analogue stick, metal frame with blue and green side parts, and a separate black thumbstick cap | Available; in the parts box photo | What it is (possibly one of the TMR replacements above), pinout, supply and output range |
 | Other joystick modules | Possible | Identify and document |
-| 12-LED RGB ring (likely WS2812-type) | Available | Exact LED type, supply voltage, current at chosen brightness, whether 3.3 V data is reliable |
+| 4×4 keypad, 16 tact switches ("CMU 4X4 16KEY TACT SWITCH KEYPAD") | Available; in the parts box photo | Matrix wiring (8 pins: R1–R4, C1–C4 by the board's labels); the firmware can't scan a matrix yet |
+| "ESP32S 38P" expansion board (Goouuu, purple) | Available; in the parts box photo | Made for the 38-pin ESP32 DevKit, not the S3 board here; possibly useful for a classic ESP32 HIL board |
+| 12-LED RGB ring (likely WS2812-type) | Available; in the parts box photo; not yet wired | Exact LED type, supply voltage, current at chosen brightness, whether 3.3 V data is reliable |
 | USB power bank | Available | Output current, whether it has an "always on" or low-current mode (some switch off at low load) |
 | Motors | Available, unidentified | Motor type, rated voltage/current, stall current, dimensions |
 | Battery | Not in first prototype | Chemistry, voltage range, protection and charging strategy |
+
+## Parts box (2026-12-09)
+
+![The parts box: a 4×4 keypad, a loose analogue stick and thumbstick cap, the ESP32-S3 N16R8 board, a "JoyStick" breakout board, a 12-LED ring and an ESP32S 38P expansion board](images/parts-box-2026-12-09.jpg)
+
+What the labels in the photo show; nothing here has been measured yet.
+
+- **ESP32-S3 board:** module marked "S3-N16R8"; two USB-C connectors; BOOT and RST buttons; on-board RGB LED. Header labels include GPIO1, GPIO2, GPIO21 and GPIO48 on one row and 3V3 on the other.
+- **"JoyStick" breakout:** three 3-pin right-angle headers, each labelled GND, VCC and a signal: S-X, S-Y and S-K (the push switch, by its name). An X/Y direction marking is printed on the board. Pin order in [its own section](#joystick-breakout-labels-2026-12-10).
+- **4×4 keypad:** 16 tact switches on a green board, an 8-pin header labelled R1–R4 and C1–C4.
+- **12-LED ring:** 12 RGB LEDs of the WS2812 package style on a black ring.
+- **Expansion board:** labelled "ESP32S 38P/V4/Goouuu Expansion board", with a barrel jack, micro-USB and USB-C power inputs, a 3.3 V / 5 V jumper and power LED. Its pin labels (P23, P22, …) follow the classic ESP32 DevKit.
+
+## "JoyStick" breakout: labels (2026-12-10)
+
+![The "JoyStick" breakout from above: three right-angle headers on the left edge labelled S-Y/VCC/GND, S-X/VCC/GND and S-K/VCC/GND, and an X/Y direction marking at the bottom right](images/joystick-breakout-2026-12-10.jpg)
+
+Read from the board's silkscreen and the potentiometer's marking in the photos; nothing here has been measured yet.
+
+Seen from the stick side, with the headers on the left edge and their pins pointing left, the headers read from top to bottom:
+
+| Header | Pins, top to bottom |
+|---|---|
+| S-Y | S-Y, VCC, GND |
+| S-X | S-X, VCC, GND |
+| S-K | S-K, VCC, GND |
+
+- In every header the signal pin is the top one (nearest the edge with the stick's black lever) and GND the bottom one.
+- The direction marking at the bottom right shows Y pointing left, towards the headers, and X pointing down, towards the "JoyStick" text.
+- One of the stick's potentiometers, seen from the side, is marked "B10" followed by a digit that isn't readable in the photo (3 or 2), and "3810". The usual code "B103" would mean a 10 kΩ linear potentiometer; the resistance is still to be measured.
+
+  ![Side view of the "JoyStick" breakout: the stick's potentiometer, marked B10? and 3810, with the right-angle headers to the right](images/joystick-breakout-side-2026-12-10.jpg)
+
+- Each corner has a square and a round pad. They look like plated through-holes rather than mounting holes; not measured.
+- The meter checks listed here at first are now done; see the next section.
+
+## "JoyStick" breakout: measured (2026-12-11 and 12)
+
+With a multimeter, board unpowered, by the maintainer (2026-12-11):
+
+- **VCC and GND:** the three VCC pins are joined, and so are the three GND pins, so one header's VCC and GND power the whole stick. VCC to GND reads about 4.3 kΩ (the two potentiometers in parallel), so no short.
+- **X potentiometer:** about 8.5–8.7 kΩ end to end. In circuit, the wiper read 3.2 / 3.2 kΩ to the two ends at centre, and 0.07 / 4.37 kΩ at the ends of travel.
+- **Y potentiometer:** not measured yet.
+- **Switch (S-K):** pressing it connects S-K to GND (about 0.05 kΩ). The board has its own 10 kΩ pull-up from S-K to VCC, so S-K reads high at rest and low when pressed, and goes straight to a button input.
+
+On the rig at 3.3 V, `esp32s3-rig` firmware (2026-12-12):
+
+- Both stick outputs, on GPIO1 and GPIO2, swing the full ADC range, 0 to 4095, and return to about 2008 and 1978 at rest (`RAW?`).
+- S-K on GPIO17 works as button 6, in the WB and in a gamepad tester.
+- Not checked: which of GPIO1 and GPIO2 carries the S-X header and which S-Y. The WB's Reverse and Swap settings make the stick's directions right either way.
 
 ## ESP32-S3 board: verified details
 

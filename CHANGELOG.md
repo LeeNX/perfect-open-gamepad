@@ -28,6 +28,8 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ### Changed
 
+- **Hardware inventory:** a photo of the parts box, and entries for the joystick breakout, a loose stick, the 4×4 keypad and an expansion board, from their labels; close-ups of the joystick breakout with its header pin order and potentiometer marking.
+- **First stick:** wiring for the joystick breakout's three 3-pin headers, the switch on GPIO17, and the meter readings: VCC and GND joined across the headers, the X potentiometer about 8.6 kΩ, the switch to GND with its own 10 kΩ pull-up.
 - **WB docs:** the testing notes now record the WB's use with the real board over both links (WB 0.6.4).
 - **WB docs:** browsers on macOS: Opera works over "COM" and Bluetooth, Firefox over "COM" only; no others tested yet (WB 0.7.1).
 
