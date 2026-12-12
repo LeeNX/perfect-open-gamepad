@@ -37,6 +37,10 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.13.13'
+          # uv's cache is refreshed when this file changes: there's no Python
+          # lock file, the PlatformIO version is pinned in
+          # scripts/make-release-artifacts.sh.
+          cache-dependency-glob: scripts/make-release-artifacts.sh
 
       - uses: actions/cache@v6
         with:

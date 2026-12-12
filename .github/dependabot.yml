@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Dependabot: weekly pull requests to update the GitHub Actions the
+# workflows use and the npm tooling (Prettier, ESLint). It runs on the GitHub
+# mirror only, so its pull requests are opened there and have to be brought
+# into the main repository by hand.
+#
+# Not covered: the Python-packaged tools run through uv (clang-format,
+# cppcheck, ruff, PlatformIO), whose versions are pinned in scripts/check.sh,
+# scripts/make-release-artifacts.sh and .github/workflows/firmware.yml, and the
+# PlatformIO libraries in firmware/poc-gamepad/platformio.ini. Dependabot can't
+# read either; update them by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+    ignore:
+      # Kept at v4: the version Gitea Actions documents (see firmware.yml).
+      - dependency-name: actions/upload-artifact
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      tooling:
+        patterns: ['*']

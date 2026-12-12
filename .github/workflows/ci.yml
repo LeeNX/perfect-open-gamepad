@@ -38,6 +38,9 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.13.13'
+          # uv's cache is refreshed when this file changes: there's no Python
+          # lock file, the tool versions are pinned in scripts/check.sh.
+          cache-dependency-glob: scripts/check.sh
 
       - name: Install Node tools
         run: npm ci
