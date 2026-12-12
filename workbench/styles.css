@@ -601,3 +601,56 @@ dialog#restore-dialog::backdrop {
 .muted {
   color: var(--muted);
 }
+
+/* LED ring card */
+.ring-layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+#ring-face {
+  width: 220px;
+  height: 220px;
+  flex: none;
+}
+.ring-band {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.35;
+  stroke-width: 30;
+}
+.ring-led {
+  cursor: pointer;
+}
+.ring-led circle {
+  fill: var(--card);
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.ring-led text,
+.ring-hour,
+.ring-centre {
+  text-anchor: middle;
+  font-size: 14px;
+  fill: currentColor;
+  pointer-events: none;
+}
+.ring-hour {
+  fill: var(--muted);
+  font-size: 12px;
+}
+.ring-led:hover circle {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.ring-led.lit circle {
+  fill: #ffe46b;
+  stroke: #c79a00;
+}
+.ring-led.lit text {
+  fill: #222;
+}
+.ring-led.off {
+  opacity: 0.45;
+}

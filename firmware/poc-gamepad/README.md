@@ -28,11 +28,13 @@ The on-board LED is a WS2812-type LED on GPIO48 on most DevKitC-1 clones. If it 
 
 ### Optional 12-LED ring
 
-Disabled by default. When enabled, the whole ring shows the link colour dimly, brightens while a button is held, and the LED nearest the stick direction lights white.
+Off by default (on in the `esp32s3-rig` build). When on, the whole ring shows the link colour dimly, brightens while a button is held, and the LED nearest the stick direction lights white.
 
-1. Wire ring **DIN** to GPIO21, **GND** to GND and **5V/VCC** to the board's 5V pin. Confirm the ring's supply voltage first, and add a 300–500 Ω resistor in series with DIN if you have one on hand.
-2. Set `-DPOC_RING_ENABLED=1` in `platformio.ini`.
-3. Once the ring is mounted, set `POC_RING_OFFSET` to the index of the LED that should point "up".
+1. Wire ring **DI** (DIN) to GPIO21, **GND** to GND and **5V/VCC** to the board's 5V pin. Confirm the ring's supply voltage first, and put a 300–500 Ω resistor in series with DI. The tested ring (WCMCU-2812B-12) is in the [hardware inventory](../../docs/hardware-inventory.md#led-ring-what-is-known).
+2. Turn it on: `SET ring 1`, or tick "Ring fitted" in the WB's LED ring card.
+3. Line it up once it's mounted, in the WB's LED ring card or on the console: `RING <n>` lights LED `n` on the chain (0 = first after DI) for 15 s; `SET ringoff <n>` makes the LED at the top 12 o'clock, and `SET ringrev 1` if the stick pointer then moves the wrong way round. `SAVE` keeps it.
+
+The pin (GPIO21) and LED count (12) are build flags; `POC_RING_ENABLED` and `POC_RING_OFFSET` only set the defaults for `ring` and `ringoff`.
 
 Brightness is deliberately low: a 12-LED ring at full white can draw over 0.5 A, which is more than a USB port or the board's regulator should be asked to supply. WS2812 LEDs powered at 5 V sometimes miss a 3.3 V data signal; if the ring flickers or shows the wrong colours, try powering it from 3.3 V (dimmer, but usually reliable for a few LEDs at low brightness).
 
@@ -142,6 +144,9 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 |---|---|---|---|
 | `ledpin` | 48 | GPIO 0–48, except USB (19, 20) and PSRAM (35–37) | Immediately |
 | `ledbright` | 32 | 1–255 (dim level is a quarter) | Immediately |
+| `ring` | 0 (1 in `esp32s3-rig`) | 0 or 1: LED ring fitted and shown | Immediately |
+| `ringoff` | 0 | 0–11: the ring LED (by its place on the chain) at 12 o'clock | Immediately |
+| `ringrev` | 0 | 0 or 1: the ring's chain runs anticlockwise | Immediately |
 | `outmode` | `auto` | `auto` (USB if connected, else BLE), `usb`, `ble` | Immediately |
 | `dzinner` | 40 | 0–500 per mille of stick travel: inner dead zone, reads as centred | Immediately |
 | `dzouter` | 20 | 0–500 per mille: outer edge where the output is already full | Immediately |
@@ -158,7 +163,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 
 ```
 SETTINGS?
-SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
+SETTINGS ledpin=48 ledbright=32 ring=0 ringoff=0 ringrev=0 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
 SET ledbright 8
 OK
 SET blename Test Pad

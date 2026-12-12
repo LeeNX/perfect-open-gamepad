@@ -4,25 +4,17 @@
 #include "status_led.h"
 
 #include <Adafruit_NeoPixel.h>
-#include <math.h>
 
+#include "ring_map.h"
 #include "settings.h"
 
 #ifndef POC_BOARD_LED_PIN
 #define POC_BOARD_LED_PIN 48
 #endif
-#ifndef POC_RING_ENABLED
-#define POC_RING_ENABLED 0
-#endif
 #ifndef POC_RING_PIN
 #define POC_RING_PIN 21
 #endif
-#ifndef POC_RING_COUNT
-#define POC_RING_COUNT 12
-#endif
-#ifndef POC_RING_OFFSET
-#define POC_RING_OFFSET 0  // ring LED index that points "up"
-#endif
+// POC_RING_COUNT comes from settings.h.
 
 namespace {
 
@@ -31,17 +23,23 @@ namespace {
 // Levels follow the "ledbright" setting; dim is a quarter of it.
 uint8_t kLevelOn = 32;
 uint8_t kLevelDim = 8;
-constexpr uint32_t kUpdateIntervalMs = 20;  // 50 Hz
+constexpr uint32_t kUpdateIntervalMs = 20;   // 50 Hz
+constexpr int32_t kPointerThreshold = 8000;  // stick deflection before the pointer shows
 
 Adafruit_NeoPixel boardLed(1, POC_BOARD_LED_PIN, NEO_GRB + NEO_KHZ800);
-#if POC_RING_ENABLED
 Adafruit_NeoPixel ring(POC_RING_COUNT, POC_RING_PIN, NEO_GRB + NEO_KHZ800);
-#endif
 
 uint32_t lastUpdateMs = 0;
 uint32_t lastBoardColour = 0xFFFFFFFF;
 bool overrideOn = false;
 uint32_t overrideColour = 0;
+
+bool ringOn = false;
+bool ringStarted = false;  // ring.begin() called: the pin is driven
+ringmap::Layout ringLayout{POC_RING_COUNT, 0, false};
+int ringTestIndex = -1;
+uint32_t ringTestColour = 0;
+uint32_t ringTestStartMs = 0;
 
 uint32_t linkColour(LinkStatus link, uint8_t level) {
     switch (link) {
@@ -54,26 +52,15 @@ uint32_t linkColour(LinkStatus link, uint8_t level) {
 
 uint32_t white(uint8_t level) { return Adafruit_NeoPixel::Color(level, level, level); }
 
-#if POC_RING_ENABLED
 void updateRing(LinkStatus link, const GamepadState &state, bool blinkOn) {
     bool pressed = state.buttons != 0;
     uint32_t base = (link == LinkStatus::Waiting && !blinkOn) ? 0 : linkColour(link, pressed ? kLevelOn : kLevelDim);
     ring.fill(base);
 
-    // Stick pointer: only when clearly deflected.
-    long mag2 = static_cast<long>(state.lx) * state.lx + static_cast<long>(state.ly) * state.ly;
-    constexpr long kThreshold = 8000;
-    if (mag2 > kThreshold * kThreshold) {
-        // HID Y is positive downwards; angle 0 = up, increasing clockwise.
-        float angle = atan2f(static_cast<float>(state.lx), static_cast<float>(-state.ly));
-        if (angle < 0) angle += 2.0f * static_cast<float>(M_PI);
-        int index = static_cast<int>(lroundf(angle / (2.0f * static_cast<float>(M_PI)) * POC_RING_COUNT));
-        index = (index + POC_RING_OFFSET) % POC_RING_COUNT;
-        ring.setPixelColor(index, white(kLevelOn));
-    }
+    int position = ringmap::stickPosition(state.lx, state.ly, POC_RING_COUNT, kPointerThreshold);
+    if (position >= 0) ring.setPixelColor(ringmap::indexFor(ringLayout, position), white(kLevelOn));
     ring.show();
 }
-#endif
 
 }  // namespace
 
@@ -83,11 +70,11 @@ void statusLedBegin() {
     boardLed.begin();
     boardLed.setPixelColor(0, white(kLevelDim));  // boot indicator
     boardLed.show();
-#if POC_RING_ENABLED
-    ring.begin();
-    ring.fill(white(kLevelDim));
-    ring.show();
-#endif
+    statusLedSetRing(settings().ringOn, settings().ringOff, settings().ringRev);
+    if (ringOn) {
+        ring.fill(white(kLevelDim));
+        ring.show();
+    }
 }
 
 void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs) {
@@ -115,14 +102,18 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
         lastBoardColour = colour;
     }
 
-#if POC_RING_ENABLED
+    if (!ringOn) return;
+    if (ringTestIndex >= 0 && nowMs - ringTestStartMs >= kRingTestMs) ringTestIndex = -1;
     if (overrideOn) {
         ring.fill(overrideColour);
+        ring.show();
+    } else if (ringTestIndex >= 0) {
+        ring.clear();
+        ring.setPixelColor(ringTestIndex, ringTestColour);
         ring.show();
     } else {
         updateRing(link, state, blinkOn);
     }
-#endif
 }
 
 uint8_t statusLedBoardPin() { return static_cast<uint8_t>(boardLed.getPin()); }
@@ -139,6 +130,38 @@ void statusLedSetBrightness(uint8_t level) {
     kLevelOn = level ? level : 1;
     kLevelDim = kLevelOn / 4 ? kLevelOn / 4 : 1;
     lastBoardColour = 0xFFFFFFFF;  // force a redraw on the next update
+}
+
+void statusLedSetRing(bool on, uint8_t offset, bool reverse) {
+    ringLayout.offset = offset % POC_RING_COUNT;
+    ringLayout.reverse = reverse;
+    if (on && !ringStarted) {
+        ring.begin();
+        ringStarted = true;
+    }
+    if (!on && ringOn) {
+        ring.clear();
+        ring.show();  // leave it dark; the pin stays an output
+        ringTestIndex = -1;
+    }
+    ringOn = on;
+}
+
+uint8_t statusLedRingPin() { return POC_RING_PIN; }
+uint8_t statusLedRingCount() { return POC_RING_COUNT; }
+
+void statusLedRingTest(uint8_t index, uint8_t r, uint8_t g, uint8_t b) {
+    ringTestIndex = index % POC_RING_COUNT;
+    ringTestColour = Adafruit_NeoPixel::Color(r, g, b);
+    ringTestStartMs = millis();
+    lastUpdateMs = millis() - kUpdateIntervalMs;  // show it on the next update
+}
+
+void statusLedRingTestOff() { ringTestIndex = -1; }
+
+int statusLedRingTestIndex() {
+    if (ringTestIndex >= 0 && millis() - ringTestStartMs >= kRingTestMs) ringTestIndex = -1;
+    return ringTestIndex;
 }
 
 void statusLedOverride(uint8_t r, uint8_t g, uint8_t b) {

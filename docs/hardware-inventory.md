@@ -16,7 +16,7 @@ This is an initial inventory based on parts reported as available. It is not a v
 | Other joystick modules | Possible | Identify and document |
 | 4×4 keypad, 16 tact switches ("CMU 4X4 16KEY TACT SWITCH KEYPAD") | Available; in the parts box photo | Matrix wiring (8 pins: R1–R4, C1–C4 by the board's labels); the firmware can't scan a matrix yet |
 | "ESP32S 38P" expansion board (Goouuu, purple) | Available; in the parts box photo | Made for the 38-pin ESP32 DevKit, not the S3 board here; possibly useful for a classic ESP32 HIL board |
-| 12-LED RGB ring (likely WS2812-type) | Available; in the parts box photo; not yet wired | Exact LED type, supply voltage, current at chosen brightness, whether 3.3 V data is reliable |
+| 12-LED RGB ring, marked WCMCU-2812B-12 | Available; in the parts box photo; wired and working on 3.3 V ([see below](#led-ring-what-is-known)) | LED type confirmed by test, current at chosen brightness, whether 3.3 V data is reliable |
 | USB power bank | Available | Output current, whether it has an "always on" or low-current mode (some switch off at low load) |
 | Motors | Available, unidentified | Motor type, rated voltage/current, stall current, dimensions |
 | Battery | Not in first prototype | Chemistry, voltage range, protection and charging strategy |
@@ -104,6 +104,25 @@ On-board RGB LED: WS2812-type LED on **GPIO48**, confirmed by the PoC firmware o
 A full backup of the original firmware was saved locally (not in git) as `firmware/backups/esp32s3-n16r8-original-20261207.bin`, SHA-256 `d73b6dd5a15e469a30629798664fb6e9e5c0ee30ef2679d75858d97a72b6fb15`, verified against the chip.
 
 Pins to avoid for gamepad inputs on this board: GPIO19/20 (USB), GPIO35–37 (octal PSRAM), and strapping pins GPIO0, 3, 45 and 46 (GPIO0 may still be used for the BOOT button). Use ADC1 pins (GPIO1–10) for analogue inputs.
+
+## LED ring: what is known
+
+Markings read off the board on 2026-12-11:
+
+| Property | Result |
+|---|---|
+| Board marking | `WCMCU-2812B-12` |
+| Pads | `DI`, `5V`, `GND`, `DO` |
+
+Wiring for the PoC: `DI` to GPIO21, `5V` to the board's 5V pin, `GND` to GND. `DO` is the data output for chaining another ring or strip, and stays unconnected.
+
+A 300–500 Ω resistor should go in series with `DI`, close to the ring: it limits current into the data pin and reduces ringing on the wire. The first test wiring (2026-12-12) has none, because none was to hand; fit one when available, and add one to any build instructions or parts list. Until then, the ring's `5V` pad is fed from the board's 3V3 pin, so its data and supply are at the same level (dimmer, and slightly below the WS2812B's rated 3.5 V minimum).
+
+**First test, 2026-12-12:** with `DI` on GPIO21 (no resistor) and the `5V` pad fed from 3V3, the `esp32s3-rig` build lit all 12 LEDs in the link colour, the same as the on-board LED, with no flicker or wrong colours seen. So the ring's data input works with the ESP32-S3's 3.3 V signal when the ring runs on 3.3 V. Photo in the [build log](build-log.md#2026-12-12-the-led-ring-lights-up).
+
+**LED order, 2026-12-12:** lighting LEDs one at a time (`RING <n>`) showed that LED 0, the first on the chain, is the one next to the `DI`/`5V`/`GND`/`DO` pads. Which LED ends up at 12 o'clock depends on how the ring is mounted; set it with `ringoff` (the WB's LED ring card) once it's mounted.
+
+Still to check: the marking suggests WS2812B LEDs, but that hasn't been confirmed. If they are, the WS2812B datasheet gives a supply of 3.5–5.3 V and a minimum data "high" of 0.7 × supply (3.5 V on 5 V), so the ESP32-S3's 3.3 V data is below specification at 5 V. It often works anyway; record here whether it does on this ring at 5 V, the current drawn at the firmware's brightness, and which LED index points "up" for `POC_RING_OFFSET`.
 
 ## Identification checklist
 

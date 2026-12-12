@@ -52,6 +52,7 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `FW?` | `FW version=.. profile=.. chip=.. slot=.. state=.. trial_ms=.. rollback=0\|1 0=<version> 1=<version>` | Firmware identity, trial state and rollback, per slot versions |
 | `OTA BEGIN\|DATA\|SUM\|END\|ABORT`, `OTA?` | See [firmware updates](firmware-updates.md#commands) | Firmware updates over the console; the HIL has slots but no upload |
 | `RAW?` / `RAW <x> <y>` / `RAW OFF` | `RAW src=.. x=.. y=.. cx=.. cy=..` / `OK` | Inject raw ADC readings to test calibration without a stick |
+| `RING?` / `RING <index> [<r> <g> <b>]` / `RING OFF` | `RING on=0\|1 pin=.. count=.. offset=.. rev=0\|1 test=<index>\|-1` / `OK`, `ERR args\|range\|disabled` | Light one LED of an LED ring by its place on the chain, for 15 s (other commands don't end it, unlike `LED`), to line the ring up; the HIL has no ring |
 
 ## Access levels
 
@@ -60,6 +61,6 @@ Over BLE NUS, commands are gated by level; "COM" (physical access) is always adm
 | Level | Commands |
 |---|---|
 | 0 | `PING` `HELP` `PROTO?` `AUTH` `LEVEL?` `LOGOUT` |
-| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `TASKS?` `CAL?` `RAW?` `FW?` `SLOTS?` `OTA?`, plus log lines |
-| 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` `RAW` `LED` |
+| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `TASKS?` `CAL?` `RAW?` `FW?` `SLOTS?` `OTA?` `RING?`, plus log lines |
+| 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` `RAW` `LED` `RING` |
 | 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` `CAL` `BOOT` `OTA` |

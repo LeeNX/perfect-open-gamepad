@@ -18,11 +18,14 @@ enum class LinkStatus : uint8_t { Waiting, Ble, Usb };
 //   USB connected      : green, steady
 //   Any button pressed : white while held (works without a host)
 //
-// Optional 12-LED ring (POC_RING_ENABLED=1):
+// Optional LED ring (the "ring" setting; on by default when built with
+// POC_RING_ENABLED=1):
 //   All LEDs show the link colour dimly; the LED nearest the stick
 //   direction lights white; any button press brightens the whole ring.
+//   Which LED is at 12 o'clock ("ringoff") and the chain's direction
+//   ("ringrev") are settings, so a mounted ring can be lined up at run time.
 //
-// Pins and sizes are build flags; see platformio.ini.
+// The ring's pin and LED count are build flags; see platformio.ini.
 void statusLedBegin();
 void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs);
 
@@ -30,6 +33,19 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
 uint8_t statusLedBoardPin();
 void statusLedSetBoardPin(uint8_t pin);
 void statusLedSetBrightness(uint8_t level);  // 1..255; dim level is a quarter
+
+// Ring: shown or not, LED index at 12 o'clock, chain anticlockwise.
+void statusLedSetRing(bool on, uint8_t offset, bool reverse);
+uint8_t statusLedRingPin();
+uint8_t statusLedRingCount();
+
+// Ring test (console RING <n>): light one LED by its index on the chain, the
+// rest off, for kRingTestMs or until statusLedRingTestOff(). Unlike the LED
+// override, other commands don't end it, so a polling WB can run it.
+constexpr uint32_t kRingTestMs = 15000;
+void statusLedRingTest(uint8_t index, uint8_t r, uint8_t g, uint8_t b);
+void statusLedRingTestOff();
+int statusLedRingTestIndex();  // -1 when no test is showing
 
 // Console LED override (HIL's LED ON|OFF and LED <r> <g> <b>): the on-board LED
 // and the ring show this colour, at the given values rather than "ledbright",

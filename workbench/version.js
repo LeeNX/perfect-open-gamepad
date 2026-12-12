@@ -5,4 +5,4 @@
 // logs and settings files, so a report says which WB made it. Bump it in the
 // same commit as any change to the WB (see AGENTS.md): minor for new features,
 // patch for fixes. The WB has no build step, so this is kept by hand.
-export const WB_VERSION = '0.8.0';
+export const WB_VERSION = '0.9.0';

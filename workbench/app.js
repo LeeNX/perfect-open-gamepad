@@ -17,10 +17,11 @@ import { STICK_PATTERNS, BUTTON_PATTERNS, CYCLE, CYCLE_LABEL, sample } from './s
 import { readSettingsFile, compareSettings, restoreResult } from './settings-file.js';
 import { Updater, checkImage, sha256Hex, TRIAL_MS } from './ota-client.js';
 import { WB_VERSION } from './version.js';
+import { indexFor, positionOf, parseRing, hourLabel } from './ring.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON_COUNT = 6;
-const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?', 'RAW?', 'CAL?']);
+const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?', 'RAW?', 'CAL?', 'RING?']);
 
 let client = null;
 let transport = null;
@@ -35,6 +36,8 @@ let pollEvery = 1; // poll RAW? every N ticks (more often over serial)
 let fw = null; // parsed FW? and SLOTS? replies
 let fwTimer = null; // refreshes the firmware card when a trial ends
 let linkKind = null; // 'serial' or 'ble'
+let ring = null; // parsed RING? reply, or null if the firmware has no ring commands
+let ringChase = null; // { stop: bool } while a chase runs
 const auto = { timer: null, start: 0, busy: false, mask: 0, x: null, y: null, shown: '', ticks: 0, trail: [] }; // simulator
 const SIM_COMMANDS = new Set(['AXIS', 'PRESS', 'RELEASE']);
 let quietReply = false; // the next reply belongs to a hidden command
@@ -230,6 +233,9 @@ async function disconnect() {
   transport = null;
   if (c) await c.close().catch(() => {});
   else if (t) await t.close().catch(() => {});
+  if (ringChase) ringChase.stop = true;
+  ring = null;
+  renderRing();
   setConnectedUi(false);
 }
 
@@ -274,6 +280,7 @@ async function refreshAll() {
     await refreshSettings();
     await refreshStats();
     await refreshCal();
+    await refreshRing();
     await refreshFirmware();
   }
 }
@@ -501,6 +508,7 @@ function startPolling(intervalMs) {
       if (cal && cal.capturing) await refreshCal();
       if (pollTick % 8 === 0) {
         await refreshStats();
+        if (ring && !ringChase) await refreshRing(); // a test LED goes out by itself after 15 s
         await refreshLevel(); // levels can drop (idle timeout, new client)
       }
     } catch {
@@ -1278,6 +1286,156 @@ function rawSender() {
   };
 }
 
+// --- LED ring ----------------------------------------------------------------
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const RING_ERRORS = {
+  'ERR disabled': 'The ring is turned off: tick "Ring fitted" first.',
+  'ERR range': 'No LED with that number on this ring.',
+  'ERR denied': 'Needs control access (admin for the settings).',
+  'ERR unknown': 'This firmware has no ring commands; install a newer one.',
+};
+
+async function refreshRing() {
+  const reply = await send('RING?').catch(() => '');
+  ring = parseRing(reply);
+  renderRing();
+}
+
+function ringMessage(text) {
+  $('ring-msg').textContent = text;
+}
+
+function renderRing() {
+  const dots = $('ring-dots');
+  dots.replaceChildren();
+  if (!ring) {
+    $('f-ring').textContent = client ? 'not in this firmware' : '–';
+    for (const id of ['f-ring-up', 'f-ring-dir', 'f-ring-test']) $(id).textContent = '–';
+    $('ring-centre').textContent = '';
+    return;
+  }
+  $('f-ring').textContent = `${ring.on ? 'on' : 'off'}, ${ring.count} LEDs on GPIO${ring.pin}`;
+  $('f-ring-up').textContent = `LED ${ring.offset} on the chain`;
+  $('f-ring-dir').textContent = ring.reverse ? 'chain runs anticlockwise' : 'chain runs clockwise';
+  $('f-ring-test').textContent =
+    ring.test >= 0 ? `LED ${ring.test} (${clockName(positionOf(ring, ring.test))})` : 'none';
+  $('ring-centre').textContent = ring.on ? '' : 'off';
+  $('ring-rev').checked = ring.reverse;
+  $('ring-on').checked = ring.on;
+  for (let p = 0; p < ring.count; p++) {
+    const a = (p / ring.count) * 2 * Math.PI;
+    const index = indexFor(ring, p);
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.classList.add('ring-led');
+    if (index === ring.test) g.classList.add('lit');
+    if (!ring.on) g.classList.add('off');
+    g.setAttribute('transform', `translate(${(Math.sin(a) * 92).toFixed(1)} ${(-Math.cos(a) * 92).toFixed(1)})`);
+    g.setAttribute('role', 'button');
+    g.setAttribute('aria-label', `Light LED ${index} (${clockName(p)})`);
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('r', '14');
+    const label = document.createElementNS(SVG_NS, 'text');
+    label.setAttribute('y', '5');
+    label.textContent = String(index);
+    g.append(dot, label);
+    g.addEventListener('click', () => ringLight(index));
+    dots.append(g);
+    const hour = hourLabel(p, ring.count);
+    if (['12', '3', '6', '9'].includes(hour)) {
+      const t = document.createElementNS(SVG_NS, 'text');
+      t.classList.add('ring-hour');
+      t.setAttribute('x', (Math.sin(a) * 58).toFixed(1));
+      t.setAttribute('y', (-Math.cos(a) * 58 + 5).toFixed(1));
+      t.textContent = hour;
+      dots.append(t);
+    }
+  }
+}
+
+function clockName(position) {
+  if (!ring || position < 0) return '';
+  const hours = (position * 12) / ring.count;
+  const h = Math.floor(hours) || 12;
+  return Number.isInteger(hours) ? `${h} o'clock` : `past ${h} o'clock`;
+}
+
+async function ringCommand(cmd) {
+  const reply = await send(cmd).catch((e) => `ERR ${e.message}`);
+  if (!reply.startsWith('OK')) ringMessage(RING_ERRORS[reply] || `${cmd}: ${reply}`);
+  return reply.startsWith('OK');
+}
+
+async function ringLight(index) {
+  if (!ring) return;
+  if (await ringCommand(`RING ${index}`)) {
+    ring.test = index;
+    renderRing();
+    ringMessage(`LED ${index} is lit. If it's the one at the top, press "Lit LED is 12 o'clock".`);
+  }
+}
+
+function ringStep(delta) {
+  if (!ring || !ring.count) return;
+  const from = ring.test >= 0 ? ring.test : ring.offset - delta;
+  ringLight((((from + delta) % ring.count) + ring.count) % ring.count);
+}
+
+async function ringStartChase() {
+  if (!ring || ringChase) return;
+  const run = { stop: false };
+  ringChase = run;
+  $('btn-ring-chase').disabled = true;
+  ringMessage('Chasing from 12 o’clock, clockwise as you look at the ring…');
+  for (let lap = 0; lap < 2 && !run.stop; lap++) {
+    for (let p = 0; p < ring.count && !run.stop; p++) {
+      const index = indexFor(ring, p);
+      // 12 o'clock in green, so the start of each lap is easy to see.
+      const ok = await ringCommand(p === 0 ? `RING ${index} 0 64 0` : `RING ${index}`);
+      if (!ok) run.stop = true;
+      ring.test = index;
+      renderRing();
+      await sleep(p === 0 ? 500 : 180);
+    }
+  }
+  await ringCommand('RING OFF');
+  ring.test = -1;
+  ringChase = null;
+  $('btn-ring-chase').disabled = !(client && level >= 2);
+  renderRing();
+  if (!run.stop)
+    ringMessage(
+      'Did the green LED start at the top and the chase go clockwise? If it went anticlockwise, tick "Chain runs anticlockwise" and chase again.',
+    );
+}
+
+async function ringStop() {
+  if (ringChase) ringChase.stop = true;
+  if (await ringCommand('RING OFF')) {
+    ring.test = -1;
+    renderRing();
+    ringMessage('Back to the normal display.');
+  }
+}
+
+async function ringSet(key, value, okText) {
+  const reply = await send(`SET ${key} ${value}`).catch((e) => `ERR ${e.message}`);
+  ringMessage(reply.startsWith('OK') ? okText : RING_ERRORS[reply] || `SET ${key}: ${reply}`);
+  await refreshRing();
+  await refreshSettings().catch(() => {});
+}
+
+async function ringMakeUp() {
+  if (!ring) return;
+  if (ring.test < 0) {
+    ringMessage('Light an LED first (click a dot, or Next), then press this when the one at the top is lit.');
+    return;
+  }
+  const index = ring.test;
+  await ringSet('ringoff', index, `LED ${index} is now 12 o'clock. Try "Chase clockwise", then Save.`);
+  await ringCommand(`RING ${index} 0 64 0`); // keep it lit, in green: it's the top now
+}
+
 // --- Wiring --------------------------------------------------------------------
 
 function init() {
@@ -1462,6 +1620,26 @@ function init() {
       calCommand('CAL RESET', 'Calibration reset. Press Save to keep it.');
   });
   $('btn-cal-save').addEventListener('click', () => calCommand('SAVE', 'Saved.'));
+  $('btn-ring-prev').addEventListener('click', () => ringStep(-1));
+  $('btn-ring-next').addEventListener('click', () => ringStep(1));
+  $('btn-ring-chase').addEventListener('click', ringStartChase);
+  $('btn-ring-off').addEventListener('click', ringStop);
+  $('btn-ring-up').addEventListener('click', ringMakeUp);
+  $('ring-rev').addEventListener('change', (e) =>
+    ringSet(
+      'ringrev',
+      e.target.checked ? 1 : 0,
+      e.target.checked ? 'Chain set to anticlockwise.' : 'Chain set to clockwise.',
+    ),
+  );
+  $('ring-on').addEventListener('change', (e) =>
+    ringSet('ring', e.target.checked ? 1 : 0, e.target.checked ? 'Ring turned on.' : 'Ring turned off.'),
+  );
+  $('btn-ring-save').addEventListener('click', async () => {
+    const reply = await send('SAVE').catch((e) => `ERR ${e.message}`);
+    ringMessage(reply.startsWith('OK') ? 'Saved: the ring keeps this layout after a restart.' : `SAVE: ${reply}`);
+    await refreshSettings().catch(() => {});
+  });
   for (const [id, key] of [
     ['cal-dzinner', 'dzinner'],
     ['cal-dzouter', 'dzouter'],
