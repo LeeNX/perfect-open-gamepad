@@ -23,6 +23,7 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 - **Stick button:** a sixth button on GPIO17, for the stick's push switch, over USB and Bluetooth; the WB shows and presses six buttons (WB 0.7.0). A host paired over Bluetooth before this change may need to forget and pair the board again to see the sixth button.
 - **Stick direction:** settings to reverse the X or Y axis and to swap them (`invx`, `invy`, `swapxy`), with tick boxes in the WB's calibration panel, whose plot then follows the output's direction; the panel also shows the live output and labels the dead zones on the plot; they are kept in downloaded settings files.
 - **Device identity:** Bluetooth's device information now gives the model ("POG PoC"), the firmware version as firmware and software revision, the hardware profile (`pog/poc esp32s3`) and the board's MAC address as serial number, in place of the library's placeholders; over USB, the device version is the last release (0.0.1). A host paired over Bluetooth before this change may show the old values until the board is forgotten and paired again.
+- **USB descriptor:** over USB the board now declares only what it has, six buttons and X/Y, with the stick as 16-bit values instead of 8-bit; gamepad testers no longer show 32 buttons and 10 axes. `tools/poc_check.py` reads the new report.
 - **Licence headers:** every source file carries an SPDX licence header, and `scripts/check.sh` checks for them.
 
 ### Changed

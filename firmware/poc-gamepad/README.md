@@ -6,7 +6,7 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 
 ## What it does
 
-- **USB HID** on the board's native **"USB"** port (TinyUSB, Arduino `USBHIDGamepad`).
+- **USB HID** on the board's native **"USB"** port (TinyUSB), with its own report descriptor: six buttons, and X and Y as signed 16-bit values (−32767 to 32767), the same as over Bluetooth. (Before `stick-btn-6`, the Arduino core's `USBHIDGamepad` declared 32 buttons, six 8-bit axes and a hat, and hosts showed them all.)
 - **BLE HID** advertised as **"POG PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
 - **Device identity:** over Bluetooth, the Device Information Service gives model number "POG PoC", firmware and software revision as the firmware version (the same as `FW?`), hardware revision `pog/poc esp32s3`, and the board's MAC address as serial number. Over USB, the device version (`bcdDevice`) is the last release, e.g. 0.0.1 for v0.0.1 (builds between releases carry the last release's number), and the serial number is the same MAC address. USB has no field for a hardware revision.
 - **Output policy:** if the "USB" port is connected to a host, reports go over USB; otherwise over BLE. BLE keeps advertising either way.
