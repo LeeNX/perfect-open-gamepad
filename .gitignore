@@ -19,3 +19,6 @@ __pycache__/
 
 # Release packaging (scripts/make-release-artifacts.sh)
 dist/
+
+# Generated 3D-print files (build them from the .scad sources)
+hardware/**/*.stl
