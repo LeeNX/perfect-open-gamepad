@@ -21,6 +21,10 @@ constexpr size_t kBleNameMax = 29;
 constexpr size_t kPinMin = 4;
 constexpr size_t kPinMax = 16;
 
+#ifndef POC_RING_COUNT
+#define POC_RING_COUNT 12
+#endif
+
 // Console access levels (see debug_console.h).
 constexpr uint8_t kLevelNone = 0;
 constexpr uint8_t kLevelRead = 1;
@@ -30,6 +34,9 @@ constexpr uint8_t kLevelAdmin = 3;
 struct Settings {
     uint8_t ledPin;
     uint8_t ledBright;
+    bool ringOn;      // LED ring fitted and shown
+    uint8_t ringOff;  // ring LED index at 12 o'clock
+    bool ringRev;     // ring's chain runs anticlockwise
     OutputMode outMode;
     stickcal::Config stick;  // calibration, dead zones and curve
     bool calValid;           // stick calibration captured (else centre is taken at boot)

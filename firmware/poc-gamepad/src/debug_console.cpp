@@ -31,7 +31,7 @@ namespace {
 
 // Long enough for "OTA DATA <offset> <base64>" with kOtaChunkMax bytes of data.
 constexpr size_t kLineMax = 600;
-constexpr uint8_t kMaxTokens = 4;
+constexpr uint8_t kMaxTokens = 5;  // RING <index> <r> <g> <b>
 
 constexpr uint8_t kMaxChannels = 2;  // "COM" serial and BLE NUS
 
@@ -94,8 +94,8 @@ Print *io = nullptr;  // reply target for the command being handled
 uint8_t requiredLevel(const char *c) {
     static const char *const read[] = {"ID?",     "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",
                                        "CONFIG?", "NAME?", "ADDR?",  "BONDS?", "LED?",   "TEMP?",     "STATS?",
-                                       "CAL?",    "RAW?",  "SLOTS?", "FW?",    "OTA?",   "TASKS?"};
-    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW", "LED"};
+                                       "CAL?",    "RAW?",  "SLOTS?", "FW?",    "OTA?",   "TASKS?",    "RING?"};
+    static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW", "LED", "RING"};
     static const char *const admin[] = {"SET",          "SAVE",       "DEFAULTS", "REBOOT", "NAME",
                                         "FACTORYRESET", "CLEARBONDS", "CAL",      "BOOT",   "OTA"};
     for (const char *k : admin)
@@ -210,6 +210,21 @@ bool parseInt(const char *s, long &out) {
     return *end == '\0';
 }
 
+// Parse three colour values 0-255 (digits only, at most 3 of them, so "-1" and
+// "12junk" are ERR args). Returns nullptr, "ERR args" or "ERR range".
+const char *parseRgb(const char *const tok[3], uint8_t out[3]) {
+    for (int i = 0; i < 3; ++i) {
+        size_t len = strlen(tok[i]);
+        bool digits = len >= 1 && len <= 3;
+        for (size_t k = 0; digits && k < len; ++k) digits = isdigit(static_cast<unsigned char>(tok[i][k]));
+        if (!digits) return "ERR args";
+        long v = strtol(tok[i], nullptr, 10);
+        if (v > 255) return "ERR range";
+        out[i] = static_cast<uint8_t>(v);
+    }
+    return nullptr;
+}
+
 void printHelp() {
     reply("# level 0: PING | HELP | PROTO? | AUTH <pin> | LEVEL? | LOGOUT");
     reply("# level 1 (read): ID? | CONN? | STATE? | DEBUG? | SETTINGS? | GET <key>");
@@ -217,10 +232,12 @@ void printHelp() {
     reply("# level 3 (admin): SET | SAVE | DEFAULTS | REBOOT");
     reply("# HIL-compatible: CONN? CONFIG? NAME? NAME ADDR? BONDS? CLEARBONDS FACTORYRESET LED? TEMP? STATS? TASKS?");
     reply("# LED ON|OFF | LED <r> <g> <b> (control; held until the next other command)");
+    reply("# RING? (read) | RING <index> [<r> <g> <b>] | RING OFF (control; one ring LED for 15 s)");
     reply("# LINK? (USB/BLE detail)");
     reply("# PRESS <1-6> | RELEASE <1-6> | AXIS <x|y> <-32767..32767> | RESET");
     reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
     reply("# keys: ledpin ledbright outmode(auto|usb|ble) dbgdefault nus blename");
+    reply("#       ring (0|1) ringoff (LED index at 12 o'clock) ringrev (0|1: chain anticlockwise)");
     reply("#       nusdefault(0-2) pinctrl pinadmin (4-16 letters/digits, - to clear)");
     reply("#       dzinner dzouter (0-500 per mille) dzmode(radial|axial) curve(0-100)");
     reply("#       invx invy swapxy (0|1): reverse X or Y, swap the axes");
@@ -439,28 +456,62 @@ void handle(char *cmdLine) {
             return;
         }
         if (n == 4) {
-            long v[3];
-            for (int i = 0; i < 3; ++i) {
-                // Digits only, at most 3 of them (so "-1" and "12junk" are ERR args).
-                const char *tok = t[i + 1];
-                size_t len = strlen(tok);
-                bool digits = len >= 1 && len <= 3;
-                for (size_t k = 0; digits && k < len; ++k) digits = isdigit(static_cast<unsigned char>(tok[k]));
-                if (!digits) {
-                    reply("ERR args");
-                    return;
-                }
-                v[i] = strtol(tok, nullptr, 10);
-                if (v[i] > 255) {
-                    reply("ERR range");
-                    return;
-                }
+            uint8_t rgb[3];
+            const char *err = parseRgb(&t[1], rgb);
+            if (err) {
+                reply(err);
+                return;
             }
-            statusLedOverride(static_cast<uint8_t>(v[0]), static_cast<uint8_t>(v[1]), static_cast<uint8_t>(v[2]));
+            statusLedOverride(rgb[0], rgb[1], rgb[2]);
             reply("OK");
             return;
         }
         reply("ERR args");
+        return;
+    }
+
+    if (!strcmp(c, "RING?")) {
+        const Settings &st = settings();
+        io->printf("RING on=%d pin=%u count=%u offset=%u rev=%d test=%d\n", st.ringOn, statusLedRingPin(),
+                   statusLedRingCount(), st.ringOff, st.ringRev, statusLedRingTestIndex());
+        return;
+    }
+
+    if (!strcmp(c, "RING")) {
+        // RING <index> [<r> <g> <b>]: light one LED by its place on the chain
+        // (0 = first after DI) for a while; RING OFF ends it.
+        if (n == 2 && !strcasecmp(t[1], "OFF")) {
+            statusLedRingTestOff();
+            reply("OK");
+            return;
+        }
+        if (n != 2 && n != 5) {
+            reply("ERR args");
+            return;
+        }
+        long index;
+        if (!parseInt(t[1], index)) {
+            reply("ERR args");
+            return;
+        }
+        if (!settings().ringOn) {
+            reply("ERR disabled");
+            return;
+        }
+        if (index < 0 || index >= statusLedRingCount()) {
+            reply("ERR range");
+            return;
+        }
+        uint8_t rgb[3] = {64, 64, 64};
+        if (n == 5) {
+            const char *err = parseRgb(&t[2], rgb);
+            if (err) {
+                reply(err);
+                return;
+            }
+        }
+        statusLedRingTest(static_cast<uint8_t>(index), rgb[0], rgb[1], rgb[2]);
+        reply("OK");
         return;
     }
 

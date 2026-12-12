@@ -243,6 +243,54 @@
         </div>
       </section>
 
+      <section id="card-ring" class="card" aria-labelledby="h-ring" data-level="1">
+        <h2 id="h-ring">LED ring</h2>
+        <div class="ring-layout">
+          <svg id="ring-face" viewBox="-120 -120 240 240" aria-label="The LED ring as a clock face">
+            <circle r="92" class="ring-band"></circle>
+            <g id="ring-dots"></g>
+            <text id="ring-centre" class="ring-centre" y="5"></text>
+          </svg>
+          <dl class="facts">
+            <dt>Ring</dt>
+            <dd id="f-ring">–</dd>
+            <dt>12 o'clock</dt>
+            <dd id="f-ring-up">–</dd>
+            <dt>Direction</dt>
+            <dd id="f-ring-dir">–</dd>
+            <dt>Lit for testing</dt>
+            <dd id="f-ring-test">–</dd>
+          </dl>
+        </div>
+        <p class="small">
+          The dots are the ring as you look at it, with each LED's place on the chain (0 = first after DI). Click a dot
+          to light that LED for 15 seconds.
+        </p>
+        <div class="row" data-level="2">
+          <button id="btn-ring-prev" type="button" title="Light the LED before this one on the chain">
+            ◀ Previous
+          </button>
+          <button id="btn-ring-next" type="button" title="Light the next LED on the chain">Next ▶</button>
+          <button id="btn-ring-chase" type="button" title="Light 12 o'clock, then each position clockwise">
+            Chase clockwise
+          </button>
+          <button id="btn-ring-off" type="button">Stop</button>
+        </div>
+        <div class="row" data-level="3">
+          <button id="btn-ring-up" type="button" title="Make the LED that is lit now 12 o'clock">
+            Lit LED is 12 o'clock
+          </button>
+          <label class="check"><input id="ring-rev" type="checkbox" /> Chain runs anticlockwise</label>
+          <label class="check"><input id="ring-on" type="checkbox" /> Ring fitted</label>
+          <button id="btn-ring-save" type="button">Save</button>
+        </div>
+        <p id="ring-msg" class="small" role="status">
+          To line it up: step through with Next until the LED at the top is lit, press
+          <strong>Lit LED is 12 o'clock</strong>, then <strong>Chase clockwise</strong>. If the chase runs
+          anticlockwise, tick <strong>Chain runs anticlockwise</strong>. Then <strong>Save</strong>.
+        </p>
+      </section>
+
       <section id="card-settings" class="card" aria-labelledby="h-settings" data-level="1">
         <h2 id="h-settings">Settings</h2>
         <form id="settings-form">

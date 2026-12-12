@@ -22,6 +22,12 @@
 #ifndef POC_NUS_ENABLED
 #define POC_NUS_ENABLED 1
 #endif
+#ifndef POC_RING_ENABLED
+#define POC_RING_ENABLED 0
+#endif
+#ifndef POC_RING_OFFSET
+#define POC_RING_OFFSET 0
+#endif
 
 namespace {
 
@@ -37,6 +43,9 @@ Settings makeDefaults() {
     Settings s{};
     s.ledPin = POC_BOARD_LED_PIN;
     s.ledBright = POC_LED_BRIGHTNESS;
+    s.ringOn = POC_RING_ENABLED;
+    s.ringOff = POC_RING_OFFSET % POC_RING_COUNT;
+    s.ringRev = false;
     s.outMode = OutputMode::Auto;
     s.stick = stickcal::defaults();
     s.calValid = false;
@@ -86,6 +95,7 @@ bool reservedPin(long pin) {
 void applyLive() {
     if (statusLedBoardPin() != current.ledPin) statusLedSetBoardPin(current.ledPin);
     statusLedSetBrightness(current.ledBright);
+    statusLedSetRing(current.ringOn, current.ringOff, current.ringRev);
 }
 
 }  // namespace
@@ -99,6 +109,9 @@ void settingsLoad() {
         if (p.getUChar("schema", 0) == kSchemaVersion) {
             current.ledPin = p.getUChar("ledpin", current.ledPin);
             current.ledBright = p.getUChar("ledbright", current.ledBright);
+            current.ringOn = p.getBool("ring", current.ringOn);
+            current.ringOff = p.getUChar("ringoff", current.ringOff);
+            current.ringRev = p.getBool("ringrev", current.ringRev);
             current.outMode = static_cast<OutputMode>(p.getUChar("outmode", static_cast<uint8_t>(current.outMode)));
             current.stick.innerPermille = p.getUShort("dzinner", current.stick.innerPermille);
             current.stick.outerPermille = p.getUShort("dzouter", current.stick.outerPermille);
@@ -128,6 +141,7 @@ void settingsLoad() {
     // Guard against bad stored values.
     if (reservedPin(current.ledPin) || current.ledPin > 48) current.ledPin = POC_BOARD_LED_PIN;
     if (current.ledBright == 0) current.ledBright = POC_LED_BRIGHTNESS;
+    if (current.ringOff >= POC_RING_COUNT) current.ringOff = 0;
     if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble))
         current.outMode = OutputMode::Auto;
     if (current.nusDefault > kLevelControl) current.nusDefault = kLevelRead;
@@ -150,7 +164,9 @@ bool settingsSave() {
     bool ok =
         p.putUChar("schema", kSchemaVersion) && p.putUChar("ledpin", current.ledPin) &&
         p.putUChar("ledbright", current.ledBright) && p.putUChar("outmode", static_cast<uint8_t>(current.outMode)) &&
-        p.putUShort("dzinner", current.stick.innerPermille) && p.putUShort("dzouter", current.stick.outerPermille) &&
+        p.putBool("ring", current.ringOn) && p.putUChar("ringoff", current.ringOff) &&
+        p.putBool("ringrev", current.ringRev) && p.putUShort("dzinner", current.stick.innerPermille) &&
+        p.putUShort("dzouter", current.stick.outerPermille) &&
         p.putUChar("dzmode", static_cast<uint8_t>(current.stick.mode)) && p.putUChar("curve", current.stick.curve) &&
         p.putBool("swapxy", current.stick.swapXY) && p.putBool("invx", current.stick.invertX) &&
         p.putBool("invy", current.stick.invertY) && p.putBool("calok", current.calValid) &&
@@ -188,6 +204,15 @@ SetResult settingsSet(const char *key, const char *value) {
     } else if (!strcasecmp(key, "ledbright")) {
         if (!parseLong(value, n) || n < 1 || n > 255) return SetResult::BadValue;
         current.ledBright = static_cast<uint8_t>(n);
+    } else if (!strcasecmp(key, "ring") || !strcasecmp(key, "ringrev")) {
+        if (!parseBool(value, b)) return SetResult::BadValue;
+        if (!strcasecmp(key, "ring"))
+            current.ringOn = b;
+        else
+            current.ringRev = b;
+    } else if (!strcasecmp(key, "ringoff")) {
+        if (!parseLong(value, n) || n < 0 || n >= POC_RING_COUNT) return SetResult::BadValue;
+        current.ringOff = static_cast<uint8_t>(n);
     } else if (!strcasecmp(key, "outmode")) {
         if (!strcasecmp(value, "auto"))
             current.outMode = OutputMode::Auto;
@@ -269,6 +294,12 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
         snprintf(out, outLen, "%u", current.ledPin);
     else if (!strcasecmp(key, "ledbright"))
         snprintf(out, outLen, "%u", current.ledBright);
+    else if (!strcasecmp(key, "ring"))
+        snprintf(out, outLen, "%d", current.ringOn);
+    else if (!strcasecmp(key, "ringoff"))
+        snprintf(out, outLen, "%u", current.ringOff);
+    else if (!strcasecmp(key, "ringrev"))
+        snprintf(out, outLen, "%d", current.ringRev);
     else if (!strcasecmp(key, "outmode"))
         snprintf(out, outLen, "%s", outModeName(current.outMode));
     else if (!strcasecmp(key, "dzinner"))
@@ -304,11 +335,13 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
 
 void settingsPrintAll(Print &out) {
     out.printf(
-        "SETTINGS ledpin=%u ledbright=%u outmode=%s dzinner=%u dzouter=%u dzmode=%s curve=%u "
+        "SETTINGS ledpin=%u ledbright=%u ring=%d ringoff=%u ringrev=%d outmode=%s dzinner=%u dzouter=%u dzmode=%s "
+        "curve=%u "
         "invx=%d invy=%d swapxy=%d dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
-        current.ledPin, current.ledBright, outModeName(current.outMode), current.stick.innerPermille,
-        current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve, current.stick.invertX,
-        current.stick.invertY, current.stick.swapXY, current.debugDefault, current.nusEnabled, current.nusDefault,
+        current.ledPin, current.ledBright, current.ringOn, current.ringOff, current.ringRev,
+        outModeName(current.outMode), current.stick.innerPermille, current.stick.outerPermille,
+        dzModeName(current.stick.mode), current.stick.curve, current.stick.invertX, current.stick.invertY,
+        current.stick.swapXY, current.debugDefault, current.nusEnabled, current.nusDefault,
         current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty, current.bleName);
 }
 

@@ -120,6 +120,8 @@ A 300–500 Ω resistor should go in series with `DI`, close to the ring: it lim
 
 **First test, 2026-12-12:** with `DI` on GPIO21 (no resistor) and the `5V` pad fed from 3V3, the `esp32s3-rig` build lit all 12 LEDs in the link colour, the same as the on-board LED, with no flicker or wrong colours seen. So the ring's data input works with the ESP32-S3's 3.3 V signal when the ring runs on 3.3 V. Photo in the [build log](build-log.md#2026-12-12-the-led-ring-lights-up).
 
+**LED order, 2026-12-12:** lighting LEDs one at a time (`RING <n>`) showed that LED 0, the first on the chain, is the one next to the `DI`/`5V`/`GND`/`DO` pads. Which LED ends up at 12 o'clock depends on how the ring is mounted; set it with `ringoff` (the WB's LED ring card) once it's mounted.
+
 Still to check: the marking suggests WS2812B LEDs, but that hasn't been confirmed. If they are, the WS2812B datasheet gives a supply of 3.5–5.3 V and a minimum data "high" of 0.7 × supply (3.5 V on 5 V), so the ESP32-S3's 3.3 V data is below specification at 5 V. It often works anyway; record here whether it does on this ring at 5 V, the current drawn at the firmware's brightness, and which LED index points "up" for `POC_RING_OFFSET`.
 
 ## Identification checklist
