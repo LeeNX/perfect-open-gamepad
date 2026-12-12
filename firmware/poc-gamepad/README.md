@@ -226,13 +226,28 @@ The same console is available over BLE through the Nordic UART Service, using [N
 | 0 | `PING`, `HELP`, `PROTO?`, `AUTH`, `LEVEL?`, `LOGOUT` | Always |
 | 1, read | Queries (`STATE?`, `SETTINGS?`, `STATS?`, …) and log lines | `nusdefault` ≥ 1 |
 | 2, control | `PRESS`, `RELEASE`, `AXIS`, `RESET`, `DEBUG`, `RAW`, `LED` | `AUTH <pinctrl>` or `nusdefault 2` |
-| 3, admin | `SET`, `SAVE`, `DEFAULTS`, `REBOOT`, `NAME`, `FACTORYRESET`, `CLEARBONDS` | `AUTH <pinadmin>` only |
+| 3, admin | `SET`, `SAVE`, `DEFAULTS`, `REBOOT`, `NAME`, `FACTORYRESET`, `CLEARBONDS`, `ALLOW`, `BAN`, `UNBAN`, `HOST` | `AUTH <pinadmin>` only |
 
 - Set PINs from "COM": `SET pinctrl <pin>`, `SET pinadmin <pin>` (4–16 letters or digits; `-` clears), then `SAVE`. With no PIN set, that level can't be reached over NUS. PINs are never displayed; queries show only `set` or `unset`.
 - `AUTH` is refused with `ERR insecure` unless every BLE connection is encrypted (paired), so a PIN never travels over an unencrypted link.
 - After 3 wrong PINs, `AUTH` is locked for 30 seconds (`ERR locked`).
 - A raised level drops back to `nusdefault` on `LOGOUT`, when a new NUS client subscribes, or after 5 minutes without commands.
 - Limitation: NUS can't tell which connected host sent a command, so the level applies to the NUS channel as a whole. On macOS, a second app on a host that is already connected may not appear as a new client; the idle timeout bounds how long a level lasts.
+
+### Bluetooth hosts: names, allow and ban lists
+
+The board remembers the hosts it has paired with, and can name them, limit who connects, or keep one off. As console commands (the WB's **Bluetooth hosts** card does the same):
+
+| Command | What it does |
+|---|---|
+| `HOSTS?` | Every host the board knows, with its flags (`b` paired, `c` connected, `a` allowed, `x` banned), signal and name |
+| `HOST LABEL <addr> <name>` | Name a host (up to 20 characters); `-` removes the name |
+| `ALLOW <addr>[,<addr>…]` / `ALLOW -` | Only these hosts may connect (up to 4); `-` lets any host connect again. Applied once no host is connected; until then the board stops advertising, and a connected host the list leaves out is disconnected |
+| `BAN <addr>` / `BAN CURRENT` / `UNBAN <addr>` / `BAN -` | Keep a host off (up to 4): it is disconnected whenever it connects, and its pairing deleted |
+| `HOST FORGET <addr>` | Delete one host's pairing (and its name), disconnecting it. The host must forget the board too before pairing again |
+| `CLEARBONDS` | Delete every pairing |
+
+Hosts are matched by their identity address, so a host with changing private addresses (most phones and Macs) is recognised once it has paired. The lists and names are stored on the board and survive updates; `FACTORYRESET` clears them. The Bluetooth console (NUS) shares the link: banning, forgetting or leaving out the host that runs it disconnects the console too, so make these changes over "COM" when in doubt.
 
 The full command list, and how it maps to the HIL protocol, is in [docs/command-set.md](../../docs/command-set.md).
 

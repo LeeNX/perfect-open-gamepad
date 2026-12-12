@@ -40,6 +40,7 @@ SHOTS=(
   "card-control|560|4000"
   "card-ring|560|4000"
   "card-signal|1100|300000"
+  "card-hosts|1100|8000"
   "card-settings|560|4000"
   "card-sim|1100|9000"
   "card-console|1100|6000"

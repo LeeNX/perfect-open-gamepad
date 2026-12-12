@@ -15,6 +15,7 @@
 
 #include "ble_output.h"
 #include "fw_update.h"
+#include "hosts.h"
 #include "inputs.h"
 #include "ota_ble.h"
 #include "print_fmt.h"
@@ -87,31 +88,19 @@ private:
     size_t len_ = 0;
 };
 
-// Delete every bond. The controller refuses to change its address
-// resolving list while advertising, so a bond can't be deleted then:
-// stop advertising for it, and start again if it was on.
-bool deleteAllBonds() {
-    NimBLEServer *server = NimBLEDevice::getServer();
-    NimBLEAdvertising *adv = server ? server->getAdvertising() : nullptr;
-    bool wasAdvertising = adv && adv->isAdvertising();
-    if (wasAdvertising) adv->stop();
-    bool ok = NimBLEDevice::deleteAllBonds();
-    if (wasAdvertising) adv->start();
-    return ok;
-}
-
 LineWriter lineWriter;
 Print *io = nullptr;  // reply target for the command being handled
 
 // Minimum access level for each command; unknown commands need level 0 so
 // they get "ERR unknown" rather than "ERR denied".
 uint8_t requiredLevel(const char *c) {
-    static const char *const read[] = {"ID?",    "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",   "CONFIG?",
-                                       "NAME?",  "ADDR?", "BONDS?", "LED?",   "TEMP?",  "STATS?",    "CAL?",  "RAW?",
-                                       "SLOTS?", "FW?",   "OTA?",   "TASKS?", "RING?",  "RSSI?",     "PLED?", "RGB?"};
+    static const char *const read[] = {"ID?",     "CONN?", "LINK?",  "STATE?", "DEBUG?", "SETTINGS?", "GET",
+                                       "CONFIG?", "NAME?", "ADDR?",  "BONDS?", "LED?",   "TEMP?",     "STATS?",
+                                       "CAL?",    "RAW?",  "SLOTS?", "FW?",    "OTA?",   "TASKS?",    "RING?",
+                                       "RSSI?",   "PLED?", "RGB?",   "HOSTS?", "BAN?",   "IDENT?"};
     static const char *const control[] = {"PRESS", "RELEASE", "AXIS", "RESET", "DEBUG", "RAW", "LED", "RING", "PLED"};
-    static const char *const admin[] = {"SET",          "SAVE",       "DEFAULTS", "REBOOT", "NAME",
-                                        "FACTORYRESET", "CLEARBONDS", "CAL",      "BOOT",   "OTA"};
+    static const char *const admin[] = {"SET", "SAVE", "DEFAULTS", "REBOOT", "NAME", "FACTORYRESET", "CLEARBONDS",
+                                        "CAL", "BOOT", "OTA",      "ALLOW",  "BAN",  "UNBAN",        "HOST"};
     for (const char *k : admin)
         if (!strcmp(c, k)) return kLevelAdmin;
     for (const char *k : control)
@@ -249,6 +238,8 @@ void printHelp() {
     reply("# RING? (read) | RING <index> [<r> <g> <b>] | RING OFF (control; one ring LED for 15 s)");
     reply("# RSSI? (read: each Bluetooth link's signal) | PLED? (read) | PLED <0-4> (control: test player number)");
     reply("# RGB? (read: the colour an SInput host sent; blemode sinput)");
+    reply("# HOSTS? | BAN? | IDENT? (read) | ALLOW <addr>[,<addr>..]|- | BAN <addr>|CURRENT|- | UNBAN <addr>");
+    reply("# HOST LABEL <addr> <text>|- | HOST FORGET <addr> (admin)");
     reply("# LINK? (USB/BLE detail)");
     reply("# PRESS <1-6> | RELEASE <1-6> | AXIS <x|y> <-32767..32767> | RESET");
     reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
@@ -264,6 +255,17 @@ void printHelp() {
     reply("# firmware: FW? | SLOTS? | OTA? (read); BOOT <n> [WIPE] | OTA BEGIN <size> <sha256> |");
     reply("#   OTA DATA <offset> <base64> | OTA END | OTA ABORT (admin)");
     reply("OK");
+}
+
+// The text after the first `words` words of a line (for values with spaces).
+const char *restAfter(const char *line, int words) {
+    const char *v = line;
+    for (int w = 0; w < words; ++w) {
+        while (*v == ' ' || *v == '\t') ++v;
+        while (*v && *v != ' ' && *v != '\t') ++v;
+    }
+    while (*v == ' ' || *v == '\t') ++v;
+    return v;
 }
 
 void handle(char *cmdLine) {
@@ -424,6 +426,58 @@ void handle(char *cmdLine) {
         return;
     }
 
+    // --- Hosts: allow and ban lists (HIL formats), labels, forget one ---
+    if (!strcmp(c, "BAN?") || !strcmp(c, "IDENT?")) {
+        char allow[96], ban[96];
+        hostsAllowText(allow, sizeof allow);
+        hostsBanText(ban, sizeof ban);
+        if (!strcmp(c, "BAN?"))
+            printTo(*io, "BAN %s\n", ban);
+        else
+            printTo(*io, "IDENT stored=%d allow=%s ban=%s\n", strcmp(settings().bleName, "POG PoC") != 0, allow, ban);
+        return;
+    }
+    if (!strcmp(c, "ALLOW") || !strcmp(c, "BAN") || !strcmp(c, "UNBAN")) {
+        if (n != 2) {
+            reply("ERR args");
+            return;
+        }
+        const char *err = !strcmp(c, "ALLOW") ? hostsAllow(t[1])
+                          : !strcmp(c, "BAN") ? hostsBan(t[1])
+                                              : hostsUnban(t[1]);
+        if (err) {
+            printTo(*io, "ERR %s\n", err);
+            return;
+        }
+        char list[96];
+        if (!strcmp(c, "ALLOW")) {
+            hostsAllowText(list, sizeof list);
+            printTo(*io, "OK allow=%s\n", list);
+        } else {
+            hostsBanText(list, sizeof list);
+            printTo(*io, "OK ban=%s\n", list);
+        }
+        return;
+    }
+    if (!strcmp(c, "HOSTS?")) {
+        hostsDescribe(*io);
+        return;
+    }
+    if (!strcmp(c, "HOST")) {
+        // HOST LABEL <addr> <text>|-   HOST FORGET <addr>
+        const char *sub = n >= 2 ? t[1] : "";
+        const char *err = "args";
+        if (!strcasecmp(sub, "LABEL") && n >= 4)
+            err = hostsLabel(t[2], restAfter(raw, 3));
+        else if (!strcasecmp(sub, "FORGET") && n == 3)
+            err = hostsForget(t[2]);
+        if (err)
+            printTo(*io, "ERR %s\n", err);
+        else
+            reply("OK");
+        return;
+    }
+
     if (!strcmp(c, "BONDS?")) {
         int count = NimBLEDevice::getNumBonds();
         printTo(*io, "BONDS %d", count);
@@ -434,7 +488,7 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "CLEARBONDS")) {
         int before = NimBLEDevice::getNumBonds();
-        bool ok = deleteAllBonds();
+        bool ok = hostsClearBonds();
         printTo(*io, "OK cleared=%d remaining=%d rc=%d\n", before - NimBLEDevice::getNumBonds(),
                 NimBLEDevice::getNumBonds(), ok ? 0 : 1);
         return;
@@ -445,7 +499,7 @@ void handle(char *cmdLine) {
         Preferences p;
         bool ok = p.begin("pog", false) && p.clear();
         p.end();
-        deleteAllBonds();
+        hostsClearBonds();
         if (!ok) {
             reply("ERR nvs");
             return;

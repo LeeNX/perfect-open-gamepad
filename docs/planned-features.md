@@ -33,7 +33,7 @@ Everything the gamepad keeps a list of should be listable and nameable from the 
 
 - **Hosts** (slots 1–5): label, rename, switch, pair a new host into a slot, forget.
 - **Profiles:** name, rename, copy, reset, choose the active one; each profile's colour for the ring.
-- **Allow list** (hosts that may connect, as the HIL's `ALLOW`) and **ban list** (`BAN`/`UNBAN`): list, add the connected host, remove, and a label per entry, so addresses aren't the only way to tell them apart.
+- **Allow list** (hosts that may connect, as the HIL's `ALLOW`) and **ban list** (`BAN`/`UNBAN`): list, add the connected host, remove, and a label per entry, so addresses aren't the only way to tell them apart. **Built:** `ALLOW`/`BAN`/`UNBAN`/`BAN?`/`IDENT?` in the HIL's formats, `HOSTS?`, `HOST LABEL` and `HOST FORGET`, and the WB's Bluetooth hosts card. Host slots and switching build on them next.
 - **Firmware slots:** version per slot, which one runs, switch (`BOOT`).
 
 Labels are stored on the gamepad (NVS), so every computer running the WB shows the same names. They are short (up to about 20 characters) and can't contain the console's separators, or are sent quoted like `blename`. Renaming needs admin level; listing needs read level. New commands follow the HIL's style and are recorded in [command-set.md](command-set.md); for example `HOST LABEL <n> <text>`, `PROFILE NAME <n> <text>`, `ALLOW LABEL <addr> <text>`.

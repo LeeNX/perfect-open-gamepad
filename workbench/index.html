@@ -346,6 +346,37 @@
         </div>
       </section>
 
+      <section id="card-hosts" class="card wide" aria-labelledby="h-hosts" data-level="1">
+        <h2 id="h-hosts">Bluetooth hosts</h2>
+        <p class="small">
+          The computers, phones and consoles the board knows: paired, connected, on a list or named. Give each a name,
+          choose which may connect (the allow list: when it has any hosts, only they can connect), keep one off (ban:
+          disconnected and its pairing deleted whenever it connects), or forget its pairing. Up to 4 on each list.
+          Changing who may connect needs admin access, and can disconnect this WB if it is on Bluetooth.
+        </p>
+        <table class="slots hosts-table">
+          <thead>
+            <tr>
+              <th>Host</th>
+              <th>Address</th>
+              <th>State</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="hosts-body"></tbody>
+        </table>
+        <dl class="facts">
+          <dt>May connect</dt>
+          <dd id="f-allow">–</dd>
+        </dl>
+        <div class="row" data-level="3">
+          <button id="btn-allow-any" type="button">Let any host connect</button>
+          <button id="btn-ban-current" type="button">Ban the connected host</button>
+          <button id="btn-hosts-refresh" type="button">Refresh</button>
+        </div>
+        <p id="hosts-msg" class="small" role="status"></p>
+      </section>
+
       <section id="card-settings" class="card" aria-labelledby="h-settings" data-level="1">
         <h2 id="h-settings">Settings</h2>
         <form id="settings-form">

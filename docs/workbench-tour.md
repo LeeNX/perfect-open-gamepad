@@ -44,6 +44,10 @@ The screenshots below are taken on the WB's **demo board**, a simulated gamepad 
 
 **Bluetooth signal** charts how strongly the board receives each Bluetooth host (RSSI), over the last five minutes, in the same green, amber and red bands the ring uses. Walk away with the host, or move the board into an enclosure, and watch the line; **Download CSV** keeps the samples. This demo board's host walks away and back every two minutes.
 
+![The Bluetooth hosts card: two named hosts with their addresses and state, buttons to name, allow, ban or forget each, and who may connect](images/wb/wb-card-hosts.png)
+
+**Bluetooth hosts** lists the computers, phones and consoles the board knows: paired, connected, on a list or named. Give each a name (kept on the board, so every computer shows it), choose which may connect (once the allow list has any hosts, only they can), ban one (disconnected and its pairing deleted whenever it connects), or forget a pairing so the host can pair again cleanly.
+
 ## Settings and console
 
 ![The Settings card: Bluetooth name, output, LED pin and brightness, Bluetooth console access and PINs, with apply, save and file buttons](images/wb/wb-card-settings.png)
