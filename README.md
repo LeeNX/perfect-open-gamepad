@@ -67,6 +67,7 @@ More detail: [firmware README](firmware/poc-gamepad/README.md) (wiring, flashing
 - `docs/images/` — drawings (SVG): wiring, ports, update flow
 - `docs/command-set.md` — console commands and HIL protocol compatibility
 - `docs/journey.md` — why build when you can buy; costs and lessons learned
+- `docs/build-log.md` — photos of the build as it's made
 - `docs/acknowledgements.md` — open projects credited as inspiration
 - `docs/project-plan.md` — phases and deliverables
 - `docs/architecture.md` — modular firmware architecture
