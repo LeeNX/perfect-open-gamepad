@@ -218,11 +218,12 @@ void printHelp() {
     reply("# HIL-compatible: CONN? CONFIG? NAME? NAME ADDR? BONDS? CLEARBONDS FACTORYRESET LED? TEMP? STATS? TASKS?");
     reply("# LED ON|OFF | LED <r> <g> <b> (control; held until the next other command)");
     reply("# LINK? (USB/BLE detail)");
-    reply("# PRESS <1-5> | RELEASE <1-5> | AXIS <x|y> <-32767..32767> | RESET");
+    reply("# PRESS <1-6> | RELEASE <1-6> | AXIS <x|y> <-32767..32767> | RESET");
     reply("# SETTINGS? | GET <key> | SET <key> <value> | SAVE | DEFAULTS | REBOOT | PROTO?");
     reply("# keys: ledpin ledbright outmode(auto|usb|ble) dbgdefault nus blename");
     reply("#       nusdefault(0-2) pinctrl pinadmin (4-16 letters/digits, - to clear)");
     reply("#       dzinner dzouter (0-500 per mille) dzmode(radial|axial) curve(0-100)");
+    reply("#       invx invy swapxy (0|1): reverse X or Y, swap the axes");
     reply(
         "# CAL? | CAL CENTRE | CAL RANGE START|STOP|CANCEL | CAL SET <x min/c/max> <y …> | CAL RESET | RAW? | RAW <x> "
         "<y> | RAW OFF");
@@ -570,12 +571,14 @@ void handle(char *cmdLine) {
     // --- Stick calibration (see inputs.h, lib/stick_cal) ---
     if (!strcmp(c, "CAL?")) {
         const Settings &s = settings();
-        io->printf("CAL valid=%d x=%ld/%ld/%ld y=%ld/%ld/%ld dzinner=%u dzouter=%u dzmode=%s curve=%u", s.calValid,
-                   static_cast<long>(s.stick.x.min), static_cast<long>(s.stick.x.centre),
-                   static_cast<long>(s.stick.x.max), static_cast<long>(s.stick.y.min),
-                   static_cast<long>(s.stick.y.centre), static_cast<long>(s.stick.y.max), s.stick.innerPermille,
-                   s.stick.outerPermille, s.stick.mode == stickcal::DeadzoneMode::Axial ? "axial" : "radial",
-                   s.stick.curve);
+        io->printf(
+            "CAL valid=%d x=%ld/%ld/%ld y=%ld/%ld/%ld dzinner=%u dzouter=%u dzmode=%s curve=%u invx=%d invy=%d "
+            "swapxy=%d",
+            s.calValid, static_cast<long>(s.stick.x.min), static_cast<long>(s.stick.x.centre),
+            static_cast<long>(s.stick.x.max), static_cast<long>(s.stick.y.min), static_cast<long>(s.stick.y.centre),
+            static_cast<long>(s.stick.y.max), s.stick.innerPermille, s.stick.outerPermille,
+            s.stick.mode == stickcal::DeadzoneMode::Axial ? "axial" : "radial", s.stick.curve, s.stick.invertX,
+            s.stick.invertY, s.stick.swapXY);
         if (inputsCalRangeActive()) {
             int32_t x0, x1, y0, y1;
             inputsCalRangeSoFar(x0, x1, y0, y1);

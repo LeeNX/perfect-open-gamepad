@@ -14,7 +14,7 @@ A browser page for setting up and testing the PoC gamepad. It talks to the firmw
 
 ## Run it
 
-Web Serial and Web Bluetooth only work in **Chrome or Edge on a desktop**, and only on `localhost` or `https://` pages.
+Web Serial and Web Bluetooth need a desktop browser that has them: **Chrome, Edge or Opera** (both links), or **Firefox** for "COM" only (it has no Web Bluetooth); and only on `localhost` or `https://` pages. See the testing notes below for what has been tried.
 
 ```sh
 cd workbench
@@ -42,7 +42,8 @@ Open <http://localhost:8000>, then:
 - The page was smoke-tested in headless Chrome against a simulated serial port: connect, live state, button press and stick slider, and the calibration panel (centre and range capture, sliders, simulated stick).
 - `stick-cal.js` gives the same output as the board for injected readings, with calibration, dead zone and curve set.
 - Used in Chrome on macOS with the real board, over Web Serial ("COM") and Web Bluetooth (NUS): connecting and reconnecting, the PINs, settings, and firmware updates over both links, including the restart and reconnect at the end of an update (December 2026, WB 0.6.x).
-- **Not yet tested with a real stick** (the calibration panel), on other operating systems, or in other Chromium-based browsers.
+- Other browsers on macOS, as reported by the maintainer (December 2026, WB 0.7.0): **Opera** connects over both links, "COM" and Bluetooth (NUS); **Firefox** connects over "COM" but not over Bluetooth (NUS). No other browsers tested yet.
+- **Not yet tested with a real stick** (the calibration panel) or on other operating systems.
 
 ## Planned
 

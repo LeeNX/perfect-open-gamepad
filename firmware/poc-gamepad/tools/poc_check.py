@@ -29,7 +29,7 @@ import serial
 
 # (vendor_id, product_id) for each link.
 LINKS = {
-    "usb": (0x303A, 0x1001),  # Arduino core TinyUSB defaults
+    "usb": (0x303A, 0x1001),  # Arduino core TinyUSB defaults (the descriptor is our own)
     "ble": (0xE502, 0xBBAB),  # ESP32-BLE-Gamepad defaults
 }
 
@@ -37,10 +37,10 @@ LINKS = {
 def decode(link, r):
     """Decode a report into (buttons, x, y) in each link's native units."""
     if link == "usb":
-        # id, x, y, z, rz, rx, ry, hat, buttons (u32 LE); axes are int8
-        x = int.from_bytes(r[1:2], "little", signed=True)
-        y = int.from_bytes(r[2:3], "little", signed=True)
-        buttons = int.from_bytes(r[8:12], "little")
+        # id, buttons (6 bits), x (int16 LE), y (int16 LE); -32767..32767, 0 = centre
+        buttons = r[1] & 0x3F
+        x = int.from_bytes(r[2:4], "little", signed=True)
+        y = int.from_bytes(r[4:6], "little", signed=True)
     else:
         # id, buttons (u8 for <= 8 buttons), x (u16 LE), y (u16 LE); 0..32767
         buttons = r[1]
@@ -56,9 +56,9 @@ STEPS = [
     ("PRESS 1",       0b001, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
     ("PRESS 3",       0b101, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
     ("RELEASE 1",     0b100, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
-    ("AXIS x 32767",  0b100, {"usb": 127, "ble": 32767},  {"usb": 0, "ble": 16383}),
-    ("AXIS y -32767", 0b100, {"usb": 127, "ble": 32767},  {"usb": -127, "ble": 0}),
-    ("AXIS x -16000", 0b100, {"usb": -62, "ble": 8383},   {"usb": -127, "ble": 0}),
+    ("AXIS x 32767",  0b100, {"usb": 32767, "ble": 32767}, {"usb": 0, "ble": 16383}),
+    ("AXIS y -32767", 0b100, {"usb": 32767, "ble": 32767}, {"usb": -32767, "ble": 0}),
+    ("AXIS x -16000", 0b100, {"usb": -16000, "ble": 8383}, {"usb": -32767, "ble": 0}),
     ("RESET",         0b000, {"usb": 0, "ble": 16383},    {"usb": 0, "ble": 16383}),
 ]
 # fmt: on

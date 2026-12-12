@@ -14,7 +14,7 @@
 
 namespace {
 
-constexpr uint8_t kButtonPins[kButtonCount] = {0, 11, 12, 13, 14};
+constexpr uint8_t kButtonPins[kButtonCount] = {0, 11, 12, 13, 14, 17};
 
 constexpr uint8_t kStickXPin = 1;
 constexpr uint8_t kStickYPin = 2;

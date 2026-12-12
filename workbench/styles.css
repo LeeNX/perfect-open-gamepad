@@ -14,6 +14,8 @@
   --on: #16a34a;
   --danger: #b91c1c;
   --warn-bg: #fff4d6;
+  --zone-inner: #dc2626;
+  --zone-outer: #d97706;
   --log-bg: #0f1115;
   --log-text: #d7dde8;
   color-scheme: light dark;
@@ -28,6 +30,8 @@
     --border: #2d323b;
     --accent: #4f8cff;
     --warn-bg: #3a3112;
+    --zone-inner: #f87171;
+    --zone-outer: #fbbf24;
     --log-bg: #0b0c0f;
   }
 }
@@ -423,15 +427,28 @@ footer {
   font-weight: 600;
 }
 .dz-inner {
-  fill: color-mix(in srgb, var(--muted) 25%, transparent);
-  stroke: var(--muted);
+  fill: color-mix(in srgb, var(--zone-inner) 30%, transparent);
+  stroke: var(--zone-inner);
   stroke-width: 1;
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
 }
+.dz-band {
+  fill: color-mix(in srgb, var(--zone-outer) 30%, transparent);
+  stroke: none;
+}
+.dz-label {
+  font-size: 170px;
+}
+.dz-label-inner {
+  fill: var(--zone-inner);
+}
+.dz-label-outer {
+  fill: var(--zone-outer);
+}
 .dz-outer {
   fill: none;
-  stroke: var(--muted);
+  stroke: var(--zone-outer);
   stroke-width: 1;
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;

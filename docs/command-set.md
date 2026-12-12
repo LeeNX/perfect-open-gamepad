@@ -20,7 +20,7 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `CONFIG?` | ✓, subset | `buttons hats axes special axesMin axesMax vid pid profile libsha`. **`axesMin=-32767 axesMax=32767`**: `AXIS` values here are logical, centred on 0 |
 | `CONN?` | ✓ | `CONN 0` / `CONN 1`: a host is connected on the active output (USB or BLE) |
 | `BONDS?` / `CLEARBONDS` | ✓ | Same formats |
-| `PRESS <n>` / `RELEASE <n>` | ✓ | Buttons 1–5 |
+| `PRESS <n>` / `RELEASE <n>` | ✓ | Buttons 1–6 |
 | `AXIS <x\|y> <int16>` | ✓, x/y only | Range from `CONFIG?` (−32767..32767). The HIL's other axis names give `ERR axis` |
 | `RESET` | ✓ | Releases buttons and centres the stick |
 | `LED?` | ✓ | `LED rgb <gpio>` |
@@ -48,7 +48,7 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `GET <key>` / `SET <key> <value>` | `VAL <key> <value>` / `OK`, `OK reboot`, `ERR key\|value\|reserved` | Generic settings access; the HIL's `NAME`/`ALLOW`/`BAN` are specific cases of this |
 | `SAVE` / `DEFAULTS` / `REBOOT` | `OK` | Explicit persistence instead of save-and-restart per command |
 | `AUTH <pin>` / `LEVEL?` / `LOGOUT` | `OK level=N`, `ERR auth\|locked\|insecure` / `LEVEL N` | Access levels for consoles reachable over the air (NUS) |
-| `CAL?` / `CAL CENTRE\|RESET` / `CAL RANGE START\|STOP\|CANCEL` / `CAL SET <x min/centre/max> <y min/centre/max>` | `CAL valid=.. x=min/centre/max y=.. dzinner=.. dzouter=.. dzmode=.. curve=.. capture=..` / `OK`, `ERR nostick\|range\|notactive` | Stick calibration. `CAL SET` restores a calibration in `CAL?`'s format (values 0–4095, centre inside the range with at least 100 each side, else `ERR range`), e.g. from a WB settings file. On the HIL, for its simulated analog inputs, if any |
+| `CAL?` / `CAL CENTRE\|RESET` / `CAL RANGE START\|STOP\|CANCEL` / `CAL SET <x min/centre/max> <y min/centre/max>` | `CAL valid=.. x=min/centre/max y=.. dzinner=.. dzouter=.. dzmode=.. curve=.. invx=.. invy=.. swapxy=.. capture=..` / `OK`, `ERR nostick\|range\|notactive` | Stick calibration. `CAL SET` restores a calibration in `CAL?`'s format (values 0–4095, centre inside the range with at least 100 each side, else `ERR range`), e.g. from a WB settings file. On the HIL, for its simulated analog inputs, if any |
 | `FW?` | `FW version=.. profile=.. chip=.. slot=.. state=.. trial_ms=.. rollback=0\|1 0=<version> 1=<version>` | Firmware identity, trial state and rollback, per slot versions |
 | `OTA BEGIN\|DATA\|SUM\|END\|ABORT`, `OTA?` | See [firmware updates](firmware-updates.md#commands) | Firmware updates over the console; the HIL has slots but no upload |
 | `RAW?` / `RAW <x> <y>` / `RAW OFF` | `RAW src=.. x=.. y=.. cx=.. cy=..` / `OK` | Inject raw ADC readings to test calibration without a stick |

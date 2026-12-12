@@ -105,6 +105,9 @@ void settingsLoad() {
             current.stick.mode =
                 static_cast<stickcal::DeadzoneMode>(p.getUChar("dzmode", static_cast<uint8_t>(current.stick.mode)));
             current.stick.curve = p.getUChar("curve", current.stick.curve);
+            current.stick.swapXY = p.getBool("swapxy", false);
+            current.stick.invertX = p.getBool("invx", false);
+            current.stick.invertY = p.getBool("invy", false);
             current.calValid = p.getBool("calok", false);
             if (current.calValid) {
                 stickcal::AxisCal &x = current.stick.x;
@@ -149,12 +152,13 @@ bool settingsSave() {
         p.putUChar("ledbright", current.ledBright) && p.putUChar("outmode", static_cast<uint8_t>(current.outMode)) &&
         p.putUShort("dzinner", current.stick.innerPermille) && p.putUShort("dzouter", current.stick.outerPermille) &&
         p.putUChar("dzmode", static_cast<uint8_t>(current.stick.mode)) && p.putUChar("curve", current.stick.curve) &&
-        p.putBool("calok", current.calValid) && p.putInt("cxmin", current.stick.x.min) &&
-        p.putInt("cxmid", current.stick.x.centre) && p.putInt("cxmax", current.stick.x.max) &&
-        p.putInt("cymin", current.stick.y.min) && p.putInt("cymid", current.stick.y.centre) &&
-        p.putInt("cymax", current.stick.y.max) && p.putBool("dbgdefault", current.debugDefault) &&
-        p.putBool("nus", current.nusEnabled) && p.putString("blename", current.bleName) &&
-        p.putUChar("nusdefault", current.nusDefault) &&
+        p.putBool("swapxy", current.stick.swapXY) && p.putBool("invx", current.stick.invertX) &&
+        p.putBool("invy", current.stick.invertY) && p.putBool("calok", current.calValid) &&
+        p.putInt("cxmin", current.stick.x.min) && p.putInt("cxmid", current.stick.x.centre) &&
+        p.putInt("cxmax", current.stick.x.max) && p.putInt("cymin", current.stick.y.min) &&
+        p.putInt("cymid", current.stick.y.centre) && p.putInt("cymax", current.stick.y.max) &&
+        p.putBool("dbgdefault", current.debugDefault) && p.putBool("nus", current.nusEnabled) &&
+        p.putString("blename", current.bleName) && p.putUChar("nusdefault", current.nusDefault) &&
         // putString returns 0 for "", so check the empty case separately.
         (current.pinCtrl[0] ? p.putString("pinctrl", current.pinCtrl) > 0 : (p.remove("pinctrl"), true)) &&
         (current.pinAdmin[0] ? p.putString("pinadmin", current.pinAdmin) > 0 : (p.remove("pinadmin"), true));
@@ -209,6 +213,14 @@ SetResult settingsSet(const char *key, const char *value) {
     } else if (!strcasecmp(key, "curve")) {
         if (!parseLong(value, n) || n < 0 || n > 100) return SetResult::BadValue;
         current.stick.curve = static_cast<uint8_t>(n);
+    } else if (!strcasecmp(key, "invx") || !strcasecmp(key, "invy") || !strcasecmp(key, "swapxy")) {
+        if (!parseBool(value, b)) return SetResult::BadValue;
+        if (!strcasecmp(key, "invx"))
+            current.stick.invertX = b;
+        else if (!strcasecmp(key, "invy"))
+            current.stick.invertY = b;
+        else
+            current.stick.swapXY = b;
     } else if (!strcasecmp(key, "dbgdefault")) {
         if (!parseBool(value, b)) return SetResult::BadValue;
         current.debugDefault = b;
@@ -267,6 +279,12 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
         snprintf(out, outLen, "%s", dzModeName(current.stick.mode));
     else if (!strcasecmp(key, "curve"))
         snprintf(out, outLen, "%u", current.stick.curve);
+    else if (!strcasecmp(key, "invx"))
+        snprintf(out, outLen, "%d", current.stick.invertX);
+    else if (!strcasecmp(key, "invy"))
+        snprintf(out, outLen, "%d", current.stick.invertY);
+    else if (!strcasecmp(key, "swapxy"))
+        snprintf(out, outLen, "%d", current.stick.swapXY);
     else if (!strcasecmp(key, "dbgdefault"))
         snprintf(out, outLen, "%d", current.debugDefault);
     else if (!strcasecmp(key, "nus"))
@@ -287,11 +305,11 @@ bool settingsGet(const char *key, char *out, size_t outLen) {
 void settingsPrintAll(Print &out) {
     out.printf(
         "SETTINGS ledpin=%u ledbright=%u outmode=%s dzinner=%u dzouter=%u dzmode=%s curve=%u "
-        "dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
+        "invx=%d invy=%d swapxy=%d dbgdefault=%d nus=%d nusdefault=%u pinctrl=%s pinadmin=%s dirty=%d blename=\"%s\"\n",
         current.ledPin, current.ledBright, outModeName(current.outMode), current.stick.innerPermille,
-        current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve, current.debugDefault,
-        current.nusEnabled, current.nusDefault, current.pinCtrl[0] ? "set" : "unset",
-        current.pinAdmin[0] ? "set" : "unset", dirty, current.bleName);
+        current.stick.outerPermille, dzModeName(current.stick.mode), current.stick.curve, current.stick.invertX,
+        current.stick.invertY, current.stick.swapXY, current.debugDefault, current.nusEnabled, current.nusDefault,
+        current.pinCtrl[0] ? "set" : "unset", current.pinAdmin[0] ? "set" : "unset", dirty, current.bleName);
 }
 
 uint8_t settingsCheckPin(const char *pin) {

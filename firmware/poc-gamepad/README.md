@@ -6,8 +6,9 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 
 ## What it does
 
-- **USB HID** on the board's native **"USB"** port (TinyUSB, Arduino `USBHIDGamepad`).
+- **USB HID** on the board's native **"USB"** port (TinyUSB), with its own report descriptor: six buttons, and X and Y as signed 16-bit values (−32767 to 32767), the same as over Bluetooth. (Before `stick-btn-6`, the Arduino core's `USBHIDGamepad` declared 32 buttons, six 8-bit axes and a hat, and hosts showed them all.)
 - **BLE HID** advertised as **"POG PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
+- **Device identity:** over Bluetooth, the Device Information Service gives model number "POG PoC", firmware and software revision as the firmware version (the same as `FW?`), hardware revision `pog/poc esp32s3`, and the board's MAC address as serial number. Over USB, the device version (`bcdDevice`) is the last release, e.g. 0.0.1 for v0.0.1 (builds between releases carry the last release's number), and the serial number is the same MAC address. USB has no field for a hardware revision.
 - **Output policy:** if the "USB" port is connected to a host, reports go over USB; otherwise over BLE. BLE keeps advertising either way.
 - **Serial logs** on the **"COM"** port (CH340) at 115200 baud: output changes and every input change.
 - **Debug console** on "COM", and over BLE through the Nordic UART Service (NUS): serial commands can press buttons and move the stick, so USB and BLE can be tested before anything is wired.
@@ -48,6 +49,7 @@ Buttons are active-low with internal pull-ups: wire a button, or just touch a ju
 | Button 3 | GPIO12 | |
 | Button 4 | GPIO13 | |
 | Button 5 | GPIO14 | |
+| Button 6 | GPIO17 | The stick's push switch (pressing the stick down), if it has one |
 | Left stick X | GPIO1 (ADC1) | Only with `POC_STICK_ENABLED=1` |
 | Left stick Y | GPIO2 (ADC1) | Only with `POC_STICK_ENABLED=1` |
 | On-board RGB LED | GPIO48 | Already on the board |
@@ -145,6 +147,8 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 | `dzouter` | 20 | 0–500 per mille: outer edge where the output is already full | Immediately |
 | `dzmode` | `radial` | `radial` (round dead zone, on stick distance) or `axial` (per axis) | Immediately |
 | `curve` | 0 | 0–100: response curve, 0 linear, 100 fully cubic (finer near centre) | Immediately |
+| `invx`, `invy` | 0 | 1 reverses the X or Y output, for a stick whose axis runs the other way | Immediately |
+| `swapxy` | 0 | 1 swaps the axes (the X reading drives Y and the other way round), for a stick mounted turned by 90°; `invx`/`invy` then act on the swapped axes | Immediately |
 | `dbgdefault` | 0 | 0/1: start with serial as the input source | After `REBOOT` |
 | `nus` | 1 | 0/1: offer the console over BLE NUS | After `REBOOT` |
 | `blename` | `POG PoC` | 1–29 printable characters, spaces allowed, no `"` | After `REBOOT` |
@@ -154,7 +158,7 @@ Settings are stored in flash (NVS) and survive reboots and reflashing; build fla
 
 ```
 SETTINGS?
-SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
+SETTINGS ledpin=48 ledbright=32 outmode=auto dzinner=40 dzouter=20 dzmode=radial curve=0 invx=0 invy=0 swapxy=0 dbgdefault=0 nus=1 dirty=0 blename="POG PoC"
 SET ledbright 8
 OK
 SET blename Test Pad
@@ -207,7 +211,7 @@ Calibration is stored with the other settings (`SAVE` to keep it). Without a sto
 
 | Command | Level | Reply / effect |
 |---|---|---|
-| `CAL?` | read | `CAL valid=0/1 x=min/centre/max y=min/centre/max dzinner=.. dzouter=.. dzmode=.. curve=.. capture=idle/range`, plus `seen_x=a/b seen_y=c/d` during a range capture |
+| `CAL?` | read | `CAL valid=0/1 x=min/centre/max y=min/centre/max dzinner=.. dzouter=.. dzmode=.. curve=.. invx=.. invy=.. swapxy=.. capture=idle/range`, plus `seen_x=a/b seen_y=c/d` during a range capture |
 | `RAW?` | read | `RAW src=adc/inject/none x=.. y=.. cx=.. cy=..`: last raw reading and the calibrated output |
 | `CAL CENTRE` | admin | Average 64 readings with the stick at rest as the centre |
 | `CAL RANGE START` / `STOP` / `CANCEL` | admin | Record the extremes while the stick is moved round its full travel; `STOP` stores them |
@@ -275,18 +279,26 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 | 2026-12-08 | macOS | Firmware updates | Pass: over "COM" (130 s) and Bluetooth (84 s), verified and kept; crashing and hanging images roll back by themselves; `BOOT` switches slots; wrong images and hashes refused. Details in [firmware updates](../../docs/firmware-updates.md#tested-on-the-board-macos-2026-12-08) |
 | 2026-12-08 | macOS | `CAL SET` | Pass: valid calibration applied and read back; centre outside the range and values over 4095 give `ERR range`; one axis only gives `ERR args`; `pio test -e native` 20/20 |
-
 | 2026-12-08 | macOS | `LED` override, `TASKS?` | Pass over "COM": `LED ON`/`OFF`/`<r> <g> <b>` give `OK`, 256 gives `ERR range`, `-1`, `1x` and missing values give `ERR args`; `TASKS?` lists 12 tasks in the HIL's format. The bond store holds 8 hosts (checked in the built image) |
+| 2026-12-12 | macOS 27.2 | Stick and button 6 (`esp32s3-rig`, `stick-btn-4`) | Pass: the "JoyStick" breakout's X and Y on GPIO1/GPIO2 read the full range 0–4095 in `RAW?`, and pressing the stick lights button 6 (GPIO17) in the WB |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
 
 ### Manual checks
 
-1. **USB:** with "USB" connected, the host should show a gamepad named "POG PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers").
+1. **USB:** with "USB" connected, the host should show a gamepad named "POG PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers"; in a browser: [hardwaretester.com/gamepad](https://hardwaretester.com/gamepad)).
 2. **BLE:** unplug the "USB" cable (power through "COM"), pair with "POG PoC", and repeat the checks. Use the HIL project to observe and record the BLE reports.
 3. After changing the report layout, remove or forget the device on the host. Hosts cache HID descriptors and BLE pairings, and a stale cache can make a working device look broken.
 
 macOS and iOS support for generic HID gamepads is limited; test on Windows, Linux or Android first.
+
+Tested with so far:
+
+| Host | Tool | Used for |
+|---|---|---|
+| macOS 27.2 | [POG Workbench](../../workbench/) in Chrome, over "COM" | Buttons 1–6, the stick's raw and calibrated output |
+| macOS 27.2 | [hardwaretester.com/gamepad](https://hardwaretester.com/gamepad), in Chrome | What the host itself sees from the gamepad. Over USB (`303a:1001`, 2026-12-12): pressing the stick lights B5 (button 6; the site counts from 0). With the core's stock descriptor it listed 32 buttons and 10 axes; with our own (`stick-btn-6`) it lists six buttons and two axes. Over Bluetooth (`e502:bbab`), a Mac paired before button 6 showed only B0–B4, from its cached five-button descriptor; after forgetting the board and pairing again it is correct, with six buttons and two axes |
+| macOS | [`tools/poc_check.py`](tools/poc_check.py) | HID reports over USB and Bluetooth (see the results above) |
 
 ## Running from a USB power bank
 

@@ -127,17 +127,23 @@
           <figure class="plot">
             <svg id="raw-plot" viewBox="-60 -60 4215 4215" aria-label="Raw stick readings and calibrated range">
               <rect x="0" y="0" width="4095" height="4095" class="plot-frame"></rect>
-              <rect id="raw-range" class="cal-range"></rect>
-              <polygon id="raw-dz-outer" class="dz-outer"></polygon>
-              <polygon id="raw-dz-inner" class="dz-inner"></polygon>
-              <rect id="raw-seen" class="cal-seen" hidden></rect>
-              <line id="raw-cx" class="cal-centre"></line>
-              <line id="raw-cy" class="cal-centre"></line>
-              <circle id="raw-dot" r="70" class="raw-dot"></circle>
+              <g id="raw-view">
+                <rect id="raw-range" class="cal-range"></rect>
+                <path id="raw-dz-band" class="dz-band" fill-rule="evenodd"></path>
+                <polygon id="raw-dz-outer" class="dz-outer"></polygon>
+                <polygon id="raw-dz-inner" class="dz-inner"></polygon>
+                <rect id="raw-seen" class="cal-seen" hidden></rect>
+                <line id="raw-cx" class="cal-centre"></line>
+                <line id="raw-cy" class="cal-centre"></line>
+                <circle id="raw-dot" r="70" class="raw-dot"></circle>
+              </g>
+              <text id="dz-label-inner" class="dz-label dz-label-inner" x="90" y="3860"></text>
+              <text id="dz-label-outer" class="dz-label dz-label-outer" x="90" y="4040"></text>
             </svg>
             <figcaption>
-              Raw readings (0–4095). Box: calibrated range; lines: centre; grey: inner dead zone and outer saturation
-              edge<span id="seen-note" hidden>; green dashed: range seen so far</span>.
+              Raw readings (0–4095). Box: calibrated range; lines: centre; red: inner dead zone (output 0); amber: outer
+              saturation (full output)<span id="seen-note" hidden>; green dashed: range seen so far</span
+              ><span id="flip-note" hidden>. Drawn the way the output moves: <span id="flip-what"></span></span>.
             </figcaption>
           </figure>
           <figure class="plot">
@@ -156,6 +162,8 @@
               <dd id="f-rawsrc">–</dd>
               <dt>Raw X / Y</dt>
               <dd id="f-raw">–</dd>
+              <dt>Output X / Y</dt>
+              <dd id="f-calout">–</dd>
             </dl>
             <div class="row" data-level="3">
               <button id="btn-cal-centre" type="button">Capture centre</button>
@@ -187,6 +195,11 @@
                   <option value="axial">Axial (per axis)</option>
                 </select>
               </label>
+              <div class="row cal-flip">
+                <label><input id="cal-invx" type="checkbox" /> Reverse X</label>
+                <label><input id="cal-invy" type="checkbox" /> Reverse Y</label>
+                <label><input id="cal-swapxy" type="checkbox" /> Swap X and Y</label>
+              </div>
             </div>
           </div>
         </div>

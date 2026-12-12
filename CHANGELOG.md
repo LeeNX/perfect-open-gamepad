@@ -20,11 +20,16 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 - **Bluetooth:** the board remembers up to 8 paired hosts instead of 3.
 - **First stick:** a checklist for wiring and calibrating the first stick (`docs/first-stick.md`), and an `esp32s3-rig` build with the stick and LED ring turned on.
 - **Demo tray:** a quick-to-print, gamepad-shaped open tray (OpenSCAD, `hardware/demo-tray/`) that holds the board (sunk in a well, antenna out of the back, straight USB-C cables under the plate, held by two cable ties), the joystick breakout (headers towards the front), four buttons and a mini breadboard, with a three-piece, support-free holder for the LED ring above the board; pin names engraved underside for the board and the joystick wires, a "JOYSTICK" label; most part sizes not yet verified, with fit-test and label-test prints.
+- **Stick button:** a sixth button on GPIO17, for the stick's push switch, over USB and Bluetooth; the WB shows and presses six buttons (WB 0.7.0). A host paired over Bluetooth before this change may need to forget and pair the board again to see the sixth button.
+- **Stick direction:** settings to reverse the X or Y axis and to swap them (`invx`, `invy`, `swapxy`), with tick boxes in the WB's calibration panel, whose plot then follows the output's direction; the panel also shows the live output and labels the dead zones on the plot; they are kept in downloaded settings files.
+- **Device identity:** Bluetooth's device information now gives the model ("POG PoC"), the firmware version as firmware and software revision, the hardware profile (`pog/poc esp32s3`) and the board's MAC address as serial number, in place of the library's placeholders; over USB, the device version is the last release (0.0.1). A host paired over Bluetooth before this change may show the old values until the board is forgotten and paired again.
+- **USB descriptor:** over USB the board now declares only what it has, six buttons and X/Y, with the stick as 16-bit values instead of 8-bit; gamepad testers no longer show 32 buttons and 10 axes. `tools/poc_check.py` reads the new report.
 - **Licence headers:** every source file carries an SPDX licence header, and `scripts/check.sh` checks for them.
 
 ### Changed
 
 - **WB docs:** the testing notes now record the WB's use with the real board over both links (WB 0.6.4).
+- **WB docs:** browsers on macOS: Opera works over "COM" and Bluetooth, Firefox over "COM" only; no others tested yet (WB 0.7.1).
 
 ## [0.0.1] - 2026-12-08
 

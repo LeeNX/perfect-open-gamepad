@@ -160,6 +160,46 @@ void test_parse_axis() {
     TEST_ASSERT_FALSE(stickcal::parseAxis(nullptr, untouched));
 }
 
+void test_invert_reverses_one_axis() {
+    Config c = linearNoDeadzone();
+    c.mode = DeadzoneMode::Axial;
+    c.invertX = true;
+    TEST_ASSERT_EQUAL_INT16(-32767, apply(4095, c.y.centre, c).x);
+    TEST_ASSERT_EQUAL_INT16(32767, apply(0, c.y.centre, c).x);
+    TEST_ASSERT_EQUAL_INT16(32767, apply(c.x.centre, 4095, c).y);  // Y untouched
+    c.invertX = false;
+    c.invertY = true;
+    TEST_ASSERT_EQUAL_INT16(-32767, apply(c.x.centre, 4095, c).y);
+    TEST_ASSERT_EQUAL_INT16(32767, apply(4095, c.y.centre, c).x);  // X untouched
+    TEST_ASSERT_EQUAL_INT16(0, apply(c.x.centre, c.y.centre, c).y);
+}
+
+void test_swap_then_invert() {
+    Config c = linearNoDeadzone();
+    c.mode = DeadzoneMode::Axial;
+    c.swapXY = true;
+    // The X reading drives the Y output, and the other way round.
+    Output o = apply(4095, c.y.centre, c);
+    TEST_ASSERT_EQUAL_INT16(0, o.x);
+    TEST_ASSERT_EQUAL_INT16(32767, o.y);
+    o = apply(c.x.centre, 0, c);
+    TEST_ASSERT_EQUAL_INT16(-32767, o.x);
+    TEST_ASSERT_EQUAL_INT16(0, o.y);
+    // Inverting acts on the output axis, after the swap.
+    c.invertY = true;
+    TEST_ASSERT_EQUAL_INT16(-32767, apply(4095, c.y.centre, c).y);
+}
+
+void test_swap_uses_each_axis_calibration() {
+    // An asymmetric X calibration still reaches full scale when X is routed to Y.
+    Config c = linearNoDeadzone();
+    c.mode = DeadzoneMode::Axial;
+    c.x = {1000, 1500, 3000};
+    c.swapXY = true;
+    TEST_ASSERT_EQUAL_INT16(-32767, apply(1000, c.y.centre, c).y);
+    TEST_ASSERT_EQUAL_INT16(32767, apply(3000, c.y.centre, c).y);
+}
+
 int main(int, char **) {
     UNITY_BEGIN();
     RUN_TEST(test_centre_is_zero);
@@ -175,5 +215,8 @@ int main(int, char **) {
     RUN_TEST(test_output_is_monotonic);
     RUN_TEST(test_axis_valid);
     RUN_TEST(test_parse_axis);
+    RUN_TEST(test_invert_reverses_one_axis);
+    RUN_TEST(test_swap_then_invert);
+    RUN_TEST(test_swap_uses_each_axis_calibration);
     return UNITY_END();
 }
