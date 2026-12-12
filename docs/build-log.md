@@ -30,7 +30,7 @@ For now, while testing, the jumpers are held on with hot glue ("hot snot", from 
 
 The longer-term idea is the [Dupont gang holder](../hardware/dupont-holder/): a small two-part print that clamps a row of six housings into one block and takes the pull of the wires off the pins. It's still a test model, with its sizes not yet verified.
 
-**Got a better idea?** If you know a cheap way to keep test wires on header pins while you're still changing things, one that holds better than loose jumpers, comes off more cleanly than hot glue, and doesn't cost an arm and a leg, please [open an issue](https://gitea.h.leenx.nz/leenx-foss/perfect-open-gamepad/issues) and tell us about it.
+**Got a better idea?** If you know a cheap way to keep test wires on header pins while you're still changing things, one that holds better than loose jumpers, comes off more cleanly than hot glue, and doesn't cost an arm and a leg, please open an issue on [GitHub](https://github.com/LeeNX/perfect-open-gamepad/issues) or [GitLab](https://gitlab.com/leet/perfect-open-gamepad/-/issues) and tell us about it.
 
 ## 2026-12-12: the LED ring lights up
 
