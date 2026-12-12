@@ -21,6 +21,7 @@ const DEFAULT_SETTINGS = {
   ringrev: '0',
   ringmode: 'status',
   outmode: 'auto',
+  blemode: 'generic',
   dzinner: '40',
   dzouter: '20',
   dzmode: 'radial',
@@ -142,6 +143,10 @@ export class DemoBoard {
     } else if (k === 'outmode') {
       if (!['auto', 'usb', 'ble'].includes(value.toLowerCase())) return 'ERR value';
       s.outmode = value.toLowerCase();
+    } else if (k === 'blemode') {
+      if (!['generic', 'sinput'].includes(value.toLowerCase())) return 'ERR value';
+      s.blemode = value.toLowerCase();
+      reboot = true;
     } else if (k === 'dzinner' || k === 'dzouter') {
       if (!int(0, 500)) return 'ERR value';
       s[k] = String(Number(value));
@@ -385,6 +390,9 @@ export class DemoBoard {
         this.playerNew = false;
         return [line];
       }
+      case 'RGB?':
+        // No SInput host in the demo; the real board answers only in blemode sinput.
+        return ['ERR disabled'];
       case 'PLED': {
         const n = Number(args[0]);
         if (!Number.isInteger(n)) return ['ERR args'];

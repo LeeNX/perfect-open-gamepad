@@ -27,3 +27,9 @@ void bleOutputPoll(uint32_t nowMs);                   // reads every link's RSSI
 size_t bleOutputPeers(BlePeerRssi *out, size_t max);  // from the last read
 int bleOutputRssi();                                  // first link's, as the HIL's STATS? rssi
 int bleOutputWeakestRssi();                           // weakest link, smoothed, for the LED ring
+
+// SInput (blemode sinput): the RGB colour the host last sent, and whether it
+// is new since the last call (as the HIL's RGB?). False when not in SInput
+// mode. The host's player number goes straight to statusLedSetPlayer().
+bool bleOutputSInput();
+bool bleOutputHostRgb(uint8_t rgb[3], bool &received);

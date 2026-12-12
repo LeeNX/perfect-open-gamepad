@@ -12,6 +12,7 @@
 
 #include "nus_console.h"
 #include "settings.h"
+#include "status_led.h"
 
 namespace {
 
@@ -32,7 +33,12 @@ size_t peerCount = 0;
 uint32_t lastRssiMs = 0;
 float weakestSmoothed = kRssiNone;
 
-// The library's axis range is configured as 0..32767 below.
+bool sinput = false;  // blemode sinput, fixed at start
+uint8_t hostRgb[3] = {};
+bool hostRgbNew = false;
+
+// The generic gamepad's axis range is configured as 0..32767 below. SInput's
+// is the signed range as it stands, up negative as for USB and SDL.
 int16_t toBleAxis(int16_t v) { return static_cast<int16_t>((static_cast<int32_t>(v) + 32767) / 2); }
 
 }  // namespace
@@ -40,13 +46,25 @@ int16_t toBleAxis(int16_t v) { return static_cast<int16_t>((static_cast<int32_t>
 void bleOutputBegin() {
     BleGamepadConfiguration config;
     config.setAutoReport(false);
-    config.setControllerType(CONTROLLER_TYPE_GAMEPAD);
-    config.setButtonCount(kButtonCount);
-    config.setHatSwitchCount(0);
+    sinput = settings().bleMode == BleMode::SInput;
+    if (sinput) {
+        // SInput's fixed layout and IDs; buttons 1-4 are South, East, West
+        // and North, 5-6 the shoulders. What SDL is told the pad has: the
+        // left stick (x, y below), the player LED and RGB; no rumble motor,
+        // touchpad or IMU.
+        config.setGamepadMode(GamepadMode::SInput);
+        config.setEnableRumble(false);
+        config.setEnableTouchpad(false);
+        config.setEnableSInputRGB(true);
+    } else {
+        config.setControllerType(CONTROLLER_TYPE_GAMEPAD);
+        config.setButtonCount(kButtonCount);
+        config.setHatSwitchCount(0);
+        config.setAxesMin(0);
+        config.setAxesMax(32767);
+    }
     // X and Y only: x, y, z, rx, ry, rz, slider1, slider2
     config.setWhichAxes(true, true, false, false, false, false, false, false);
-    config.setAxesMin(0);
-    config.setAxesMax(32767);
     // Device information, in place of the library's placeholders.
     uint8_t mac[6];
     esp_efuse_mac_get_default(mac);
@@ -74,11 +92,25 @@ void bleOutputSend(const GamepadState &state) {
             bleGamepad->release(i + 1);
         }
     }
-    bleGamepad->setLeftThumb(toBleAxis(state.lx), toBleAxis(state.ly));
+    if (sinput)
+        bleGamepad->setLeftThumb(state.lx, state.ly);
+    else
+        bleGamepad->setLeftThumb(toBleAxis(state.lx), toBleAxis(state.ly));
     bleGamepad->sendReport();
 }
 
 void bleOutputPoll(uint32_t nowMs) {
+    if (sinput && bleGamepad) {
+        // What the host sent: its player number (1-based, 0 = none) goes to
+        // the ring; the RGB colour is kept for RGB?.
+        if (bleGamepad->isPlayerLedReceived()) statusLedSetPlayer(bleGamepad->getPlayerLedIndex());
+        if (bleGamepad->isRgbReceived()) {
+            hostRgb[0] = bleGamepad->getRgbRed();
+            hostRgb[1] = bleGamepad->getRgbGreen();
+            hostRgb[2] = bleGamepad->getRgbBlue();
+            hostRgbNew = true;
+        }
+    }
     if (nowMs - lastRssiMs < kRssiIntervalMs) return;
     lastRssiMs = nowMs;
     peerCount = 0;
@@ -111,6 +143,16 @@ size_t bleOutputPeers(BlePeerRssi *out, size_t max) {
 }
 
 int bleOutputRssi() { return peerCount ? peers[0].rssi : kRssiNone; }
+
+bool bleOutputSInput() { return sinput; }
+
+bool bleOutputHostRgb(uint8_t rgb[3], bool &received) {
+    if (!sinput) return false;
+    for (int i = 0; i < 3; ++i) rgb[i] = hostRgb[i];
+    received = hostRgbNew;
+    hostRgbNew = false;
+    return true;
+}
 
 int bleOutputWeakestRssi() {
     return weakestSmoothed == kRssiNone ? kRssiNone : static_cast<int>(lroundf(weakestSmoothed));

@@ -19,6 +19,11 @@ export const SETTING_ROWS = [
     label: 'Output',
     values: { auto: 'Auto (USB if connected, else BLE)', usb: 'USB only', ble: 'Bluetooth only' },
   },
+  {
+    key: 'blemode',
+    label: 'Bluetooth gamepad type',
+    values: { generic: 'Generic HID gamepad', sinput: 'SInput' },
+  },
   { key: 'ledpin', label: 'LED pin' },
   { key: 'ledbright', label: 'LED brightness' },
   { key: 'ring', label: 'LED ring fitted', values: { 0: 'no', 1: 'yes' } },

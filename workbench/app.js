@@ -344,6 +344,18 @@ async function refreshSettings() {
       input.placeholder = value === 'set' ? 'set (unchanged)' : 'not set';
     } else input.value = value;
   }
+  // Settings this board's firmware doesn't have (older versions) are greyed out
+  // and never sent.
+  for (const el of f.elements) {
+    if (!el.name || el.type === 'password') continue;
+    if (el.name in loadedSettings) {
+      if (el.dataset.unsupported) delete el.dataset.blocked;
+      delete el.dataset.unsupported;
+    } else {
+      el.dataset.unsupported = '1';
+      el.dataset.blocked = '1';
+    }
+  }
   $('settings-unsaved').hidden = loadedSettings.dirty !== '1';
   $('settings-msg').textContent = '';
   applyLevel();
@@ -1091,7 +1103,7 @@ async function applySettings(e) {
   if (!f.reportValidity()) return;
   const changes = [];
   for (const el of f.elements) {
-    if (!el.name) continue;
+    if (!el.name || el.dataset.unsupported) continue;
     let value;
     if (el.type === 'checkbox') value = el.checked ? '1' : '0';
     else if (el.type === 'password') {

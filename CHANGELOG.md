@@ -14,6 +14,15 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ## [Unreleased]
 
+### Added
+
+- **SInput over Bluetooth:** `blemode sinput` makes the Bluetooth gamepad an [SInput](https://github.com/HandHeldLegend/SInput-HID) one, which SDL3 games and Steam recognise without a driver; the player number the host sends shows on the LED ring's player mode. Switching takes a restart and a fresh pairing. In the WB's Settings card as "Bluetooth gamepad type" (WB 0.13.0). `RGB?` shows the colour the host sent, in the HIL's format; `poc_check.py --link sinput` checks the reports.
+- **WB:** settings the board's firmware doesn't have are greyed out and never sent, so a newer WB works with older firmware.
+
+### Fixed
+
+- **`CLEARBONDS` and `FACTORYRESET` really remove pairings:** they failed silently while the board was advertising (always), because the Bluetooth controller won't change its address list then; they now stop advertising while they delete. A stale pairing could stop a host that had forgotten the board from pairing again. `SAVE` no longer logs a core error about a missing old key.
+
 ### Changed
 
 - **Updates on the LED ring:** the progress arc is green for an update over the COM serial port and blue over Bluetooth. Its last LED lights only when the last byte is in, and then the white LED makes one last lap instead of circling while the image is checked, which looked stuck.

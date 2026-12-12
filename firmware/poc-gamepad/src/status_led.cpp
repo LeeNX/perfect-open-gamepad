@@ -40,6 +40,7 @@ bool ringStarted = false;  // ring.begin() called: the pin is driven
 ringmap::Layout ringLayout{POC_RING_COUNT, 0, false};
 RingMode ringMode = RingMode::Status;
 uint8_t player = 0;
+bool playerChanged = false;
 int ringTestIndex = -1;
 uint32_t ringTestColour = 0;
 uint32_t ringTestStartMs = 0;
@@ -264,8 +265,16 @@ void statusLedShowNow() {
     if (ringOn && !overrideOn && showFirmware(millis(), true)) ring.show();
 }
 
-void statusLedSetPlayer(uint8_t n) { player = n; }
+void statusLedSetPlayer(uint8_t n) {
+    player = n;
+    playerChanged = true;
+}
 uint8_t statusLedPlayer() { return player; }
+bool statusLedPlayerChanged() {
+    bool was = playerChanged;
+    playerChanged = false;
+    return was;
+}
 
 uint8_t statusLedRingPin() { return POC_RING_PIN; }
 uint8_t statusLedRingCount() { return POC_RING_COUNT; }
