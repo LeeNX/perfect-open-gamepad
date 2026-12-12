@@ -4,6 +4,24 @@ Photos of the Perfect Open Gamepad (POG) as it's made: for reference, and for th
 
 Photos are resized to 1600 px and have their metadata (camera details, any location) removed before they're committed.
 
+## 2026-12-12: everything on the tray, held with hot glue and cable ties
+
+The v2 tray with the stick, the board and the LED ring all wired up, and the ring lit. Hot glue holds the Dupont jumpers on the board's header pins and on the stick's headers (see the entry below), and round the stick's opening; cable ties hold the board and the stick's breakout.
+
+![The underside of the v2 tray: hot glue over the Dupont jumpers on both of the board's header rows, the board and the stick's breakout held by cable ties, and the jumpers glued onto the stick's headers](images/build-log/2026-12-12-v2-underside-hot-glue.jpg)
+
+![The underside from the other end: the ring's three wires running from the board's header across to the ring, beside the stick's wires](images/build-log/2026-12-12-v2-underside-ring-wires.jpg)
+
+The underside: hot glue over the jumpers, and the ring's three wires.
+
+![The top of the tray, unlit: the ring resting over the board, its jumpers plugged onto the ring's pads, and the stick glued in its opening](images/build-log/2026-12-12-v2-top-ring-over-board.jpg)
+
+![The tray lit up: the board's LED and all 12 of the ring's LEDs on, the ring on its seat at the front right, a USB-C cable plugged into the board from above](images/build-log/2026-12-12-v2-ring-lit-side.jpg)
+
+![The same, from a little higher](images/build-log/2026-12-12-v2-ring-lit-top.jpg)
+
+All 12 of the ring's LEDs lit, with the board's own LED.
+
 ## 2026-12-12: Dupont jumpers that won't stay on
 
 Cheap knock-off Dupont jumpers don't grip the header pins well. Pushed onto the board's pins from below in the tray, they hang upside down, and a light tug on the wires or a knock while testing is enough to pull one off, or loosen it so the contact comes and goes. A loose jumper can look like a software fault: a button that stops working, an axis that jumps.
