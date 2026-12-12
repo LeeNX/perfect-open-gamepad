@@ -4,6 +4,9 @@
 #include "ble_output.h"
 
 #include <BleGamepad.h>
+#include <esp_mac.h>
+
+#include "fw_update.h"
 
 #include "nus_console.h"
 #include "settings.h"
@@ -13,6 +16,11 @@ namespace {
 // Created in bleOutputBegin() so the name can come from settings. With NUS
 // compiled in, advertising is held back until nusConsoleBegin() starts it.
 BleGamepad *bleGamepad = nullptr;
+
+// Device Information Service strings. The library keeps pointers to them, so
+// they must outlive bleOutputBegin().
+char serialNumber[13];  // the board's MAC address, as the USB serial number
+constexpr const char *kHardwareRevision = POC_PROFILE_ID " " POC_CHIP;
 
 // The library's axis range is configured as 0..32767 below.
 int16_t toBleAxis(int16_t v) { return static_cast<int16_t>((static_cast<int32_t>(v) + 32767) / 2); }
@@ -29,6 +37,16 @@ void bleOutputBegin() {
     config.setWhichAxes(true, true, false, false, false, false, false, false);
     config.setAxesMin(0);
     config.setAxesMax(32767);
+    // Device information, in place of the library's placeholders.
+    uint8_t mac[6];
+    esp_efuse_mac_get_default(mac);
+    snprintf(serialNumber, sizeof serialNumber, "%02X%02X%02X%02X%02X%02X", mac[0], mac[1], mac[2], mac[3], mac[4],
+             mac[5]);
+    config.setModelNumber("POG PoC");
+    config.setFirmwareRevision(fwVersion());
+    config.setSoftwareRevision(fwVersion());
+    config.setHardwareRevision(kHardwareRevision);
+    config.setSerialNumber(serialNumber);
     bleGamepad = new BleGamepad(settings().bleName, "Perfect Open Gamepad", 100, POC_NUS_ENABLED);
     bleGamepad->begin(&config);
 }

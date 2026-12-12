@@ -8,6 +8,7 @@ This is a proof of concept for Phase 1–3 of the [project plan](../../docs/proj
 
 - **USB HID** on the board's native **"USB"** port (TinyUSB, Arduino `USBHIDGamepad`).
 - **BLE HID** advertised as **"POG PoC"** ([ESP32-BLE-Gamepad](https://github.com/lemmingDev/ESP32-BLE-Gamepad) 0.8.x on NimBLE-Arduino).
+- **Device identity:** over Bluetooth, the Device Information Service gives model number "POG PoC", firmware and software revision as the firmware version (the same as `FW?`), hardware revision `pog/poc esp32s3`, and the board's MAC address as serial number. Over USB, the device version (`bcdDevice`) is the last release, e.g. 0.0.1 for v0.0.1 (builds between releases carry the last release's number), and the serial number is the same MAC address. USB has no field for a hardware revision.
 - **Output policy:** if the "USB" port is connected to a host, reports go over USB; otherwise over BLE. BLE keeps advertising either way.
 - **Serial logs** on the **"COM"** port (CH340) at 115200 baud: output changes and every input change.
 - **Debug console** on "COM", and over BLE through the Nordic UART Service (NUS): serial commands can press buttons and move the stick, so USB and BLE can be tested before anything is wired.

@@ -7,6 +7,10 @@
 #include <USB.h>
 #include <USBHIDGamepad.h>
 
+#ifndef POC_FW_BCD
+#define POC_FW_BCD 0x0000
+#endif
+
 namespace {
 
 USBHIDGamepad usbGamepad;
@@ -34,6 +38,10 @@ void usbOutputBegin() {
     USB.onEvent(onUsbEvent);
     USB.manufacturerName("Perfect Open Gamepad");
     USB.productName("POG PoC");
+    // The last release, e.g. v0.0.1 as 0x0001 (USB's one version field). The
+    // serial number is left to the core, which builds it from the board's MAC
+    // address, the same as the Bluetooth serial number.
+    USB.firmwareVersion(POC_FW_BCD);
     usbGamepad.begin();
     USB.begin();
 }
