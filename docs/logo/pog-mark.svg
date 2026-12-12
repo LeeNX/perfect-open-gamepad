@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7 -4 78 64" width="312" height="256" role="img" aria-label="POG mark">
+<!--
+  SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+  SPDX-License-Identifier: CC-BY-SA-4.0
+-->
+  <title>POG mark</title>
+  <style>
+    .pad { stroke: #5b2eb8; }
+    .fill { fill: #5b2eb8; }
+    .radar { stroke: #1e88e5; }
+    @media (prefers-color-scheme: dark) {
+      .pad { stroke: #ffffff; }
+      .fill { fill: #ffffff; }
+      .radar { stroke: #2fc0f5; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b8bf0" />
+      <stop offset="0.55" stop-color="#2fc0f5" />
+      <stop offset="1" stop-color="#8fdb4c" />
+    </linearGradient>
+    <!-- the orbit shows only outside the pad's filled shape -->
+    <mask id="behind">
+      <rect x="-7" y="-4" width="78" height="64" fill="#fff" />
+      <path d="M26 16H18C10 16 6 22 5 32L3 44C2 50 6 54 11 52L20 44H44L53 52C58 54 62 50 61 44L59 32C58 22 54 16 46 16H38Z" fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round" />
+    </mask>
+  </defs>
+  <g mask="url(#behind)" opacity="0.8">
+    <ellipse cx="32" cy="37" rx="38" ry="18" transform="rotate(-15 32 37)" fill="none" stroke="url(#orbit)" stroke-width="2.2" />
+  </g>
+  <circle cx="61.45" cy="19.8" r="2.8" fill="#1e88e5" />
+  <circle cx="23.8" cy="56.7" r="2.8" fill="#6cbf3a" />
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path class="pad" d="M26 16H18C10 16 6 22 5 32L3 44C2 50 6 54 11 52L20 44H44L53 52C58 54 62 50 61 44L59 32C58 22 54 16 46 16H38" stroke-width="4.5" />
+    <circle class="pad" cx="20" cy="30" r="5" stroke-width="4" />
+    <path class="radar" d="M28.82 8.82A4.5 4.5 0 0 1 35.18 8.82" stroke-width="3.5" />
+    <path class="radar" d="M25.99 5.99A8.5 8.5 0 0 1 38.01 5.99" stroke-width="3.5" opacity="0.7" />
+    <path class="radar" d="M23.16 3.16A12.5 12.5 0 0 1 40.84 3.16" stroke-width="3.5" opacity="0.4" />
+  </g>
+  <g class="fill">
+    <circle cx="44" cy="24.5" r="2.8" />
+    <circle cx="50" cy="31" r="2.8" />
+    <circle cx="44" cy="37.5" r="2.8" />
+    <circle cx="38" cy="31" r="2.8" />
+  </g>
+</svg>

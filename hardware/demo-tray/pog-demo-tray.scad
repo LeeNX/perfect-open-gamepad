@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
 // SPDX-License-Identifier: CERN-OHL-S-2.0
 //
-// Perfect Open Gamepad (POG): demo tray, v4.
+// Perfect Open Gamepad (POG): demo tray, v5.
 //
 // An open, gamepad-shaped tray that holds the proof-of-concept parts for
 // demos and photos, and can be held in two hands: the ESP32-S3 board, the
@@ -29,8 +29,11 @@
 //   openscad -o pog-demo-tray.stl pog-demo-tray.scad
 //   openscad -D 'part="ring-holder"' -o pog-demo-tray-ring-holder.stl pog-demo-tray.scad
 //   openscad -D 'part="fit-test"' -o pog-demo-tray-fit-test.stl pog-demo-tray.scad
+//   openscad -D 'part="logo-test"' -o pog-demo-tray-logo-test.stl pog-demo-tray.scad
 
-part = "tray"; // [tray, ring-holder, fit-test, label-test, preview]
+use <../logo/pog-mark.scad>
+
+part = "tray"; // [tray, ring-holder, fit-test, label-test, logo-test, preview]
 
 /* [Fit] */
 clear = 0.3; // clearance per side for parts dropped into pockets
@@ -163,6 +166,11 @@ bb_pocket_d = 1.5;
 
 /* [Text] */
 label_font = "Liberation Sans:style=Bold";
+
+// the POG mark (hardware/logo/pog-mark.scad), engraved in the right grip
+logo = true;
+logo_pos = [52, -25];
+logo_w = 24; // its lines come out about 0.9 to 1.4 mm wide
 text_d = 0.6;
 
 $fn = 72;
@@ -357,7 +365,8 @@ module labels() {
     translate([-52, -36]) text("POG", size = 12, font = label_font, halign = "center", valign = "center");
     translate([-52, -48]) text("Perfect Open", size = 3.5, font = label_font, halign = "center", valign = "center");
     translate([-52, -53.5]) text("Gamepad", size = 3.5, font = label_font, halign = "center", valign = "center");
-    translate([52, -40]) text("demo tray v4", size = 4.2, font = label_font, halign = "center", valign = "center");
+    if (logo) translate(logo_pos) pog_mark(logo_w);
+    translate([52, -40]) text("demo tray v5", size = 4.2, font = label_font, halign = "center", valign = "center");
     translate([stick_pos[0], stick_pos[1] + stick_hole_d / 2 + 5])
       text("JOYSTICK", size = 4, font = label_font, halign = "center", valign = "center");
   }
@@ -529,12 +538,28 @@ module label_test() {
     }
 }
 
+// Logo test: a small piece of plate with the mark engraved at the tray's
+// size and smaller (16 mm), printed top face down like the tray, to check
+// that the mark's thin lines print before it goes in a tray.
+module logo_test() {
+  small = 16;
+  size = [logo_w + small + 12, logo_w * 0.8 + 6];
+  difference() {
+    translate([0, 0, -plate_t]) linear_extrude(plate_t) offset(2) square(size - [4, 4], center = true);
+    pocket(text_d) {
+      translate([-size[0] / 2 + 4 + logo_w / 2, 0]) pog_mark(logo_w);
+      translate([size[0] / 2 - 4 - small / 2, 0]) pog_mark(small);
+    }
+  }
+}
+
 // ---------------------------------------------------------------- output
 
 if (part == "tray") rotate([180, 0, 0]) tray();
 else if (part == "ring-holder") ring_holder_print();
 else if (part == "fit-test") rotate([180, 0, 0]) fit_test();
 else if (part == "label-test") label_test();
+else if (part == "logo-test") rotate([180, 0, 0]) logo_test();
 else {
   color("SteelBlue") tray();
   color("DarkOrange") ring_holder();

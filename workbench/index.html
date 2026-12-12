@@ -8,11 +8,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>POG Workbench</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header>
-      <h1>POG Workbench <span id="wb-version" class="wb-version"></span></h1>
+      <h1>
+        <img class="wb-logo" src="logo.svg" width="34" height="32" alt="" />
+        POG Workbench <span id="wb-version" class="wb-version"></span>
+      </h1>
       <div class="connect">
         <button id="btn-serial" type="button">Connect over USB serial (COM)</button>
         <button id="btn-ble" type="button">Connect over Bluetooth (NUS)</button>
