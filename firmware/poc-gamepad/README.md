@@ -48,7 +48,7 @@ Buttons are active-low with internal pull-ups: wire a button, or just touch a ju
 | Button 3 | GPIO12 | |
 | Button 4 | GPIO13 | |
 | Button 5 | GPIO14 | |
-| Button 6 | GPIO15 | The stick's push switch (pressing the stick down), if it has one |
+| Button 6 | GPIO17 | The stick's push switch (pressing the stick down), if it has one |
 | Left stick X | GPIO1 (ADC1) | Only with `POC_STICK_ENABLED=1` |
 | Left stick Y | GPIO2 (ADC1) | Only with `POC_STICK_ENABLED=1` |
 | On-board RGB LED | GPIO48 | Already on the board |

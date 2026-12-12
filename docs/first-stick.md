@@ -20,7 +20,7 @@ With the board unplugged:
 | X output | GPIO1 (ADC1) |
 | Y output | GPIO2 (ADC1) |
 
-A switch in the stick (pressing it down), if it has one, goes to GPIO15 (button 6) and GND, but isn't needed for these checks. See the [wiring diagram](../firmware/poc-gamepad/README.md#wiring).
+A switch in the stick (pressing it down), if it has one, goes to GPIO17 (button 6) and GND, but isn't needed for these checks. See the [wiring diagram](../firmware/poc-gamepad/README.md#wiring).
 
 ## 3. Firmware
 
