@@ -4,6 +4,17 @@ Photos of the Perfect Open Gamepad (POG) as it's made: for reference, and for th
 
 Photos are resized to 1600 px and have their metadata (camera details, any location) removed before they're committed.
 
+## 2026-12-12: the stick next to a DualShock 4
+
+A first side-by-side test of the stick on the [gamepad tester](https://hardwaretester.com/gamepad), against a Sony DualShock 4 (DS4). The DS4 gives much finer control than the POG's stick does at the moment.
+
+It isn't clear yet why. It could be the stick itself, which may be stiffer than the DS4's and so harder to move a little, or something else. Things to check before blaming the part:
+
+- **Calibration:** the stick was turned round in the tray today, and its centre at rest moved (to about x = 2008, y = 1978 raw, from the 1991 and 2016 saved before). A calibration from before the turn no longer fits it, and Reverse and Swap may need setting for the new way round.
+- **Dead zones and curve:** a large inner dead zone, or a strong curve, makes small movements read as nothing and then jump; they need tuning for this stick. The [first stick checklist](first-stick.md) has the steps.
+- **Noise:** how much the raw readings move with the stick held still. If they wander, the output can't be finer than that.
+- **The stick:** how far it travels and how stiff it is, against the DS4's; the Y axis's potentiometer hasn't been measured yet.
+
 ## 2026-12-12: everything on the tray, held with hot glue and cable ties
 
 The v2 tray with the stick, the board and the LED ring all wired up, and the ring lit. Hot glue holds the Dupont jumpers on the board's header pins and on the stick's headers (see the entry below), and round the stick's opening; cable ties hold the board and the stick's breakout.
