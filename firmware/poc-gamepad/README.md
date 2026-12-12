@@ -47,7 +47,8 @@ Firmware updates show on the ring in every mode, `off` included:
 
 | Update phase | Ring |
 |---|---|
-| Receiving | A blue arc filling clockwise from 12 o'clock with progress, and a white LED running round |
+| Receiving | An arc filling clockwise from 12 o'clock with progress, green over the COM serial port and blue over Bluetooth, and a white LED running round. The last LED lights with the last byte |
+| All received, being checked | The full arc, and the white LED makes one last lap |
 | Checked, restarting into it | All green |
 | Failed or aborted | Red, blinking, for 3 s |
 | On trial after the restart (15 s) | An amber arc filling as the trial runs, and a slower amber LED running round |

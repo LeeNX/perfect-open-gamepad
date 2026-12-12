@@ -43,12 +43,16 @@ int signalBand(int rssi);
 // `player` (1-4 LEDs at 12, 3, 6 and 9 o'clock; 0 = none lit).
 bool playerLit(int position, uint8_t count, uint8_t player);
 
-// Progress display: LEDs of the arc to light for done/total, rounded up so any
-// progress shows; count when done >= total; 0 when total is 0.
+// Progress display: LEDs of the arc to light for done/total, rounded down so
+// the last LED lights only when done >= total; 0 when total is 0.
 int progressLeds(uint32_t done, uint32_t total, uint8_t count);
 
 // A "still working" LED running clockwise: its position at time nowMs, one
 // step every stepMs.
 int runnerPosition(uint32_t nowMs, uint32_t stepMs, uint8_t count);
+
+// One last lap once a job is complete: the runner's position sinceMs after
+// it completed, from 0 clockwise, one step every stepMs; -1 once round.
+int finalLapPosition(uint32_t sinceMs, uint32_t stepMs, uint8_t count);
 
 }  // namespace ringmap

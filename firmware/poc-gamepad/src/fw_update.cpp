@@ -42,6 +42,7 @@ OtaState otaState = OtaState::Idle;
 const esp_partition_t *otaTarget = nullptr;
 esp_ota_handle_t otaHandle = 0;
 uint32_t otaSize = 0;
+bool otaOverBle = false;  // the update came over the Bluetooth console
 uint32_t otaReceived = 0;
 uint32_t otaLastMs = 0;
 uint8_t otaExpectedSha[32];
@@ -200,7 +201,7 @@ void fwDescribe(Print &out) {
     out.print('\n');
 }
 
-const char *otaBegin(uint32_t size, const char *sha256Hex) {
+const char *otaBegin(uint32_t size, const char *sha256Hex, bool overBluetooth) {
     if (onTrial) return "trial";  // the other slot is the fallback
     if (otaState == OtaState::Receiving) return "busy";
     otaReset();
@@ -211,6 +212,7 @@ const char *otaBegin(uint32_t size, const char *sha256Hex) {
     if (esp_ota_begin(target, OTA_WITH_SEQUENTIAL_WRITES, &otaHandle) != ESP_OK) return "begin";
     otaTarget = target;
     otaSize = size;
+    otaOverBle = overBluetooth;
     otaReceived = 0;
     otaLastMs = millis();
     otaState = OtaState::Receiving;
@@ -328,6 +330,8 @@ void otaAbort() {
 }
 
 uint32_t otaTotal() { return otaSize; }
+
+bool otaOverBluetooth() { return otaOverBle; }
 
 bool fwOnTrial() { return onTrial && !trialDone; }
 
