@@ -55,6 +55,13 @@ export class DemoBoard {
     this.inject = null; // RAW <x> <y>
     this.ringTest = { index: -1, until: 0 };
     this.player = 0;
+    // Bluetooth hosts: the first is "connected" (as RSSI? says).
+    this.hosts = [
+      { addr: '02:00:00:00:00:01', label: 'Desk PC', paired: true, connected: true },
+      { addr: '02:00:00:00:00:02', label: 'Phone', paired: true, connected: false },
+    ];
+    this.allow = [];
+    this.ban = [];
     this.playerNew = false;
     this.reports = 0;
   }
@@ -255,6 +262,69 @@ export class DemoBoard {
   }
 
   // Handle one command line; returns the reply lines.
+  hostsLine() {
+    const known = [...this.hosts];
+    for (const a of [...this.allow, ...this.ban])
+      if (!known.some((h) => h.addr === a)) known.push({ addr: a, label: '', paired: false, connected: false });
+    const entries = known.map((h) => {
+      const flags =
+        (h.paired ? 'b' : '') +
+          (h.connected ? 'c' : '') +
+          (this.allow.includes(h.addr) ? 'a' : '') +
+          (this.ban.includes(h.addr) ? 'x' : '') || '-';
+      return `${h.addr}/${flags}/${h.connected ? this.rssi() : 'na'}/"${h.label}"`;
+    });
+    return `HOSTS count=${entries.length}${entries.map((e) => ` ${e}`).join('')}`;
+  }
+
+  hostList(c, args) {
+    const ADDR = /^[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}$/;
+    if (args.length !== 1) return 'ERR args';
+    const v = args[0].toUpperCase();
+    if (c === 'ALLOW') {
+      const list = v === '-' ? [] : [...new Set(v.split(','))];
+      if (!list.every((a) => ADDR.test(a))) return 'ERR args';
+      if (list.length > 4) return 'ERR range';
+      this.allow = list;
+      return `OK allow=${this.allow.join(',') || '-'}`;
+    }
+    if (c === 'BAN' && v === '-') this.ban = [];
+    else {
+      const a = c === 'BAN' && v === 'CURRENT' ? '02:00:00:00:00:01' : v;
+      if (!ADDR.test(a)) return 'ERR args';
+      if (c === 'UNBAN') this.ban = this.ban.filter((x) => x !== a);
+      else if (!this.ban.includes(a)) {
+        if (this.ban.length >= 4) return 'ERR range';
+        this.ban.push(a);
+      }
+    }
+    return `OK ban=${this.ban.join(',') || '-'}`;
+  }
+
+  hostCommand(args, line) {
+    const sub = (args[0] || '').toUpperCase();
+    const addr = (args[1] || '').toUpperCase();
+    if (!/^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(addr)) return 'ERR args';
+    let h = this.hosts.find((x) => x.addr === addr);
+    if (sub === 'LABEL' && args.length >= 3) {
+      const text = line.trim().split(/\s+/).slice(3).join(' ');
+      if (text === '-') {
+        if (h) h.label = '';
+        return 'OK';
+      }
+      if (text.length > 20 || text.includes('"')) return 'ERR value';
+      if (!h) this.hosts.push((h = { addr, label: '', paired: false, connected: false }));
+      h.label = text;
+      return 'OK';
+    }
+    if (sub === 'FORGET' && args.length === 2) {
+      if (!h) return 'ERR notfound';
+      this.hosts = this.hosts.filter((x) => x !== h);
+      return 'OK';
+    }
+    return 'ERR args';
+  }
+
   handle(line) {
     const t = line.trim().split(/\s+/);
     const c = (t[0] || '').toUpperCase();
@@ -390,6 +460,18 @@ export class DemoBoard {
         this.playerNew = false;
         return [line];
       }
+      case 'HOSTS?':
+        return [this.hostsLine()];
+      case 'BAN?':
+        return [`BAN ${this.ban.join(',') || '-'}`];
+      case 'IDENT?':
+        return [`IDENT stored=0 allow=${this.allow.join(',') || '-'} ban=${this.ban.join(',') || '-'}`];
+      case 'ALLOW':
+      case 'BAN':
+      case 'UNBAN':
+        return [this.hostList(c, args)];
+      case 'HOST':
+        return [this.hostCommand(args, line)];
       case 'RGB?':
         // No SInput host in the demo; the real board answers only in blemode sinput.
         return ['ERR disabled'];

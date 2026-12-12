@@ -39,6 +39,7 @@ Open <http://localhost:8000>, then:
 - `settings-file.js`: reads a downloaded settings file, compares it with the board, and gives the commands to restore it (testable in Node).
 - `version.js`: the WB's version (`WB_VERSION`), shown next to the title and written into downloaded logs and settings files. Bump it with every WB change: minor for features, patch for fixes.
 - `ring.js`: a JavaScript copy of the firmware's LED ring layout maths (`lib/ring_map`): clock positions, the signal display, and parsing `RING?` and `RSSI?`. Keep the two in step.
+- `hosts.js`: parsing `HOSTS?` for the Bluetooth hosts card, and the label rules the firmware uses.
 - `demo-board.js`: the demo's simulated board: the console commands the page uses, answered in the firmware's reply formats (testable in Node). Keep it in step with the firmware's console.
 - `tools/screenshots.sh`: takes the screenshots in [`docs/images/wb/`](../docs/images/wb/) for the [tour](../docs/workbench-tour.md), using the demo board and headless Chrome. `?shot=<card id>` shows just that card, set up to show something. Run it after changing a card.
 - `simulator.js`: the simulator's stick and button patterns, as plain functions of time (testable in Node).

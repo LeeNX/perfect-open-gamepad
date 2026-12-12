@@ -17,6 +17,7 @@
 #include "debug_console.h"
 #include "fw_update.h"
 #include "gamepad_state.h"
+#include "hosts.h"
 #include "inputs.h"
 #include "nus_console.h"
 #include "ota_ble.h"
@@ -95,6 +96,7 @@ void setup() {
     bleOutputBegin();
     debugConsoleAddChannel(Serial, kLevelAdmin, true);  // physical access: always admin
     nusConsoleBegin(settings().nusEnabled);             // after the gamepad: starts advertising
+    hostsBegin();                                       // allow and ban lists, applied from loop()
 
     printTo(Serial, "# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);
     printTo(Serial, "# debug console ready (HELP for commands), input source: %s\n", debugActive() ? "serial" : "gpio");
@@ -109,6 +111,7 @@ void loop() {
     uint32_t now = millis();
     fwPoll(now);
     bleOutputPoll(now);
+    hostsPoll(now);
     otaBlePoll();
     if (now - lastPollMs < kPollIntervalMs) {
         return;

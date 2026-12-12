@@ -19,10 +19,22 @@ import { Updater, checkImage, sha256Hex, TRIAL_MS } from './ota-client.js';
 import { WB_VERSION } from './version.js';
 import { openDemo } from './demo-board.js';
 import { indexFor, positionOf, parseRing, hourLabel, parseRssi, signalLeds, signalBand } from './ring.js';
+import { parseHosts, hostState, validLabel } from './hosts.js';
 
 const $ = (id) => document.getElementById(id);
 const BUTTON_COUNT = 6;
-const POLL_COMMANDS = new Set(['STATE?', 'LINK?', 'STATS?', 'LEVEL?', 'RAW?', 'CAL?', 'RING?', 'RSSI?', 'PLED?']);
+const POLL_COMMANDS = new Set([
+  'STATE?',
+  'LINK?',
+  'STATS?',
+  'LEVEL?',
+  'RAW?',
+  'CAL?',
+  'RING?',
+  'RSSI?',
+  'PLED?',
+  'HOSTS?',
+]);
 
 let client = null;
 let transport = null;
@@ -303,6 +315,7 @@ async function refreshAll() {
     await refreshCal();
     await refreshRing();
     await refreshRssi();
+    await refreshHosts();
     await refreshFirmware();
   }
 }
@@ -544,6 +557,7 @@ function startPolling(intervalMs) {
       if (pollTick % 8 === 0) {
         await refreshStats();
         if (ring && !ringChase) await refreshRing(); // a test LED goes out by itself after 15 s
+        if (hosts && pollTick % 16 === 0) await refreshHosts();
         await refreshLevel(); // levels can drop (idle timeout, new client)
       }
     } catch {
@@ -1481,6 +1495,120 @@ async function ringMakeUp() {
 const RSSI_TOP = -30; // dBm at the top of the chart
 const RSSI_BOTTOM = -100; // and at the bottom
 
+// --- Bluetooth hosts ---------------------------------------------------------
+
+let hosts = null; // parsed HOSTS?, null when the firmware hasn't got it
+
+async function refreshHosts() {
+  const reply = await send('HOSTS?').catch(() => '');
+  hosts = parseHosts(reply);
+  const body = $('hosts-body');
+  body.replaceChildren();
+  if (!hosts) {
+    $('f-allow').textContent = client ? 'not in this firmware' : '–';
+    return;
+  }
+  const allowed = hosts.filter((h) => h.allowed);
+  $('f-allow').textContent = allowed.length
+    ? `only ${allowed.map((h) => h.label || h.addr).join(', ')}`
+    : 'any host (no allow list)';
+  if (!hosts.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = 4;
+    td.textContent = 'No hosts yet: pair one, and it shows here.';
+    tr.append(td);
+    body.append(tr);
+  }
+  for (const h of hosts) {
+    const tr = document.createElement('tr');
+    const name = document.createElement('td');
+    name.className = h.label ? 'host-label' : 'muted';
+    name.textContent = h.label || 'no name';
+    const addr = document.createElement('td');
+    const code = document.createElement('code');
+    code.textContent = h.addr;
+    addr.append(code);
+    const state = document.createElement('td');
+    state.textContent = hostState(h);
+    const actions = document.createElement('td');
+    actions.dataset.level = '3';
+    const button = (text, action, title) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.dataset.action = action;
+      b.dataset.addr = h.addr;
+      if (title) b.title = title;
+      actions.append(b);
+    };
+    button('Name…', 'label', 'Give this host a name, shown here and on every computer running the WB');
+    button(h.allowed ? 'Disallow' : 'Allow', h.allowed ? 'disallow' : 'allow', 'Add to or remove from the allow list');
+    button(h.banned ? 'Unban' : 'Ban', h.banned ? 'unban' : 'ban');
+    if (h.paired || h.connected) button('Forget', 'forget', 'Delete its pairing; the host must forget the board too');
+    tr.append(name, addr, state, actions);
+    body.append(tr);
+  }
+  applyLevel();
+}
+
+async function hostCommand(cmd, confirmText) {
+  if (confirmText && !confirm(confirmText)) return;
+  const reply = await send(cmd).catch((err) => `ERR ${err.message}`);
+  $('hosts-msg').textContent = `${cmd}: ${reply}`;
+  await refreshHosts().catch(() => {});
+}
+
+async function hostAction(e) {
+  const b = e.target.closest('button[data-action]');
+  if (!b || !hosts) return;
+  const h = hosts.find((x) => x.addr === b.dataset.addr);
+  if (!h) return;
+  const allowList = hosts.filter((x) => x.allowed).map((x) => x.addr);
+  const who = h.label || h.addr;
+  switch (b.dataset.action) {
+    case 'label': {
+      const text = prompt(`Name for ${h.addr} (up to 20 characters; empty to remove):`, h.label);
+      if (text === null) return;
+      const t = text.trim();
+      if (t && !validLabel(t)) {
+        $('hosts-msg').textContent = 'A name is 1–20 plain characters, without ".';
+        return;
+      }
+      await hostCommand(`HOST LABEL ${h.addr} ${t || '-'}`);
+      return;
+    }
+    case 'allow':
+      await hostCommand(
+        `ALLOW ${[...allowList, h.addr].join(',')}`,
+        allowList.length
+          ? null
+          : `Only ${who} will be able to connect over Bluetooth (other hosts are disconnected). Continue?`,
+      );
+      return;
+    case 'disallow': {
+      const rest = allowList.filter((a) => a !== h.addr);
+      await hostCommand(`ALLOW ${rest.length ? rest.join(',') : '-'}`);
+      return;
+    }
+    case 'ban':
+      await hostCommand(
+        `BAN ${h.addr}`,
+        `Ban ${who}? It is disconnected and its pairing deleted whenever it connects.`,
+      );
+      return;
+    case 'unban':
+      await hostCommand(`UNBAN ${h.addr}`);
+      return;
+    case 'forget':
+      await hostCommand(
+        `HOST FORGET ${h.addr}`,
+        `Forget ${who}? Its pairing is deleted; to connect again, it must forget the board and pair anew.`,
+      );
+      return;
+  }
+}
+
 async function refreshRssi() {
   const reply = await send('RSSI?').catch(() => '');
   const r = parseRssi(reply);
@@ -1829,6 +1957,12 @@ function init() {
     $('f-rssi-range').textContent = '–';
   });
   $('btn-rssi-csv').addEventListener('click', () => download(`pog-rssi-${fileStamp()}.csv`, rssiCsv(), 'text/csv'));
+  $('hosts-body').addEventListener('click', hostAction);
+  $('btn-hosts-refresh').addEventListener('click', () => refreshHosts());
+  $('btn-allow-any').addEventListener('click', () => hostCommand('ALLOW -'));
+  $('btn-ban-current').addEventListener('click', () =>
+    hostCommand('BAN CURRENT', 'Ban the connected Bluetooth host? If it is running this WB, it is disconnected.'),
+  );
   $('btn-ring-save').addEventListener('click', async () => {
     const reply = await send('SAVE').catch((e) => `ERR ${e.message}`);
     ringMessage(reply.startsWith('OK') ? 'Saved: the ring keeps this layout after a restart.' : `SAVE: ${reply}`);

@@ -29,7 +29,7 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `TEMP?` | ✓ | `TEMP <celsius>` |
 | `STATS?` | ✓, subset | `up reset temp heap heap_min conn reports rssi`, with the HIL's field names; `rssi` is the first Bluetooth link's, as on the HIL |
 | `PLED?` / `RGB?` | ✓ | The HIL's `sinput` formats: `PLED recv=0\|1 <n>`, `RGB recv=0\|1 r= g= b=`. `PLED?` works in every mode (the number can also come from `PLED`); `RGB?` only with `blemode sinput`, else `ERR disabled`, as on the HIL's other profiles |
-| `ALLOW`, `BAN`, `BAN?`, `UNBAN`, `IDENT?` | – | Not yet; useful together with the NUS access levels |
+| `ALLOW <addr>[,<addr>…]\|-` / `BAN <addr>\|CURRENT\|-` / `UNBAN <addr>` / `BAN?` / `IDENT?` | ✓ | The HIL's formats and errors (`OK allow=`, `OK ban=`, `BAN <addrs\|->`, `IDENT stored= allow= ban=`; `ERR args\|range\|notconnected\|nvs`), up to 4 addresses each, stored in NVS and applied the same way: the accept list only with no host connected, a banned host disconnected and its pairing dropped. Admin level here (the HIL has no levels). `IDENT?`'s `stored=1` means `blename` isn't the default. `BAN CURRENT` takes the first Bluetooth link, which can be the NUS console's |
 | `SLOTS?` / `BOOT <n> [WIPE]` | ✓ | The HIL's formats and errors. Here `BOOT` also starts a trial, so a bad slot falls back by itself; see [firmware updates](firmware-updates.md) |
 | `DIS?`, `PNP?`, `RSIZE?`, `RMAP?`, `PEERINFO?`, `BEGIN` | – | Descriptor and link introspection; add when needed |
 | `TPRESS`, `TRELEASE`, `BURST` | – | Latency measurement; needs reports sent from the command handler, not the input loop |
@@ -55,6 +55,8 @@ Protocol basics (same as the HIL): 115200 8N1, one `\n`-terminated command per l
 | `RAW?` / `RAW <x> <y>` / `RAW OFF` | `RAW src=.. x=.. y=.. cx=.. cy=..` / `OK` | Inject raw ADC readings to test calibration without a stick |
 | `RSSI?` | `RSSI weakest=<dBm\|na> [<addr>=<dBm\|na> …]` | Every Bluetooth link's signal (the HIL's `STATS?` gives only the first), and the smoothed weakest the ring's signal mode shows; the NUS console's link counts too |
 | `PLED <0-4>` | `OK`, `ERR args\|range` | Set a player number to test the ring's player mode, until the host sends one (`blemode sinput`) |
+| `HOSTS?` | `HOSTS count=<n> <addr>/<flags>/<rssi\|na>/"<label>" …` | Every host the board knows (paired, connected, on a list or named), one line. Flags: `b` paired, `c` connected, `a` allowed, `x` banned, `-` none; addresses upper case |
+| `HOST LABEL <addr> <text>\|-` / `HOST FORGET <addr>` | `OK`, `ERR args\|value\|range\|notfound\|nvs` | A name for a host (1–20 printable characters, no `"`; up to 8), stored on the board so every WB shows it. `FORGET` disconnects the host, deletes its pairing and its name. Both admin level |
 | `RING?` / `RING <index> [<r> <g> <b>]` / `RING OFF` | `RING on=0\|1 pin=.. count=.. offset=.. rev=0\|1 test=<index>\|-1` / `OK`, `ERR args\|range\|disabled` | Light one LED of an LED ring by its place on the chain, for 15 s (other commands don't end it, unlike `LED`), to line the ring up; the HIL has no ring |
 
 ## Access levels
@@ -64,6 +66,6 @@ Over BLE NUS, commands are gated by level; "COM" (physical access) is always adm
 | Level | Commands |
 |---|---|
 | 0 | `PING` `HELP` `PROTO?` `AUTH` `LEVEL?` `LOGOUT` |
-| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `TASKS?` `CAL?` `RAW?` `FW?` `SLOTS?` `OTA?` `RING?` `RSSI?` `PLED?` `RGB?`, plus log lines |
+| 1, read | `ID?` `CONN?` `LINK?` `STATE?` `DEBUG?` `SETTINGS?` `GET` `CONFIG?` `NAME?` `ADDR?` `BONDS?` `LED?` `TEMP?` `STATS?` `TASKS?` `CAL?` `RAW?` `FW?` `SLOTS?` `OTA?` `RING?` `RSSI?` `PLED?` `RGB?` `HOSTS?` `BAN?` `IDENT?`, plus log lines |
 | 2, control | `PRESS` `RELEASE` `AXIS` `RESET` `DEBUG` `RAW` `LED` `RING` `PLED` |
-| 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` `CAL` `BOOT` `OTA` |
+| 3, admin | `SET` `SAVE` `DEFAULTS` `REBOOT` `NAME` `FACTORYRESET` `CLEARBONDS` `CAL` `BOOT` `OTA` `ALLOW` `BAN` `UNBAN` `HOST` |
