@@ -297,7 +297,7 @@ Tested with so far:
 | Host | Tool | Used for |
 |---|---|---|
 | macOS 27.2 | [POG Workbench](../../workbench/) in Chrome, over "COM" | Buttons 1–6, the stick's raw and calibrated output |
-| macOS 27.2 | [hardwaretester.com/gamepad](https://hardwaretester.com/gamepad), in Chrome | What the host itself sees from the gamepad. Over USB (`303a:1001`, 2026-12-12): pressing the stick lights B5 (button 6; the site counts from 0), but it lists 32 buttons and 10 axes, because the USB side uses the Arduino core's stock gamepad descriptor (32 buttons, six axes, a hat). Over Bluetooth (`e502:bbab`), a Mac paired before button 6 showed only B0–B4, from its cached five-button descriptor; after forgetting the board and pairing again it is correct, with six buttons and two axes |
+| macOS 27.2 | [hardwaretester.com/gamepad](https://hardwaretester.com/gamepad), in Chrome | What the host itself sees from the gamepad. Over USB (`303a:1001`, 2026-12-12): pressing the stick lights B5 (button 6; the site counts from 0). With the core's stock descriptor it listed 32 buttons and 10 axes; with our own (`stick-btn-6`) it lists six buttons and two axes. Over Bluetooth (`e502:bbab`), a Mac paired before button 6 showed only B0–B4, from its cached five-button descriptor; after forgetting the board and pairing again it is correct, with six buttons and two axes |
 | macOS | [`tools/poc_check.py`](tools/poc_check.py) | HID reports over USB and Bluetooth (see the results above) |
 
 ## Running from a USB power bank
