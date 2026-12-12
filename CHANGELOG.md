@@ -14,6 +14,10 @@ Add a line under `[Unreleased]` with each change that matters to someone using t
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
+**AI help:** 32 commits since v0.0.1 record AI tokens: input 3,192, cache-write 3,833,887, cache-read 223,709,717, output 1,049,502 (claude-haiku-5-5, claude-opus-5-5). Tokens, not money: see AGENTS.md.
+
 The first release since the proof of concept first ran: a sixth button and stick direction settings, a cleaner USB descriptor, an LED ring you can set up and test from the WB (status, Bluetooth signal, player number, and firmware updates shown as they happen), Bluetooth signal strength (RSSI), and a WB with a demo board you can try in the browser without hardware, now on GitHub and GitLab Pages. On the hardware side, a printable demo tray holds the parts. Console commands, settings and formats can still change in later 0.x releases.
 
 ### Added
