@@ -14,6 +14,12 @@ The longer-term idea is the [Dupont gang holder](../hardware/dupont-holder/): a 
 
 **Got a better idea?** If you know a cheap way to keep test wires on header pins while you're still changing things, one that holds better than loose jumpers, comes off more cleanly than hot glue, and doesn't cost an arm and a leg, please [open an issue](https://gitea.h.leenx.nz/leenx-foss/perfect-open-gamepad/issues) and tell us about it.
 
+## 2026-12-12: the LED ring lights up
+
+The 12-LED ring (marked WCMCU-2812B-12) wired to the board for the first time: `DI` to GPIO21, its `5V` pad fed from the board's 3V3 pin, and no series resistor yet, since none was to hand. With the `esp32s3-rig` build, all 12 LEDs show the link colour, matching the on-board LED. See the [hardware inventory](hardware-inventory.md#led-ring-what-is-known).
+
+![The demo tray in the dark: the ESP32-S3 board with its on-board LED lit blue, and the 12-LED ring in its holder beside it, all 12 LEDs blue](images/build-log/2026-12-12-led-ring-first-light.jpg)
+
 ## 2026-12-12: the demo tray in use, and the stick's button
 
 The first printed demo tray (v2) with the ESP32-S3 board and the "JoyStick" breakout wired up. Using it led to some changes, made by hand on this print and then put into the [tray's model](../hardware/demo-tray/) as v4:
