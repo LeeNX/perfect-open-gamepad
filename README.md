@@ -8,6 +8,15 @@ This is as much a learning journey as a build: a way to understand what goes int
 
 This repository is a **planning and prototyping starter**, not a verified hardware design. Board pinouts, joystick module wiring, motor specifications and USB connector routing must be confirmed before building.
 
+## Where to find it
+
+| Where | What's there |
+|---|---|
+| [GitHub](https://github.com/LeeNX/perfect-open-gamepad) | `main` and the release tags. |
+| [GitLab](https://gitlab.com/leet/perfect-open-gamepad) | `main` and the release tags. |
+
+To take part, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Project principles
 
 - Work with parts already on hand first. Buy new parts only when a real gap is found, and record why.
