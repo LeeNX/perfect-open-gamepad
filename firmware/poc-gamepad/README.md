@@ -278,18 +278,26 @@ python tools/poc_check.py --port /dev/cu.usbserial-XXXX --link ble   # "USB" unp
 | 2026-12-07 | macOS | BLE NUS | Pass: greeting received; `PING`, `PROTO?`, `CONN?`, `PRESS`, `STATE?`, `RESET`, `DEBUG OFF` correct, while also connected as a gamepad |
 | 2026-12-08 | macOS | Firmware updates | Pass: over "COM" (130 s) and Bluetooth (84 s), verified and kept; crashing and hanging images roll back by themselves; `BOOT` switches slots; wrong images and hashes refused. Details in [firmware updates](../../docs/firmware-updates.md#tested-on-the-board-macos-2026-12-08) |
 | 2026-12-08 | macOS | `CAL SET` | Pass: valid calibration applied and read back; centre outside the range and values over 4095 give `ERR range`; one axis only gives `ERR args`; `pio test -e native` 20/20 |
-
 | 2026-12-08 | macOS | `LED` override, `TASKS?` | Pass over "COM": `LED ON`/`OFF`/`<r> <g> <b>` give `OK`, 256 gives `ERR range`, `-1`, `1x` and missing values give `ERR args`; `TASKS?` lists 12 tasks in the HIL's format. The bond store holds 8 hosts (checked in the built image) |
+| 2026-12-12 | macOS 27.2 | Stick and button 6 (`esp32s3-rig`, `stick-btn-4`) | Pass: the "JoyStick" breakout's X and Y on GPIO1/GPIO2 read the full range 0–4095 in `RAW?`, and pressing the stick lights button 6 (GPIO17) in the WB |
 
 On-board LED on GPIO48 confirmed: green on USB, blinking blue while advertising, steady blue when paired.
 
 ### Manual checks
 
-1. **USB:** with "USB" connected, the host should show a gamepad named "POG PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers").
+1. **USB:** with "USB" connected, the host should show a gamepad named "POG PoC". Check button presses in a gamepad tester (on Linux: `evtest` or `jstest`; on Windows: "Set up USB game controllers"; in a browser: [hardwaretester.com/gamepad](https://hardwaretester.com/gamepad)).
 2. **BLE:** unplug the "USB" cable (power through "COM"), pair with "POG PoC", and repeat the checks. Use the HIL project to observe and record the BLE reports.
 3. After changing the report layout, remove or forget the device on the host. Hosts cache HID descriptors and BLE pairings, and a stale cache can make a working device look broken.
 
 macOS and iOS support for generic HID gamepads is limited; test on Windows, Linux or Android first.
+
+Tested with so far:
+
+| Host | Tool | Used for |
+|---|---|---|
+| macOS 27.2 | [POG Workbench](../../workbench/) in Chrome, over "COM" | Buttons 1–6, the stick's raw and calibrated output |
+| macOS 27.2 | [hardwaretester.com/gamepad](https://hardwaretester.com/gamepad), in Chrome | What the host itself sees from the gamepad. Over USB (`303a:1001`, 2026-12-12): pressing the stick lights B5 (button 6; the site counts from 0), but it lists 32 buttons and 10 axes, because the USB side uses the Arduino core's stock gamepad descriptor (32 buttons, six axes, a hat). Over Bluetooth (`e502:bbab`), a Mac paired before button 6 showed only B0–B4, from its cached five-button descriptor; after forgetting the board and pairing again it is correct, with six buttons and two axes |
+| macOS | [`tools/poc_check.py`](tools/poc_check.py) | HID reports over USB and Bluetooth (see the results above) |
 
 ## Running from a USB power bank
 
