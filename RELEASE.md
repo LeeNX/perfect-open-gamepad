@@ -27,7 +27,7 @@ scripts/release.sh 0.0.1 --dry-run     # what it would do
 scripts/release.sh 0.0.1               # checks, bump VERSION, move the changelog, commit "Release v0.0.1", tag v0.0.1
 git push origin main && git push origin v0.0.1
 # or in one go, to one or more hosts:
-scripts/release.sh 0.0.1 --push --remote origin --remote gitlab
+scripts/release.sh 0.0.1 --push --remote origin --remote gitlab --remote github
 ```
 
 `scripts/release.sh` runs `scripts/check.sh` first (skip with `--no-checks`), and refuses: a dirty tree, an existing tag, an empty `[Unreleased]`, a branch other than `main` (`--allow-branch` to override), a `main` behind the remote's, and no `LICENSE` file. A version with a suffix (`0.0.2-rc1`) is a prerelease.
