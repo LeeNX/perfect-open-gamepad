@@ -41,6 +41,14 @@ const char *otaData(uint32_t offset, const char *b64, uint32_t &next);  // OTA D
 const char *otaWrite(uint32_t offset, const uint8_t *buf, size_t n, uint32_t &next);
 bool otaReceiving();
 uint32_t otaPosition();  // bytes received so far
+uint32_t otaTotal();     // size of the update being received
+
+// For the LED ring: whether this firmware is on trial (and for how much
+// longer), and the last update event with when it happened (millis()).
+enum class FwEvent : uint8_t { None, Ready, Failed, Kept, RolledBack };
+bool fwOnTrial();
+uint32_t fwTrialLeftMs(uint32_t now);
+FwEvent fwLastEvent(uint32_t &atMs);
 // OTA SUM <offset> <length>: SHA-256 of received data as written to flash, to
 // check a transfer (or find where it went wrong) before OTA END.
 const char *otaSum(uint32_t offset, uint32_t len, uint8_t out[32]);

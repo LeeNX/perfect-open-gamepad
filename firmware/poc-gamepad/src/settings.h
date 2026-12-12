@@ -17,6 +17,9 @@
 
 enum class OutputMode : uint8_t { Auto, Usb, Ble };
 
+// What the LED ring shows (see status_led.h).
+enum class RingMode : uint8_t { Status, Signal, Player, Off };
+
 constexpr size_t kBleNameMax = 29;
 constexpr size_t kPinMin = 4;
 constexpr size_t kPinMax = 16;
@@ -37,6 +40,7 @@ struct Settings {
     bool ringOn;      // LED ring fitted and shown
     uint8_t ringOff;  // ring LED index at 12 o'clock
     bool ringRev;     // ring's chain runs anticlockwise
+    RingMode ringMode;
     OutputMode outMode;
     stickcal::Config stick;  // calibration, dead zones and curve
     bool calValid;           // stick calibration captured (else centre is taken at boot)

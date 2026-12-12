@@ -27,4 +27,39 @@ int stickPosition(int32_t x, int32_t y, uint8_t count, int32_t threshold) {
     return p % count;
 }
 
+int signalLeds(int rssi, uint8_t count) {
+    if (count == 0 || rssi <= kSignalNone) return 0;
+    if (rssi <= kSignalWeakDbm) return 1;
+    if (rssi >= kSignalStrongDbm) return count;
+    // Linear in dB between the two ends, rounded to the nearest LED.
+    double f = static_cast<double>(rssi - kSignalWeakDbm) / (kSignalStrongDbm - kSignalWeakDbm);
+    int n = 1 + static_cast<int>(lround(f * (count - 1)));
+    return n < 1 ? 1 : (n > count ? count : n);
+}
+
+int signalBand(int rssi) {
+    if (rssi >= -65) return 0;
+    if (rssi >= -78) return 1;
+    return 2;
+}
+
+bool playerLit(int position, uint8_t count, uint8_t player) {
+    if (count < 4 || player == 0 || count % 4 != 0) return false;
+    int quarter = count / 4;
+    if (position % quarter != 0) return false;
+    return position / quarter < player;
+}
+
+int progressLeds(uint32_t done, uint32_t total, uint8_t count) {
+    if (total == 0 || count == 0) return 0;
+    if (done >= total) return count;
+    uint64_t scaled = static_cast<uint64_t>(done) * count;
+    return static_cast<int>((scaled + total - 1) / total);
+}
+
+int runnerPosition(uint32_t nowMs, uint32_t stepMs, uint8_t count) {
+    if (count == 0 || stepMs == 0) return 0;
+    return static_cast<int>((nowMs / stepMs) % count);
+}
+
 }  // namespace ringmap

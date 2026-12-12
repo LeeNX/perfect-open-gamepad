@@ -47,6 +47,13 @@ uint8_t otaExpectedSha[32];
 fwmarker::Scanner otaMarker;
 int otaReadySlot = -1;
 
+FwEvent lastEvent = FwEvent::None;
+uint32_t lastEventMs = 0;
+void setEvent(FwEvent e) {
+    lastEvent = e;
+    lastEventMs = millis();
+}
+
 void prefsPutInt(const char *key, int v) {
     Preferences p;
     if (p.begin(kNvsNamespace, false)) {
@@ -133,6 +140,7 @@ void fwBegin() {
     if (want >= 0 && want != runningSlot) {
         rolledBack = true;
         consoleLog("# firmware: slot %d failed its trial; rolled back to slot %d (%s)", want, runningSlot, fwVersion());
+        setEvent(FwEvent::RolledBack);
         prefsPutInt("want", -1);
     }
 
@@ -170,11 +178,13 @@ void fwPoll(uint32_t now) {
             prefsPutInt("want", -1);
             recordSlotVersion(runningSlot, fwVersion());
             consoleLog("# firmware: %s passed its trial; kept in slot %d", fwVersion(), runningSlot);
+            setEvent(FwEvent::Kept);
         }
     }
     if (otaState == OtaState::Receiving && now - otaLastMs > kOtaIdleMs) {
         consoleLog("# firmware: update abandoned (no data for %lu s)", static_cast<unsigned long>(kOtaIdleMs / 1000));
         otaReset();
+        setEvent(FwEvent::Failed);
     }
 }
 
@@ -263,8 +273,16 @@ const char *otaSum(uint32_t offset, uint32_t len, uint8_t out[32]) {
     return nullptr;
 }
 
+const char *otaEndChecked(int &slot);
+
 const char *otaEnd(int &slot) {
     if (otaState != OtaState::Receiving) return "notactive";
+    const char *err = otaEndChecked(slot);
+    setEvent(err ? FwEvent::Failed : FwEvent::Ready);
+    return err;
+}
+
+const char *otaEndChecked(int &slot) {
     if (otaReceived != otaSize) return "size";
     // Hash what is actually in flash (what the bootloader will run), read back
     // now, rather than a hash kept up while the data arrived.
@@ -301,8 +319,22 @@ const char *otaEnd(int &slot) {
 }
 
 void otaAbort() {
-    if (otaState == OtaState::Receiving) consoleLog("# firmware: update aborted");
+    if (otaState == OtaState::Receiving) {
+        consoleLog("# firmware: update aborted");
+        setEvent(FwEvent::Failed);
+    }
     otaReset();
+}
+
+uint32_t otaTotal() { return otaSize; }
+
+bool fwOnTrial() { return onTrial && !trialDone; }
+
+uint32_t fwTrialLeftMs(uint32_t now) { return fwOnTrial() && now < kTrialMs ? kTrialMs - now : 0; }
+
+FwEvent fwLastEvent(uint32_t &atMs) {
+    atMs = lastEventMs;
+    return lastEvent;
 }
 
 void otaDescribe(Print &out) {
