@@ -11,7 +11,7 @@ This is an initial inventory based on parts reported as available. It is not a v
 | MPU6050 IMU | Available | Breakout variant, voltage compatibility |
 | Xbox TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
 | PlayStation TMR replacement joystick | Available | Manufacturer, part number, pinout, supply and output range |
-| "JoyStick" breakout board (black, one thumbstick) | Available; in the parts box photo (below) | Whether it is a plain potentiometer stick, its resistance, whether the VCC and GND pins are joined, and how the switch (S-K) is wired |
+| "JoyStick" breakout board (black, one thumbstick) | Available; wired on the rig, X, Y and the switch working ([measured](#joystick-breakout-measured-2026-12-11-and-12)) | The Y potentiometer's resistance; which header really carries X and which Y |
 | Loose analogue stick, metal frame with blue and green side parts, and a separate black thumbstick cap | Available; in the parts box photo | What it is (possibly one of the TMR replacements above), pinout, supply and output range |
 | Other joystick modules | Possible | Identify and document |
 | 4×4 keypad, 16 tact switches ("CMU 4X4 16KEY TACT SWITCH KEYPAD") | Available; in the parts box photo | Matrix wiring (8 pins: R1–R4, C1–C4 by the board's labels); the firmware can't scan a matrix yet |
@@ -54,7 +54,22 @@ Seen from the stick side, with the headers on the left edge and their pins point
   ![Side view of the "JoyStick" breakout: the stick's potentiometer, marked B10? and 3810, with the right-angle headers to the right](images/joystick-breakout-side-2026-12-10.jpg)
 
 - Each corner has a square and a round pad. They look like plated through-holes rather than mounting holes; not measured.
-- Still to check with a meter: whether the three VCC pins and the three GND pins are joined, the potentiometer resistance (expected about 10 kΩ), the output range at 3.3 V, and whether S-K switches to GND or to VCC (and whether the board has its own pull-up resistor).
+- The meter checks listed here at first are now done; see the next section.
+
+## "JoyStick" breakout: measured (2026-12-11 and 12)
+
+With a multimeter, board unpowered, by the maintainer (2026-12-11):
+
+- **VCC and GND:** the three VCC pins are joined, and so are the three GND pins, so one header's VCC and GND power the whole stick. VCC to GND reads about 4.3 kΩ (the two potentiometers in parallel), so no short.
+- **X potentiometer:** about 8.5–8.7 kΩ end to end. In circuit, the wiper read 3.2 / 3.2 kΩ to the two ends at centre, and 0.07 / 4.37 kΩ at the ends of travel.
+- **Y potentiometer:** not measured yet.
+- **Switch (S-K):** pressing it connects S-K to GND (about 0.05 kΩ). The board has its own 10 kΩ pull-up from S-K to VCC, so S-K reads high at rest and low when pressed, and goes straight to a button input.
+
+On the rig at 3.3 V, `esp32s3-rig` firmware (2026-12-12):
+
+- Both stick outputs, on GPIO1 and GPIO2, swing the full ADC range, 0 to 4095, and return to about 2008 and 1978 at rest (`RAW?`).
+- S-K on GPIO17 works as button 6, in the WB and in a gamepad tester.
+- Not checked: which of GPIO1 and GPIO2 carries the S-X header and which S-Y. The WB's Reverse and Swap settings make the stick's directions right either way.
 
 ## ESP32-S3 board: verified details
 

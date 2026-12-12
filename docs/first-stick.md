@@ -24,7 +24,7 @@ A switch in the stick (pressing it down), if it has one, goes to GPIO17 (button 
 
 ### The "JoyStick" breakout
 
-The [breakout in the parts box](hardware-inventory.md#joystick-breakout-labels-2026-12-10) has no single 4-pin header: it has three 3-pin headers, each with its own VCC and GND. By its silkscreen:
+The [breakout in the parts box](hardware-inventory.md#joystick-breakout-labels-2026-12-10) has no single 4-pin header: it has three 3-pin headers, each with VCC and GND, all joined ([measured](hardware-inventory.md#joystick-breakout-measured-2026-12-11-and-12)). By its silkscreen:
 
 | Breakout | Board |
 |---|---|
@@ -32,11 +32,11 @@ The [breakout in the parts box](hardware-inventory.md#joystick-breakout-labels-2
 | S-Y header: S-Y (top pin) | GPIO2 |
 | VCC (middle pin) | 3V3 |
 | GND (bottom pin) | GND |
-| S-K header | not needed yet |
+| S-K header: S-K (top pin) | GPIO17 (button 6) |
 
-- [ ] Before wiring, check with the meter (board unpowered) whether the three VCC pins are joined, and the three GND pins. If they are, VCC and GND on one header power the whole stick. If not, or until that's checked, wire VCC and GND to both the S-X and the S-Y headers; that is harmless either way.
-- [ ] The labels are only printed, not yet measured: confirm in step 4 that S-X really moves `x` and S-Y moves `y`.
-- [ ] Before using S-K as a button, find out whether pressing it connects S-K to GND (it can then go straight to a button input, whose pull-up is on) or to VCC (it would then need a different input setup).
+- [x] The three VCC pins are joined, and the three GND pins: VCC and GND on one header power the whole stick (meter, 2026-12-11).
+- [x] Pressing the stick connects S-K to GND, and the board has its own 10 kΩ pull-up to VCC, so S-K goes straight to a button input (meter, 2026-12-11; works as button 6 on the rig, 2026-12-12).
+- [ ] The X and Y labels are only printed: which header really moves `x` and which `y` is not checked yet. Fix the directions in step 4 with Reverse X, Reverse Y or Swap X and Y.
 
 ## 3. Firmware
 
