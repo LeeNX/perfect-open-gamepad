@@ -5,6 +5,7 @@
 
 #include <Arduino.h>
 
+#include "print_fmt.h"
 #include "settings.h"
 #include "stick_cal.h"
 
@@ -65,7 +66,7 @@ void inputsBegin() {
         int32_t x = averageRead(kStickXPin, kCentreSamples);
         int32_t y = averageRead(kStickYPin, kCentreSamples);
         settingsSetBootCentre(x, y);
-        Serial.printf("# stick centre captured at boot: X=%ld Y=%ld\n", static_cast<long>(x), static_cast<long>(y));
+        printTo(Serial, "# stick centre captured at boot: X=%ld Y=%ld\n", static_cast<long>(x), static_cast<long>(y));
     }
 #endif
 }

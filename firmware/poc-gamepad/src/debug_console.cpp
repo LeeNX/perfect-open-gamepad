@@ -17,6 +17,7 @@
 #include "fw_update.h"
 #include "inputs.h"
 #include "ota_ble.h"
+#include "print_fmt.h"
 #include "settings.h"
 #include "slots.h"
 #include "status_led.h"
@@ -273,13 +274,13 @@ void handle(char *cmdLine) {
 
     // --- Access control ---
     if (!strcmp(c, "LEVEL?")) {
-        io->printf("LEVEL %u\n", cur->level);
+        printTo(*io, "LEVEL %u\n", cur->level);
         return;
     }
 
     if (!strcmp(c, "LOGOUT")) {
         if (!cur->fixedLevel) cur->level = settings().nusDefault;
-        io->printf("OK level=%u\n", cur->level);
+        printTo(*io, "OK level=%u\n", cur->level);
         return;
     }
 
@@ -289,7 +290,7 @@ void handle(char *cmdLine) {
             return;
         }
         if (cur->fixedLevel) {
-            io->printf("OK level=%u\n", cur->level);
+            printTo(*io, "OK level=%u\n", cur->level);
             return;
         }
         uint32_t now = millis();
@@ -318,7 +319,7 @@ void handle(char *cmdLine) {
         }
         cur->authFails = 0;
         cur->level = granted;
-        io->printf("OK level=%u\n", cur->level);
+        printTo(*io, "OK level=%u\n", cur->level);
         return;
     }
 
@@ -339,40 +340,40 @@ void handle(char *cmdLine) {
     // Identity for NUS companion apps, per ESP32-BLE-Gamepad's NuS wire
     // contract (lower-case "proto <profile-id> <version>").
     if (!strcmp(c, "PROTO?")) {
-        io->printf("proto %s %d\n", kProfileId, kProtoVersion);
+        printTo(*io, "proto %s %d\n", kProfileId, kProtoVersion);
         return;
     }
 
     if (!strcmp(c, "ID?")) {
-        io->printf("ID poc-gamepad fw=%s buttons=%u axes=x,y built=%s %s\n", fwVersion(), kButtonCount, __DATE__,
-                   __TIME__);
+        printTo(*io, "ID poc-gamepad fw=%s buttons=%u axes=x,y built=%s %s\n", fwVersion(), kButtonCount, __DATE__,
+                __TIME__);
         return;
     }
 
     // HIL-compatible: "CONN 0|1" = a host is connected on the active output.
     if (!strcmp(c, "CONN?")) {
-        io->printf("CONN %d\n", activeLinkName()[0] != 'n');
+        printTo(*io, "CONN %d\n", activeLinkName()[0] != 'n');
         return;
     }
 
     // Per-link detail (not in HIL).
     if (!strcmp(c, "LINK?")) {
-        io->printf("LINK usb=%d ble=%d active=%s\n", usbOutputMounted(), bleOutputConnected(), activeLinkName());
+        printTo(*io, "LINK usb=%d ble=%d active=%s\n", usbOutputMounted(), bleOutputConnected(), activeLinkName());
         return;
     }
 
     // --- HIL-compatible queries ---
     if (!strcmp(c, "CONFIG?")) {
         // Axis values for AXIS are logical: -32767..32767, 0 = centre.
-        io->printf(
-            "CONFIG buttons=%u hats=0 axes=x,y special=- axesMin=-32767 axesMax=32767 "
-            "vid=e502 pid=bbab profile=poc libsha=unknown\n",
-            kButtonCount);
+        printTo(*io,
+                "CONFIG buttons=%u hats=0 axes=x,y special=- axesMin=-32767 axesMax=32767 "
+                "vid=e502 pid=bbab profile=poc libsha=unknown\n",
+                kButtonCount);
         return;
     }
 
     if (!strcmp(c, "NAME?")) {
-        io->printf("NAME %s\n", settings().bleName);
+        printTo(*io, "NAME %s\n", settings().bleName);
         return;
     }
 
@@ -388,7 +389,7 @@ void handle(char *cmdLine) {
         }
         if (!strcmp(v, "-")) v = "POG PoC";
         if (!strcmp(v, settings().bleName)) {
-            io->printf("OK name=%s unchanged\n", v);
+            printTo(*io, "OK name=%s unchanged\n", v);
             return;
         }
         if (settingsSet("blename", v) != SetResult::OkReboot) {
@@ -399,21 +400,21 @@ void handle(char *cmdLine) {
             reply("ERR nvs");
             return;
         }
-        io->printf("OK name=%s restarting\n", v);
+        printTo(*io, "OK name=%s restarting\n", v);
         delay(200);
         ESP.restart();
         return;
     }
 
     if (!strcmp(c, "ADDR?")) {
-        io->printf("ADDR %s\n", NimBLEDevice::getAddress().toString().c_str());
+        printTo(*io, "ADDR %s\n", NimBLEDevice::getAddress().toString().c_str());
         return;
     }
 
     if (!strcmp(c, "BONDS?")) {
         int count = NimBLEDevice::getNumBonds();
-        io->printf("BONDS %d", count);
-        for (int i = 0; i < count; ++i) io->printf(" %s", NimBLEDevice::getBondedAddress(i).toString().c_str());
+        printTo(*io, "BONDS %d", count);
+        for (int i = 0; i < count; ++i) printTo(*io, " %s", NimBLEDevice::getBondedAddress(i).toString().c_str());
         io->println();
         return;
     }
@@ -421,8 +422,8 @@ void handle(char *cmdLine) {
     if (!strcmp(c, "CLEARBONDS")) {
         int before = NimBLEDevice::getNumBonds();
         bool ok = NimBLEDevice::deleteAllBonds();
-        io->printf("OK cleared=%d remaining=%d rc=%d\n", before - NimBLEDevice::getNumBonds(),
-                   NimBLEDevice::getNumBonds(), ok ? 0 : 1);
+        printTo(*io, "OK cleared=%d remaining=%d rc=%d\n", before - NimBLEDevice::getNumBonds(),
+                NimBLEDevice::getNumBonds(), ok ? 0 : 1);
         return;
     }
 
@@ -443,7 +444,7 @@ void handle(char *cmdLine) {
     }
 
     if (!strcmp(c, "LED?")) {
-        io->printf("LED rgb %u\n", statusLedBoardPin());
+        printTo(*io, "LED rgb %u\n", statusLedBoardPin());
         return;
     }
 
@@ -475,8 +476,8 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "RING?")) {
         const Settings &st = settings();
-        io->printf("RING on=%d pin=%u count=%u offset=%u rev=%d test=%d\n", st.ringOn, statusLedRingPin(),
-                   statusLedRingCount(), st.ringOff, st.ringRev, statusLedRingTestIndex());
+        printTo(*io, "RING on=%d pin=%u count=%u offset=%u rev=%d test=%d\n", st.ringOn, statusLedRingPin(),
+                statusLedRingCount(), st.ringOff, st.ringRev, statusLedRingTestIndex());
         return;
     }
 
@@ -524,12 +525,12 @@ void handle(char *cmdLine) {
             reply("ERR tasks");
             return;
         }
-        io->printf("TASKS %s\n", line);
+        printTo(*io, "TASKS %s\n", line);
         return;
     }
 
     if (!strcmp(c, "TEMP?")) {
-        io->printf("TEMP %.1f\n", temperatureRead());
+        printTo(*io, "TEMP %.1f\n", temperatureRead());
         return;
     }
 
@@ -542,10 +543,10 @@ void handle(char *cmdLine) {
             strlcpy(rssi, "na", sizeof rssi);
         else
             snprintf(rssi, sizeof rssi, "%d", r);
-        io->printf("STATS up=%lu reset=%s temp=%.1f heap=%lu heap_min=%lu conn=%d reports=%lu rssi=%s\n",
-                   static_cast<unsigned long>(millis()), resetReasonName(), temperatureRead(),
-                   static_cast<unsigned long>(ESP.getFreeHeap()), static_cast<unsigned long>(ESP.getMinFreeHeap()),
-                   activeLinkName()[0] != 'n', static_cast<unsigned long>(pocReportsSent()), rssi);
+        printTo(*io, "STATS up=%lu reset=%s temp=%.1f heap=%lu heap_min=%lu conn=%d reports=%lu rssi=%s\n",
+                static_cast<unsigned long>(millis()), resetReasonName(), temperatureRead(),
+                static_cast<unsigned long>(ESP.getFreeHeap()), static_cast<unsigned long>(ESP.getMinFreeHeap()),
+                activeLinkName()[0] != 'n', static_cast<unsigned long>(pocReportsSent()), rssi);
         return;
     }
 
@@ -558,12 +559,12 @@ void handle(char *cmdLine) {
         if (weakest == kRssiNone)
             io->print("RSSI weakest=na");
         else
-            io->printf("RSSI weakest=%d", weakest);
+            printTo(*io, "RSSI weakest=%d", weakest);
         for (size_t i = 0; i < count; ++i) {
             if (list[i].rssi == kRssiNone)
-                io->printf(" %s=na", list[i].addr);
+                printTo(*io, " %s=na", list[i].addr);
             else
-                io->printf(" %s=%d", list[i].addr, list[i].rssi);
+                printTo(*io, " %s=%d", list[i].addr, list[i].rssi);
         }
         io->print("\n");
         return;
@@ -571,7 +572,7 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "PLED?")) {
         // As the HIL's sinput PLED?: recv=1 when set since the last query.
-        io->printf("PLED recv=%d %u\n", playerChanged, statusLedPlayer());
+        printTo(*io, "PLED recv=%d %u\n", playerChanged, statusLedPlayer());
         playerChanged = false;
         return;
     }
@@ -596,13 +597,13 @@ void handle(char *cmdLine) {
 
     if (!strcmp(c, "STATE?")) {
         // The state being sent, whichever source it came from.
-        io->printf("STATE src=%s buttons=0x%02lx x=%d y=%d\n", active ? "serial" : "gpio",
-                   static_cast<unsigned long>(effectiveState.buttons), effectiveState.lx, effectiveState.ly);
+        printTo(*io, "STATE src=%s buttons=0x%02lx x=%d y=%d\n", active ? "serial" : "gpio",
+                static_cast<unsigned long>(effectiveState.buttons), effectiveState.lx, effectiveState.ly);
         return;
     }
 
     if (!strcmp(c, "DEBUG?")) {
-        io->printf("DEBUG %d\n", active);
+        printTo(*io, "DEBUG %d\n", active);
         return;
     }
 
@@ -677,19 +678,19 @@ void handle(char *cmdLine) {
     // --- Stick calibration (see inputs.h, lib/stick_cal) ---
     if (!strcmp(c, "CAL?")) {
         const Settings &s = settings();
-        io->printf(
-            "CAL valid=%d x=%ld/%ld/%ld y=%ld/%ld/%ld dzinner=%u dzouter=%u dzmode=%s curve=%u invx=%d invy=%d "
-            "swapxy=%d",
-            s.calValid, static_cast<long>(s.stick.x.min), static_cast<long>(s.stick.x.centre),
-            static_cast<long>(s.stick.x.max), static_cast<long>(s.stick.y.min), static_cast<long>(s.stick.y.centre),
-            static_cast<long>(s.stick.y.max), s.stick.innerPermille, s.stick.outerPermille,
-            s.stick.mode == stickcal::DeadzoneMode::Axial ? "axial" : "radial", s.stick.curve, s.stick.invertX,
-            s.stick.invertY, s.stick.swapXY);
+        printTo(*io,
+                "CAL valid=%d x=%ld/%ld/%ld y=%ld/%ld/%ld dzinner=%u dzouter=%u dzmode=%s curve=%u invx=%d invy=%d "
+                "swapxy=%d",
+                s.calValid, static_cast<long>(s.stick.x.min), static_cast<long>(s.stick.x.centre),
+                static_cast<long>(s.stick.x.max), static_cast<long>(s.stick.y.min), static_cast<long>(s.stick.y.centre),
+                static_cast<long>(s.stick.y.max), s.stick.innerPermille, s.stick.outerPermille,
+                s.stick.mode == stickcal::DeadzoneMode::Axial ? "axial" : "radial", s.stick.curve, s.stick.invertX,
+                s.stick.invertY, s.stick.swapXY);
         if (inputsCalRangeActive()) {
             int32_t x0, x1, y0, y1;
             inputsCalRangeSoFar(x0, x1, y0, y1);
-            io->printf(" capture=range seen_x=%ld/%ld seen_y=%ld/%ld", static_cast<long>(x0), static_cast<long>(x1),
-                       static_cast<long>(y0), static_cast<long>(y1));
+            printTo(*io, " capture=range seen_x=%ld/%ld seen_y=%ld/%ld", static_cast<long>(x0), static_cast<long>(x1),
+                    static_cast<long>(y0), static_cast<long>(y1));
         } else {
             io->print(" capture=idle");
         }
@@ -752,11 +753,11 @@ void handle(char *cmdLine) {
         inputsLastRaw(x, y);
         RawSource src = inputsRawSource();
         stickcal::Output o = stickcal::apply(x, y, settings().stick);
-        io->printf("RAW src=%s x=%ld y=%ld cx=%d cy=%d\n",
-                   src == RawSource::Adc      ? "adc"
-                   : src == RawSource::Inject ? "inject"
-                                              : "none",
-                   static_cast<long>(x), static_cast<long>(y), o.x, o.y);
+        printTo(*io, "RAW src=%s x=%ld y=%ld cx=%d cy=%d\n",
+                src == RawSource::Adc      ? "adc"
+                : src == RawSource::Inject ? "inject"
+                                           : "none",
+                static_cast<long>(x), static_cast<long>(y), o.x, o.y);
         return;
     }
 
@@ -798,7 +799,7 @@ void handle(char *cmdLine) {
             reply("ERR key");
             return;
         }
-        io->printf("VAL %s %s\n", t[1], val);
+        printTo(*io, "VAL %s %s\n", t[1], val);
         return;
     }
 
@@ -849,7 +850,7 @@ void handle(char *cmdLine) {
     if (!strcmp(c, "SLOTS?")) {
         static char buf[kSlotsLineMax];
         slotsDescribe(buf, sizeof buf);
-        io->printf("SLOTS %s\n", buf);
+        printTo(*io, "SLOTS %s\n", buf);
         return;
     }
     if (!strcmp(c, "BOOT")) {
@@ -860,7 +861,7 @@ void handle(char *cmdLine) {
         }
         const char *err = fwBootSlot(t[1][0] - '0', n == 3);
         if (err) {
-            io->printf("ERR %s\n", err);
+            printTo(*io, "ERR %s\n", err);
             return;
         }
         reply("OK");
@@ -885,16 +886,16 @@ void handle(char *cmdLine) {
             err = parseInt(t[2], offset) && offset >= 0 ? otaData(static_cast<uint32_t>(offset), t[3], next) : "args";
             // Both replies carry the offset the board expects next, so the sender can resync.
             if (!err) {
-                io->printf("OK %lu\n", static_cast<unsigned long>(next));
+                printTo(*io, "OK %lu\n", static_cast<unsigned long>(next));
             } else if (!strcmp(err, "offset")) {
-                io->printf("ERR offset %lu\n", static_cast<unsigned long>(next));
+                printTo(*io, "ERR offset %lu\n", static_cast<unsigned long>(next));
                 return;
             }
         } else if (!strcasecmp(sub, "END") && n == 2) {
             int slot = -1;
             err = otaEnd(slot);
             if (!err) {
-                io->printf("OK slot=%d restarting\n", slot);
+                printTo(*io, "OK slot=%d restarting\n", slot);
                 statusLedShowNow();  // green: checked, restarting into it
                 delay(500);
                 ESP.restart();
@@ -907,7 +908,7 @@ void handle(char *cmdLine) {
                       : "args";
             if (!err) {
                 io->print("SUM ");
-                for (uint8_t b : sum) io->printf("%02x", b);
+                for (uint8_t b : sum) printTo(*io, "%02x", b);
                 io->print('\n');
             }
         } else if (!strcasecmp(sub, "ABORT") && n == 2) {
@@ -915,7 +916,7 @@ void handle(char *cmdLine) {
             err = nullptr;
             reply("OK");
         }
-        if (err) io->printf("ERR %s\n", err);
+        if (err) printTo(*io, "ERR %s\n", err);
         return;
     }
 

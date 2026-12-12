@@ -11,6 +11,7 @@
 
 #include "debug_console.h"
 #include "fw_marker.h"
+#include "print_fmt.h"
 #include "slots.h"
 
 #ifndef POC_FW_VERSION
@@ -72,7 +73,7 @@ int prefsGetInt(const char *key, int def) {
 
 void recordSlotVersion(int slot, const char *version) {
     if (slot < 0) return;
-    char key[8];
+    char key[16];  // room for any int, though slots are 0 and 1
     snprintf(key, sizeof key, "v%d", slot);
     Preferences p;
     if (p.begin(kNvsNamespace, false)) {
@@ -82,7 +83,7 @@ void recordSlotVersion(int slot, const char *version) {
 }
 
 String slotVersion(int slot) {
-    char key[8];
+    char key[16];  // room for any int, though slots are 0 and 1
     snprintf(key, sizeof key, "v%d", slot);
     Preferences p;
     if (!p.begin(kNvsNamespace, true)) return "unknown";
@@ -192,10 +193,10 @@ void fwDescribe(Print &out) {
     const esp_partition_t *running = esp_ota_get_running_partition();
     uint32_t now = millis();
     uint32_t trialLeft = onTrial && now < kTrialMs ? kTrialMs - now : 0;
-    out.printf("FW version=%s profile=%s chip=%s slot=%d state=%s trial_ms=%lu rollback=%d", fwVersion(),
-               POC_PROFILE_ID, POC_CHIP, runningSlot, slotStateName(running), static_cast<unsigned long>(trialLeft),
-               rolledBack ? 1 : 0);
-    for (int i = 0; i < slotCount(); ++i) out.printf(" %d=%s", i, slotVersion(i).c_str());
+    printTo(out, "FW version=%s profile=%s chip=%s slot=%d state=%s trial_ms=%lu rollback=%d", fwVersion(),
+            POC_PROFILE_ID, POC_CHIP, runningSlot, slotStateName(running), static_cast<unsigned long>(trialLeft),
+            rolledBack ? 1 : 0);
+    for (int i = 0; i < slotCount(); ++i) printTo(out, " %d=%s", i, slotVersion(i).c_str());
     out.print('\n');
 }
 
@@ -340,10 +341,10 @@ FwEvent fwLastEvent(uint32_t &atMs) {
 void otaDescribe(Print &out) {
     switch (otaState) {
         case OtaState::Receiving:
-            out.printf("OTA receiving %lu/%lu", static_cast<unsigned long>(otaReceived),
-                       static_cast<unsigned long>(otaSize));
+            printTo(out, "OTA receiving %lu/%lu", static_cast<unsigned long>(otaReceived),
+                    static_cast<unsigned long>(otaSize));
             break;
-        case OtaState::Ready: out.printf("OTA ready slot=%d", otaReadySlot); break;
+        case OtaState::Ready: printTo(out, "OTA ready slot=%d", otaReadySlot); break;
         default: out.print("OTA idle");
     }
 }

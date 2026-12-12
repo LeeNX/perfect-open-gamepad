@@ -11,6 +11,7 @@
 
 #include "debug_console.h"
 #include "fw_update.h"
+#include "print_fmt.h"
 
 namespace {
 
@@ -143,12 +144,12 @@ void otaBleTune() {
 }
 
 void otaBleDescribe(Print &out) {
-    out.printf(" ble=%lu/%lu/%lu/%lu/%lu", static_cast<unsigned long>(packets), static_cast<unsigned long>(maxQueued),
-               static_cast<unsigned long>(drops), static_cast<unsigned long>(gaps),
-               static_cast<unsigned long>(notifyFails));
+    printTo(out, " ble=%lu/%lu/%lu/%lu/%lu", static_cast<unsigned long>(packets), static_cast<unsigned long>(maxQueued),
+            static_cast<unsigned long>(drops), static_cast<unsigned long>(gaps),
+            static_cast<unsigned long>(notifyFails));
     NimBLEServer *server = NimBLEDevice::getServer();
     if (server && !server->getPeerDevices().empty()) {
         NimBLEConnInfo info = server->getPeerInfoByHandle(server->getPeerDevices().front());
-        out.printf(" itvl=%.2f mtu=%u", info.getConnInterval() * 1.25f, info.getMTU());
+        printTo(out, " itvl=%.2f mtu=%u", info.getConnInterval() * 1.25f, info.getMTU());
     }
 }

@@ -32,6 +32,15 @@ scripts/release.sh 0.0.1 --push --remote origin --remote gitlab --remote github
 
 `scripts/release.sh` runs `scripts/check.sh` first (skip with `--no-checks`), and refuses: a dirty tree, an existing tag, an empty `[Unreleased]`, a branch other than `main` (`--allow-branch` to override), a `main` behind the remote's, and no `LICENSE` file. A version with a suffix (`0.0.2-rc1`) is a prerelease.
 
+**AI help.** Under the version's heading in the changelog, and so in the release notes, `scripts/release.sh` adds the AI tokens recorded in the `AI-Tokens:` lines of the commits since the last release (prereleases don't count as one), from [`scripts/ai_tokens_total.py`](scripts/ai_tokens_total.py); the dry run shows it. The release commit's own line goes in `RELEASE_TRAILERS` (see [AGENTS.md](AGENTS.md)), for example:
+
+```sh
+RELEASE_TRAILERS="$(python3 scripts/ai_usage.py)
+Co-Authored-By: …" scripts/release.sh 0.1.0
+```
+
+**The WB website** isn't part of a release: GitHub Pages and GitLab Pages publish the WB from `main` whenever it changes (`.github/workflows/pages.yml`, GitLab's `pages` job, both using [`scripts/build-pages.sh`](scripts/build-pages.sh)). On GitHub, Pages has to be turned on once, with "GitHub Actions" as the source (Settings > Pages).
+
 ## What CI does with the tag
 
 Pushing the tag starts the release job on whichever host has it:

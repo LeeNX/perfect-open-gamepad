@@ -1,0 +1,44 @@
+# SPDX-FileCopyrightText: 2026 C.Lee Taylor and contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# GitHub Pages: publishes the POG Workbench (workbench/) as a website on every
+# push to main that changes it, so anyone can open it, or try its demo board,
+# without running a server. Same site as GitLab's `pages` job, built by
+# scripts/build-pages.sh. GitHub only: Gitea also runs .github/workflows, but
+# has no Pages. Needs Pages turned on, with "GitHub Actions" as the source
+# (repository Settings > Pages).
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['workbench/**', 'scripts/build-pages.sh', '.github/workflows/pages.yml', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer push waits rather than cancelling one
+# that is halfway through.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/build-pages.sh _site
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
