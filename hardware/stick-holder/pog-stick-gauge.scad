@@ -25,8 +25,10 @@
 //   openscad -D 'part="shell"' -o pog-stick-shell.stl pog-stick-gauge.scad
 //   openscad -D 'part="socket-plate"' -o pog-stick-socket-plate.stl pog-stick-gauge.scad
 //   openscad -D 'part="socket-bores"' -o pog-stick-socket-bores.stl pog-stick-gauge.scad
+//   openscad -D 'part="wire-plate"' -o pog-stick-wire-plate.stl pog-stick-gauge.scad
+//   openscad -D 'part="wire-clamp"' -o pog-stick-wire-clamp.stl pog-stick-gauge.scad
 
-part = "all"; // [all, grids, footprint, solder-test, socket-plate, socket-bores, shell, shell-preview]
+part = "all"; // [all, grids, footprint, wire-plate, wire-clamp, wire-preview, solder-test, socket-plate, socket-bores, shell, shell-preview]
 
 /* [Plate] */
 plate_t = 2;     // plate thickness
@@ -293,7 +295,145 @@ module shell() {
     }
 }
 
+// Wire plate: the footprint plate for measuring the stick without soldering
+// to it. Each wire (insulated solid 24 AWG, as in Ethernet cable) runs in a
+// groove on the underside to its pin hole and up through it; its bared end
+// is bent over into a short groove on top, which keeps it apart from its
+// neighbours. Pressing the stick in pushes its pin against the wire in the
+// hole, and the body holds the bent end down. The wire clamp (below) then
+// screws on underneath and presses the wires into their grooves. First tried
+// on the footprint plate, threaded by hand (2026-12-13).
+// Labels on top (the stick's side): the blue pins by their likely function
+// from diode-mode readings, V (supply), S (signal), G (ground); the green
+// pins the same (see docs/tmr-stick-bench.md; both from diode readings only);
+// the switch pins 1-4 clockwise from above, 1 = left front.
+// Thicker than a board, so the grooves on both faces leave plastic between
+// them; the pins still come through about 1 mm. Wider than the footprint
+// plate, for the labels; it doesn't fit the shell.
+wp_t = 2.4;
+wp_w = 38;
+wp_h = 42;
+wp_cy = 1.5;          // plate centre's offset (the switch is behind the axis)
+wp_pin_d = 1.4;       // as the footprint plate: room for a pin and a bare wire
+wp_groove_w = 0.8;    // top: the bent-over bare end (24 AWG, 0.51 mm)
+wp_groove_d = 0.4;    // shallower than the wire, so the body clamps it
+wp_under_w = 1.2;     // underside: the insulated wire (24 AWG, about 0.9-1.0 mm)
+wp_under_d = 1.0;     // as deep as the wire, so the clamp's ridges press it in
+wp_text = 2.2;        // pin names
+wp_row_text = 2.4;    // row names
+wp_side_text = 2.4;   // "JOYSTICK SIDE"
+wp_label_d = 0.8;     // deeper than the other prints' 0.6; leaves 0.6 over an underside groove
+wp_font = "Liberation Sans:style=Bold";  // thin strokes print as mush at this size
+wp_blue_labels = ["V", "S", "G"];    // Bl1 (green-sensor end), Bl2, Bl3
+wp_green_labels = ["V", "S", "G"];   // Gr1 (blue-sensor end), Gr2, Gr3: diode mode, 2026-12-13
+wp_grooves = [        // [pin, top groove end, label position, label]
+    [[-8.93, -2.5], [-12, -2.5], [-14.0, -2.5], wp_blue_labels[0]],
+    [[-8.93, 0],    [-12, 0],    [-14.0, 0],    wp_blue_labels[1]],
+    [[-8.93, 2.5],  [-12, 2.5],  [-14.0, 2.5],  wp_blue_labels[2]],
+    [[-2.5, -8.93], [-2.5, -12], [-2.5, -14.0], wp_green_labels[0]],
+    [[0, -8.93],    [0, -12],    [0, -14.0],    wp_green_labels[1]],
+    [[2.5, -8.93],  [2.5, -12],  [2.5, -14.0],  wp_green_labels[2]],
+    [[-3.15, 5.6],  [-4.9, 7.2], [-6.0, 7.2],   "1"],  // angled clear of the frame leg
+    [[-3.15, 10.4], [-6.0, 10.4], [-7.2, 10.4], "2"],
+    [[3.15, 10.4],  [6.0, 10.4], [7.2, 10.4],   "3"],
+    [[3.15, 5.6],   [4.9, 7.2],  [6.0, 7.2],    "4"],
+];
+wp_routes = [         // underside: from each pin out past the edge
+    for (y = [-2.5, 0, 2.5]) [[-8.93, y], [-wp_w, y]],
+    for (x = [-2.5, 0, 2.5]) [[x, -8.93], [x, -wp_h]],
+    for (s = [-1, 1]) [[s * 3.15, 10.4], [s * wp_w, 10.4]],
+    for (s = [-1, 1]) [[s * 3.15, 5.6], [s * 5.2, 7.6], [s * wp_w, 7.6]],
+];
+wp_screw_in = 3.5;    // M3 holes for the clamp: in from each edge
+wp_screw_d = 3.4;
+
+module wp_text(t, size) {
+    linear_extrude(wp_label_d + 0.01)
+        text(t, size = size, font = wp_font, halign = "center", valign = "center");
+}
+
+module wp_outline() {
+    translate([-wp_w / 2, wp_cy - wp_h / 2]) square([wp_w, wp_h]);
+}
+
+module wp_screw_holes() {
+    for (sx = [-1, 1], sy = [-1, 1])
+        translate([sx * (wp_w / 2 - wp_screw_in), wp_cy + sy * (wp_h / 2 - wp_screw_in)])
+            circle(d = wp_screw_d, $fn = 24);
+}
+
+module wp_route_lines(w) {  // the underside routes, w wide, cut to the plate
+    intersection() {
+        wp_outline();
+        for (r = wp_routes) for (i = [0 : len(r) - 2]) hull() {
+            translate(r[i]) circle(d = w, $fn = 12);
+            translate(r[i + 1]) circle(d = w, $fn = 12);
+        }
+    }
+}
+
+module wire_plate() {
+    difference() {
+        linear_extrude(wp_t) difference() {
+            wp_outline();
+            for (p = fp_pins) translate(p) circle(d = wp_pin_d, $fn = 12);
+            for (p = fp_legs) translate(p) square(leg_hole, center = true);
+            for (p = fp_pegs) translate([p[0], p[1]]) circle(d = p[2], $fn = 24);
+            wp_screw_holes();
+        }
+        // underside: a groove for each wire, from the edge to its pin hole
+        translate([0, 0, -0.01]) linear_extrude(wp_under_d + 0.01) wp_route_lines(wp_under_w);
+        // top: a short groove from each pin hole outward, for the bent end
+        translate([0, 0, wp_t - wp_groove_d]) linear_extrude(wp_groove_d + 0.01)
+            for (g = wp_grooves) hull() {
+                translate(g[0]) circle(d = wp_groove_w, $fn = 12);
+                translate(g[1]) circle(d = wp_groove_w, $fn = 12);
+            }
+        // pin names, row names, and which side the stick goes
+        for (g = wp_grooves) translate([g[2][0], g[2][1], wp_t - wp_label_d]) wp_text(g[3], wp_text);
+        translate([-16.6, 0, wp_t - wp_label_d]) rotate(90) wp_text("A BLUE", wp_row_text);
+        translate([0, -16.6, wp_t - wp_label_d]) wp_text("B GREEN", wp_row_text);
+        translate([0, 15.0, wp_t - wp_label_d]) wp_text("SW", wp_row_text);
+        translate([0, 19.6, wp_t - wp_label_d]) wp_text("JOYSTICK SIDE", wp_side_text);
+    }
+}
+
+// Wire clamp: screws up under the wire plate (four M3 screws through both
+// plates, with nuts). Ridges on its top face line up with the wire plate's
+// underside grooves and press each wire into its groove, so moving the stick
+// or pulling a wire doesn't disturb the contact in the pin hole. Through-
+// holes clear the pin tips (about 1 mm below the wire plate), the frame legs
+// (room to bend them under the plate to hold the stick down) and the pegs.
+// Printed ridges up.
+wc_t = 3;             // thickness, under the ridges
+wc_ridge_w = 0.8;     // narrower than the groove (1.2), so it goes in
+wc_ridge_h = 0.3;     // in a 1.0 mm groove, leaves 0.7 for a 0.9-1.0 mm wire
+wc_pin_clear = 2.2;   // round each pin tip, and the wire turning out of the hole
+wc_leg_clear = [3.5, 3.5];
+wc_peg_clear = 0.6;   // added to each peg hole
+
+module wc_holes() {
+    // sensor rows as one slot each, the switch pins one by one
+    for (r = sk_rows) hull() for (p = r) translate(p) circle(d = wc_pin_clear, $fn = 16);
+    for (i = [6 : 9]) translate(fp_pins[i]) circle(d = wc_pin_clear, $fn = 16);
+    for (p = fp_legs) translate(p) square(wc_leg_clear, center = true);
+    for (p = fp_pegs) translate([p[0], p[1]]) circle(d = p[2] + wc_peg_clear, $fn = 24);
+    wp_screw_holes();
+}
+
+module wire_clamp() {
+    linear_extrude(wc_t) difference() { wp_outline(); wc_holes(); }
+    translate([0, 0, wc_t - 0.01]) linear_extrude(wc_ridge_h + 0.01)
+        difference() { wp_route_lines(wc_ridge_w); wc_holes(); }
+}
+
 if (part == "grids") grids();
+else if (part == "wire-clamp") wire_clamp();
+else if (part == "wire-preview") { // clamp under the wire plate, a gap between
+    translate([0, 0, wc_t + wc_ridge_h + 3]) wire_plate();
+    wire_clamp();
+}
+else if (part == "wire-plate") wire_plate();
 else if (part == "footprint") footprint();
 else if (part == "solder-test") solder_test();
 else if (part == "socket-plate") socket_plate();
