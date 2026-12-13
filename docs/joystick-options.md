@@ -96,7 +96,7 @@ From the video [A Budget TMR Joystick K-Silver Delivers the Goods](https://www.y
 - Inside a sensor: a small board carrying the 3 pins, one chip with 6 pads marked "5E" / "WM", and small capacitors.
 - Current: **about 207–234 µA per sensor**, as shown on the meter. GuliKit quotes 0.1–0.3 mA for its TMR sensors ([iFixit](https://www.ifixit.com/News/115707/tmi-about-tmr)).
 - Output at centre: **about 0.83–1.05 V**, and about 0 V with the magnet away. The response test shows an output swing of about 0 to 1.8 V.
-- The supply voltage is never shown. The readings point to about **1.8 V**, the supply the controllers are believed to use. Don't apply 3.3 V until a datasheet or a measurement shows the chip tolerates it.
+- The supply voltage is never shown. The readings point to about **1.8 V**. For the Xbox version this is now backed by a teardown: the original Xbox One controller's sticks are 10 kΩ potentiometers on a 1.8 V analog rail, which is also the ADC's reference (see the update below). Don't apply 3.3 V until a datasheet or a measurement shows the chip tolerates it.
 
 ### Consequences for POG
 
@@ -134,3 +134,19 @@ Test prints in [hardware/stick-holder/](../hardware/stick-holder/), and what the
 - **Pin sleeves (Mill-Max style, as in the CYD keypad case), so the stick plugs in:** a 1.8 mm bore holds the sleeves even at the sensors' 2.5 mm pitch, but the stick's flat blade pins are loose in them (the sleeves are made for pins 0.64–0.9 mm across). The stick falls out when held upside down, and contact can't be trusted.
 
 Not pursued for now: every route needs either fiddly hand soldering to small pins or a custom board, which adds to the cost difference above. If it's picked up again, the next steps would be soldering to the 1.6 mm footprint plate (about 2 mm of pin exposed) or a small adapter board.
+
+### Research update (2026-12-13)
+
+A second look for a datasheet and for easier ways to connect the stick. Still no datasheet, pinout or supply rating from K-Silver or a seller.
+
+- **Which stick this probably is:** K-Silver sells its Xbox TMR stick as the **JS13 Pro** or **JS13 Pro+**, one part for Xbox One, Series X|S and Elite Series 1 (not Elite 2), with separate parts for PS5, PS4 and Switch Pro, whose height and pinout differ ([tmrjoystick.com guide](https://tmrjoystick.com/tmr-stick-modules/), [Ubermicro listing](https://ubermicro.co.uk/product/k-silver-js13-pro-xbox-tmr-sticks/)). The stick on the bench is only stamped "K-SILVER", so the model isn't confirmed; look for a model number on the sensor housings or the packaging.
+- **Current:** the Ubermicro listing gives "~200μA" for the JS13 Pro+ and a "standard 3-pin layout per side", in line with the video's 207–234 µA above. It lists no supply voltage.
+- **Supply, Xbox side:** iFixit's [Xbox One Wireless Controller Teardown](https://www.ifixit.com/Teardown/Xbox+One+Wireless+Controller+Teardown/122645) (step 6) says the original sticks are "10k POT style" with "a 1.8v AN+ that comes from a Regulator (U8)", which is "also the vRef" for the controller's microcontroller. A drop-in replacement therefore only has to work at 1.8 V, and nothing says it survives 3.3 V. The 1.8 V plan (LED clamp on the bench, a 1.8 V regulator on a board) stands. The original potentiometers draw about 0.18 mA each at 1.8 V, so the TMR stick draws about the same as the part it replaces.
+- **Price:** £7.99 for a pair of JS13 Pro+ (Ubermicro, UK, 2026-12-13); GuliKit's TMR sticks are listed at $29.99 a pair ([iFixit](https://www.ifixit.com/News/115707/tmi-about-tmr)). Neither changes the comparison above.
+- **Adapter boards already exist, for the PS5 footprint:** [dbenoy/thumbstick-breakout](https://github.com/dbenoy/thumbstick-breakout) (CC BY-SA 4.0, KiCad, also [on PCBWay](https://www.pcbway.com/project/shareproject/_PS5_Hall_Effect_Thumbstick_Breakout_Board_abc13f47.html)) is a 31.8 × 25.4 mm board for a "PS5 Hall effect" stick, made as a drop-in for SparkFun's BOB-09110 with a 5-pin 2.54 mm header. Its footprint came from a datasheet for a similar stick (the THB001P drawing), as the author found none for the stick itself; it lists no regulator, and it warns that the sticks only work one way round. Breakout PCBs for PS5 Hall sticks are also sold in fours on Etsy, labelled GND, 5V, X, Y and SW. Nothing similar was found for the Xbox footprint.
+
+What this changes for POG:
+
+- **A cheaper route to a holder:** a PS5-version TMR stick on an existing open breakout board could replace the custom Xbox holder. Check first: whether the PS5 sticks also need 1.8 V (the DualSense is believed to use it), so a breakout like this would need a regulator added; and that the board's footprint fits the stick bought.
+- **Or our own adapter board** for the Xbox footprint, from the footprint already measured here, with a 1.8 V regulator and the same 5-pin header as the potentiometer module. dbenoy's board is a starting point for the layout (keep its CC BY-SA licence in mind if it's reused).
+- **Still to measure,** unchanged: the green sensor's pinout, a powered test at 1.8 V, the blade pin size, and whether the output clips at the ends of travel.
