@@ -14,7 +14,7 @@ The plan, in stages:
 
 - **Don't break anything.** Nothing more than 1.9 V on a sensor until a datasheet or a measurement says it's safe. Supplies go through a current-limiting resistor. Stop and write it down if anything gets warm, smells, or reads differently from last time.
 - **Record how, not only what.** Each result gives the date, the meter or tool, its range or mode, and the probe connections (which lead on which pin). A reading without its method can't be checked.
-- **Each claim has a status.** In the [claims table](#claims-and-their-status): *reported* (from a video, a listing or another stick), *measured* (once, here), *confirmed* (measured again by someone else, or by a second method), or *contradicted*. A contradiction is a result too: record it, don't overwrite the old one.
+- **Each claim has a status.** In the [claims table](#claims-and-their-status): _reported_ (from a video, a listing or another stick), _measured_ (once, here), _confirmed_ (measured again by someone else, or by a second method), or _contradicted_. A contradiction is a result too: record it, don't overwrite the old one.
 - **Photos:** one of each wired stick, with the wire colours visible. Strip location data before adding them to the repo, and leave out anything that identifies a person.
 - **Name your stick.** If there's more than one, give each a short name (stick A, stick B) and use it in every result.
 
@@ -22,12 +22,12 @@ The plan, in stages:
 
 Seen from above, with the stick's axis at 0,0 (the footprint in [joystick-options.md](joystick-options.md#footprint-from-a-model-of-the-original-checked-on-this-stick)):
 
-| Group | Pins | Named |
-|---|---|---|
-| Blue sensor (row to the left of the axis) | 3, 2.5 mm apart | **Bl1** at the green-sensor end, **Bl2** middle, **Bl3** at the push-switch end |
-| Green sensor (row in front of the axis) | 3, 2.5 mm apart | **Gr1** at the blue-sensor end, **Gr2** middle, **Gr3** at the far end |
-| Push switch (behind the axis) | 4, in a 6.3 × 4.8 mm rectangle | **SW1–SW4**, clockwise from above: SW1 at the front on the blue sensor's side, SW2 behind it, SW3 across from SW2, SW4 in front of SW3 |
-| Frame legs | 4 | not wired; check them for continuity only |
+| Group                                     | Pins                           | Named                                                                                                                                  |
+| ----------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Blue sensor (row to the left of the axis) | 3, 2.5 mm apart                | **Bl1** at the green-sensor end, **Bl2** middle, **Bl3** at the push-switch end                                                        |
+| Green sensor (row in front of the axis)   | 3, 2.5 mm apart                | **Gr1** at the blue-sensor end, **Gr2** middle, **Gr3** at the far end                                                                 |
+| Push switch (behind the axis)             | 4, in a 6.3 × 4.8 mm rectangle | **SW1–SW4**, clockwise from above: SW1 at the front on the blue sensor's side, SW2 behind it, SW3 across from SW2, SW4 in front of SW3 |
+| Frame legs                                | 4                              | not wired; check them for continuity only                                                                                              |
 
 These name positions, not functions. joystick-options.md calls the blue pins G, M and S (Bl1, Bl2, Bl3). Check that this naming matches your stick, and take a photo with the names marked. The [wire plate](../hardware/stick-holder/) has the blue pins labelled by their likely function from the diode readings: **V** (supply) at Bl1, **S** (signal) at Bl2, **G** (ground) at Bl3. The green pins likewise, **V** at Gr1, **S** at Gr2, **G** at Gr3, since their diode readings (2026-12-13); plates printed before then say 1, 2, 3. The switch pins are labelled 1–4.
 
@@ -49,33 +49,34 @@ Goal: a lead on each of the 10 signal pins (6 sensor, 4 switch), labelled, with 
 
 **Suggested colours, with Ethernet cable** (4 pairs: the 6 sensor wires and 2 for the switch). Each sensor's signal is its own colour, and twisted with its ground:
 
-| Pair | Solid | White-striped |
-|---|---|---|
-| Blue | Bl2, blue signal (S) | Bl3, blue ground (G) |
-| Green | Gr2, green signal (S) | Gr3, green ground (G) |
-| Orange | Bl1, blue supply (V) | Gr1, green supply (V) |
-| Brown | switch | switch |
+| Pair   | Solid                 | White-striped         |
+| ------ | --------------------- | --------------------- |
+| Blue   | Bl2, blue signal (S)  | Bl3, blue ground (G)  |
+| Green  | Gr2, green signal (S) | Gr3, green ground (G) |
+| Orange | Bl1, blue supply (V)  | Gr1, green supply (V) |
+| Brown  | switch                | switch                |
 
 The rule: orange (or white-orange) is supply, the solid colour is signal, the white-striped sensor colour is ground. (The first build used a separate black twisted pair for the switch instead of brown.)
 
 Supply is still only likely from diode readings until stage 3: check the colours against the labels before powering.
+
 - [ ] Check continuity from the wire's free end to its own pin (meter on continuity or 200 Ω).
 - [ ] Check there's no continuity to the pins next to it (no solder bridges or crossed wraps).
 - [ ] Fix the wires down (the wire clamp, or tape) so that pulling them doesn't pull the pins.
 - [ ] With the clamp on, move the stick through its full travel while watching one contact on the meter: the reading shouldn't change.
 
 | Pin | Wire colour | Method | Continuity to its pin | No short to neighbours |
-|---|---|---|---|---|
-| Bl1 | | | | |
-| Bl2 | | | | |
-| Bl3 | | | | |
-| Gr1 | | | | |
-| Gr2 | | | | |
-| Gr3 | | | | |
-| SW1 | | | | |
-| SW2 | | | | |
-| SW3 | | | | |
-| SW4 | | | | |
+| --- | ----------- | ------ | --------------------- | ---------------------- |
+| Bl1 |             |        |                       |                        |
+| Bl2 |             |        |                       |                        |
+| Bl3 |             |        |                       |                        |
+| Gr1 |             |        |                       |                        |
+| Gr2 |             |        |                       |                        |
+| Gr3 |             |        |                       |                        |
+| SW1 |             |        |                       |                        |
+| SW2 |             |        |                       |                        |
+| SW3 |             |        |                       |                        |
+| SW4 |             |        |                       |                        |
 
 ## Stage 2: unpowered measurements
 
@@ -85,14 +86,14 @@ Do these before ever powering the stick. Readings in mV in diode mode, Ω in res
 
 Red lead on the first pin, black on the second. A reading that climbs and then goes to OL is a capacitor charging: write "rises to OL".
 
-| Blue: red (+) → black (−) | Blue, 2026-12-10, on the pins | Blue, 2026-12-13, through the wires | Green: red (+) → black (−) | Green |
-|---|---|---|---|---|
-| Bl3 → Bl2 | 400 | 457 | Gr3 → Gr2 | 472 (2026-12-13, through the wires) |
-| Bl3 → Bl1 | 600 | 437 | Gr3 → Gr1 | 439 |
-| Bl2 → Bl1 | 600 | 685 | Gr2 → Gr1 | 672 |
-| Bl1 → Bl3 | 1200 | 1215 | Gr1 → Gr3 | 1175 |
-| Bl2 → Bl3 | 1400 | 1500 | Gr2 → Gr3 | 1460 |
-| Bl1 → Bl2 | rises to OL | rises to OL: 1515 at first, over range within about 1 s | Gr1 → Gr2 | rises to OL: 1400 at first |
+| Blue: red (+) → black (−) | Blue, 2026-12-10, on the pins | Blue, 2026-12-13, through the wires                     | Green: red (+) → black (−) | Green                               |
+| ------------------------- | ----------------------------- | ------------------------------------------------------- | -------------------------- | ----------------------------------- |
+| Bl3 → Bl2                 | 400                           | 457                                                     | Gr3 → Gr2                  | 472 (2026-12-13, through the wires) |
+| Bl3 → Bl1                 | 600                           | 437                                                     | Gr3 → Gr1                  | 439                                 |
+| Bl2 → Bl1                 | 600                           | 685                                                     | Gr2 → Gr1                  | 672                                 |
+| Bl1 → Bl3                 | 1200                          | 1215                                                    | Gr1 → Gr3                  | 1175                                |
+| Bl2 → Bl3                 | 1400                          | 1500                                                    | Gr2 → Gr3                  | 1460                                |
+| Bl1 → Bl2                 | rises to OL                   | rises to OL: 1515 at first, over range within about 1 s | Gr1 → Gr2                  | rises to OL: 1400 at first          |
 
 (The green pairs are listed in the same order with Gr3 in Bl3's place, a guess at how the green sensor is laid out. Measure every pair anyway.)
 
@@ -109,7 +110,7 @@ How to read it: the **ground** pin conducts to both others at the lowest reading
 - [ ] Which pairs of SW1–SW4 are always connected (expect two pairs, like a tactile switch).
 - [ ] Which pairs connect only while the stick is pressed down.
 
-**What this stage should give:** a pinout for both sensors, marked *measured*, and the switch pairs.
+**What this stage should give:** a pinout for both sensors, marked _measured_, and the switch pairs.
 
 ## Stage 3: powered at 1.8 V
 
@@ -117,30 +118,34 @@ Power **one sensor at a time**, using the supply and ground pins found in stage 
 
 ### The supply
 
-No 1.8 V supply on the bench, so clamp it with a red LED:
+No 1.8 V supply on the bench, so divide the C3's 3V3 down with two low-value resistors:
 
 ```
-3V3 ──[ 1 kΩ ]──┬──── sensor supply
-                │
-              LED (red, anode up)
-                │
-GND ────────────┴──── sensor ground
+3V3 ──[ 100 Ω ]──┬──── sensor supply (V)
+                 │
+             [ 120 Ω ]
+                 │
+GND ─────────────┴──── sensor ground (G)
 ```
 
-- [ ] **Before connecting the sensor,** measure the voltage across the LED. Record it. It should be about 1.7–1.9 V. If it's above 1.9 V, use a different LED or two silicon diodes in series (about 1.2–1.4 V, which is low but safe) and note it.
-- The 1 kΩ limits the current to about 1.5 mA, even if the sensor is wired the wrong way round.
+- 3.3 × 120 / 220 = 1.80 V. About 15 mA flows through the pair (about 50 mW: ¼ W resistors are fine), so the sensors' fraction of a milliamp only pulls it down by tens of millivolts. Any pair in the ratio 1 : 1.2 from about 50 Ω on top works (150 Ω and 180 Ω, for example). Don't use high values such as 10k and 12k: they read 1.8 V unloaded and sag once the sensors draw current.
+- Take the 3V3 from the C3's 3V3 pin, so the sensors, the divider and the ADC share one supply and one ground.
+- The way it fails: if the 120 Ω is missing, open or the wrong value, the output rises towards 3.3 V. Check both resistors with the meter before fitting them.
+- [ ] **Before connecting the sensor,** measure the divider's output. Record it. It should be 1.75–1.85 V.
+- Safer, if one is to hand: a fixed 1.8 V regulator (MCP1700-1.8, XC6206 marked 182, ME6211-1.8), which can't put out more than 1.8 V. Not an AMS1117-1.8: it needs a few mA of load to regulate.
+- Also works: a red LED as a clamp, 3V3 → 1 kΩ → sensor supply, with the LED (anode up) from there to GND. Measure it first; it should be 1.7–1.9 V. The 1 kΩ limits the current to about 1.5 mA, even if the sensor is wired the wrong way round, but the voltage depends on the LED.
 
 ### Measure
 
-| Measurement | How | Expect (reported) | Result |
-|---|---|---|---|
-| Supply voltage with the sensor connected | across the LED | 1.7–1.9 V | |
-| Sensor current | meter on mA/µA in series with the sensor's supply pin | about 0.2 mA | |
-| Output at centre | output to ground | about 0.8–1.05 V | |
-| Output at one end of travel | push the stick fully | near 0 or near the supply | |
-| Output at the other end | | the other one | |
-| Output with the stick pressed down | | unchanged? | |
-| Does the output stop short of 0 V or the supply (clipping)? | sweep slowly, watch the meter | some Hall sticks clip | |
+| Measurement                                                 | How                                                   | Expect (reported)         | Result |
+| ----------------------------------------------------------- | ----------------------------------------------------- | ------------------------- | ------ |
+| Supply voltage with the sensor connected                    | V to G at the sensor                                  | 1.7–1.9 V                 |        |
+| Sensor current                                              | meter on mA/µA in series with the sensor's supply pin | about 0.2 mA              |        |
+| Output at centre                                            | output to ground                                      | about 0.8–1.05 V          |        |
+| Output at one end of travel                                 | push the stick fully                                  | near 0 or near the supply |        |
+| Output at the other end                                     |                                                       | the other one             |        |
+| Output with the stick pressed down                          |                                                       | unchanged?                |        |
+| Does the output stop short of 0 V or the supply (clipping)? | sweep slowly, watch the meter                         | some Hall sticks clip     |        |
 
 - [ ] Repeat for the other sensor.
 - [ ] Which sensor reads which direction (left/right, up/down), and which way the output rises.
@@ -152,25 +157,70 @@ GND ────────────┴──── sensor ground
 
 The POG firmware has no C3 build yet (planned), so start with a short standalone sketch that prints raw ADC readings, then move to the POG firmware once it builds for the C3.
 
-- Supply both sensors from the same LED clamp (expect about 0.4–0.5 mA together; recheck the clamp voltage with both connected).
+- Supply both sensors from the same 1.8 V divider (expect about 0.4–0.5 mA together; recheck its voltage with both connected).
 - Outputs to two ADC1 pins (GPIO0–GPIO4 on the C3); record which.
 - Attenuation: the stick's output tops out at about 1.8 V, so the ADC needs a range at least that high. Look up the C3's ranges for each attenuation in Espressif's documentation for your framework version, write down the range used and where it came from, and check that the ends of travel don't saturate.
 - Record: raw counts at centre (and their spread over 10 s at rest), at each end of travel, and after returning to centre from each direction (does it come back to the same count?).
+
+### The bench rig (planned, not built yet)
+
+![Wiring: the C3's 3V3 through 100 Ω and 120 Ω to GND makes the 1.8 V point, which feeds both sensors' V and, through 1 kΩ, GPIO4; blue S to GPIO0, green S to GPIO1, both G to GND](images/tmr-bench-stick-wiring.svg)
+
+An ESP32-C3 Super Mini on USB for programming and the serial console, the stick on its 1.8 V divider, and optionally the LED ring on a separate supply, with two INA219 current monitors.
+
+| C3 pin      | Connects to                | Why                                                                                                                                                             |
+| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GPIO0       | blue sensor S              | ADC1                                                                                                                                                            |
+| GPIO1       | green sensor S             | ADC1                                                                                                                                                            |
+| GPIO4       | 1.8 V rail, through 1 kΩ   | diagnostic: the sketch warns outside 1.75–1.85 V, and dividing each signal by it cancels supply drift (the Xbox measures its sticks against its own 1.8 V rail) |
+| GPIO6       | I²C SDA                    | the INA219s                                                                                                                                                     |
+| GPIO7       | I²C SCL                    |                                                                                                                                                                 |
+| GPIO10      | LED ring DI, through 330 Ω |                                                                                                                                                                 |
+| GPIO2, 8, 9 | nothing                    | read at boot (8 also drives the on-board LED, 9 is the BOOT button)                                                                                             |
+
+GPIO3 is left free for a second stick. With two sticks, ADC1 runs out: the rail check would move elsewhere or stay a bench-only extra.
+
+- **INA219 #1** on the ring's 5 V feed: voltage and current, and whether brightness changes pull the supply down.
+- **INA219 #2** on the stick's 1.8 V feed, after the divider: a second measurement of the rail, to cross-check GPIO4, and the sensors' current (reported about 0.2 mA each). With the module's 0.1 Ω shunt it reads in steps of about 0.1 mA, coarse for this; average the readings, or swap in a 1–10 Ω shunt (10 Ω gives steps of about 1 µA and drops about 5 mV).
+- Wire each INA219 high side: supply → VIN+ → shunt → VIN− → load. Power both from the C3's 3V3, so their I²C pull-ups hold the lines at 3.3 V. Bridge A0 on one, so they sit at 0x40 and 0x41.
+
+### Power and safety with an external supply
+
+![Wiring of the add-ons: GPIO10 through 330 Ω to the ring's DI; INA219 #1 on the C3's 3V3, GND, GPIO6 SDA and GPIO7 SCL, with the power board's 5 V through VIN+ and VIN−, a 1 A fuse and a 1N5819 to the ring's 5V, a 470–1000 µF capacitor at the ring; the ring's GND straight to the power board's GND, and one thin wire from the C3's GND to the power board's GND](images/tmr-bench-addons-wiring.svg)
+
+The LED ring runs from a separate power board (12 V in, 5 V and 3.3 V out) while the C3 stays on the computer's USB. Only ground and the data line should join the two sides.
+
+**Always, even for a quick PoC:**
+
+- [ ] **Never join the two supplies.** The power board's 5 V does not go to the C3's 5V pin (on the Super Mini it is the USB 5 V, so it would feed back into the computer's port or the other way). Don't use the power board's 3.3 V on the C3 side either.
+- [ ] **One shared ground, with the ring's current kept off USB:** the ring's GND goes straight to the power board's GND, and one thin wire joins the C3's GND to it. Connect the grounds before the data wire.
+- [ ] **The 330–470 Ω resistor on the data line,** next to the C3's pin: it limits the current if the ring is unpowered while the C3 sends data.
+- [ ] **Power the INA219 modules from the C3's 3V3,** not 5 V.
+- [ ] **12 V off while wiring;** don't plug it in live.
+- [ ] Keep the ring's brightness low until its supply current has been measured.
+
+**Good practice, fine to skip for a quick PoC:**
+
+- [ ] Measure DC and AC volts between the two grounds before joining them; expect close to 0 V. A wall adapter's output can float at tens of volts AC through its filter capacitor: harmless to touch, but it can damage a pin if the data wire meets first.
+- [ ] A 470–1000 µF capacitor across the ring's 5 V and GND, at the ring.
+- [ ] A diode (1N5819 or 1N4001) in series with the ring's 5 V, so it runs at about 4.3 V and reads 3.3 V data reliably. Without it, the ring may flicker or show wrong colours; a 74AHCT125 level shifter is the proper fix.
+- [ ] A 1 A fuse or self-resetting fuse in the ring's 5 V line.
+- [ ] A USB isolator (ADuM3160-based) between the computer and the C3: nothing on the bench can then reach the computer. It supports the C3's full-speed USB, so flashing and the console work as normal.
 
 ## Stage 5: compare with the DIY module
 
 The same rig, the same C3, the same sketch and sampling rate, and the method in [joystick-options.md](joystick-options.md#suggested-comparison-method). The potentiometer module runs at 3.3 V, so its attenuation will differ: record both.
 
-| Measure | DIY potentiometer module | K-SILVER TMR |
-|---|---|---|
-| Supply and current | | |
-| ADC attenuation used | | |
-| Raw range (counts, end to end) | | |
-| Noise at rest (spread of counts over 10 s) | | |
-| Return to centre (spread over 10 returns) | | |
-| Dead zone needed for no drift | | |
-| Linearity (output against stick angle, if measurable) | | |
-| Feel, size, ease of mounting | | |
+| Measure                                               | DIY potentiometer module | K-SILVER TMR |
+| ----------------------------------------------------- | ------------------------ | ------------ |
+| Supply and current                                    |                          |              |
+| ADC attenuation used                                  |                          |              |
+| Raw range (counts, end to end)                        |                          |              |
+| Noise at rest (spread of counts over 10 s)            |                          |              |
+| Return to centre (spread over 10 returns)             |                          |              |
+| Dead zone needed for no drift                         |                          |              |
+| Linearity (output against stick angle, if measurable) |                          |              |
+| Feel, size, ease of mounting                          |                          |              |
 
 ## Cross-check on a controller
 
@@ -184,29 +234,29 @@ Controller: Xbox One S, model 1708 (2026-12-13).
 
 Rows are named as on the wire plate, by position with the push switch behind the stick: **row A** to the left of the stick (where the K-SILVER stick's blue sensor is), **row B** in front (its green sensor). On this controller, the stick by the A/B/X/Y buttons has a blue and a teal sensor, and the stick by the D-pad two teal ones; one of the two has been replaced.
 
-| Stick | Row | Corner joint | Middle joint | Far-end joint |
-|---|---|---|---|---|
-| by A/B/X/Y | A | | | |
-| by A/B/X/Y | B | | | |
-| by the D-pad | A | | | |
-| by the D-pad | B | | | |
+| Stick        | Row | Corner joint | Middle joint | Far-end joint |
+| ------------ | --- | ------------ | ------------ | ------------- |
+| by A/B/X/Y   | A   |              |              |               |
+| by A/B/X/Y   | B   |              |              |               |
+| by the D-pad | A   |              |              |               |
+| by the D-pad | B   |              |              |               |
 
 ## Claims and their status
 
-| Claim | Status | Evidence | Confirmed by |
-|---|---|---|---|
-| Same footprint as the original Xbox stick | measured | all 14 pins through the test plate, 2026-12-10 | |
-| Blue sensor: Bl1 supply, Bl2 output, Bl3 ground | measured twice (diode mode); ground position matches a controller | table in stage 2: on the pins 2026-12-10, through the wires 2026-12-13; same pattern both times, including the capacitor charging from Bl1 to Bl2 | |
-| Pin-hole wires make contact (blue sensor) | measured | all six pairs read through the wires, none near 0 mV (no shorts), 2026-12-13 | |
-| Green sensor: Gr1 supply, Gr2 output, Gr3 ground | measured (diode mode); ground position matches a controller | all six pairs, 2026-12-13: the blue sensor's pattern, including the capacitor charging from Gr1 to Gr2 | |
-| Supply about 1.8 V | reported | Xbox One teardown (original potentiometer sticks on 1.8 V); readings in a video of the PS5 version | |
-| About 0.2 mA per sensor | reported | video of the PS5 version; a seller's listing | |
-| Output about 0 to 1.8 V, about 0.8–1.05 V at centre | reported | video of the PS5 version | |
-| Push switch: SW1+SW4 one side, SW2+SW3 the other; pressing joins them | measured | continuity, 2026-12-13: SW1–SW2 open at rest, closed pressed; SW2–SW3 and SW1–SW4 joined (taken to be at rest) | |
-| The two sensors share no supply or ground; grounds and switch are isolated from the frame | measured | continuity, 2026-12-13: Bl1–Gr1, Bl3–Gr3, each ground to the frame, SW1 to the frame: all open | |
-| Ground at each row's far end (controller) | measured | Xbox One S (1708): continuity to ground on both sticks, 2026-12-13 | |
-| Signal in the middle of each row (controller) | measured, one row | original stick, resistance changes with the stick at the middle joint only, 2026-12-13 | |
-| Tolerates 3.3 V | unknown: don't test | | |
+| Claim                                                                                     | Status                                                            | Evidence                                                                                                                                          | Confirmed by |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| Same footprint as the original Xbox stick                                                 | measured                                                          | all 14 pins through the test plate, 2026-12-10                                                                                                    |              |
+| Blue sensor: Bl1 supply, Bl2 output, Bl3 ground                                           | measured twice (diode mode); ground position matches a controller | table in stage 2: on the pins 2026-12-10, through the wires 2026-12-13; same pattern both times, including the capacitor charging from Bl1 to Bl2 |              |
+| Pin-hole wires make contact (blue sensor)                                                 | measured                                                          | all six pairs read through the wires, none near 0 mV (no shorts), 2026-12-13                                                                      |              |
+| Green sensor: Gr1 supply, Gr2 output, Gr3 ground                                          | measured (diode mode); ground position matches a controller       | all six pairs, 2026-12-13: the blue sensor's pattern, including the capacitor charging from Gr1 to Gr2                                            |              |
+| Supply about 1.8 V                                                                        | reported                                                          | Xbox One teardown (original potentiometer sticks on 1.8 V); readings in a video of the PS5 version                                                |              |
+| About 0.2 mA per sensor                                                                   | reported                                                          | video of the PS5 version; a seller's listing                                                                                                      |              |
+| Output about 0 to 1.8 V, about 0.8–1.05 V at centre                                       | reported                                                          | video of the PS5 version                                                                                                                          |              |
+| Push switch: SW1+SW4 one side, SW2+SW3 the other; pressing joins them                     | measured                                                          | continuity, 2026-12-13: SW1–SW2 open at rest, closed pressed; SW2–SW3 and SW1–SW4 joined (taken to be at rest)                                    |              |
+| The two sensors share no supply or ground; grounds and switch are isolated from the frame | measured                                                          | continuity, 2026-12-13: Bl1–Gr1, Bl3–Gr3, each ground to the frame, SW1 to the frame: all open                                                    |              |
+| Ground at each row's far end (controller)                                                 | measured                                                          | Xbox One S (1708): continuity to ground on both sticks, 2026-12-13                                                                                |              |
+| Signal in the middle of each row (controller)                                             | measured, one row                                                 | original stick, resistance changes with the stick at the middle joint only, 2026-12-13                                                            |              |
+| Tolerates 3.3 V                                                                           | unknown: don't test                                               |                                                                                                                                                   |              |
 
 ## Log
 

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <title>TMR stick bench wiring, add-ons: LED ring on an external power board, two INA219 monitors</title>
+  <rect width="1000" height="700" fill="#ffffff"/>
+  <text x="500" y="32" text-anchor="middle" font-size="20" font-weight="bold" fill="#222">Add-ons: LED ring on the power board, INA219 monitors</text>
+  <rect x="40" y="60" width="210" height="500" rx="10" fill="#1f4e3d" stroke="#123026" stroke-width="2"/>
+  <text x="145.0" y="88" font-size="16" text-anchor="middle" fill="#fff" font-weight="bold">ESP32-C3 Super Mini</text>
+  <text x="145.0" y="400" font-size="12" text-anchor="middle" fill="#cfe8dc">USB-C to the computer</text>
+  <text x="145.0" y="415" font-size="12" text-anchor="middle" fill="#cfe8dc">pins by name, not position</text>
+  <text x="238" y="120" font-size="13" text-anchor="end" fill="#fff">GPIO10</text>
+  <circle cx="250" cy="115" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="238" y="185" font-size="13" text-anchor="end" fill="#fff">3V3</text>
+  <circle cx="250" cy="180" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="238" y="225" font-size="13" text-anchor="end" fill="#fff">GPIO6 SDA</text>
+  <circle cx="250" cy="220" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="238" y="265" font-size="13" text-anchor="end" fill="#fff">GPIO7 SCL</text>
+  <circle cx="250" cy="260" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="238" y="525" font-size="13" text-anchor="end" fill="#fff">GND</text>
+  <circle cx="250" cy="520" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <polyline points="250,115 290,115" fill="none" stroke="#8e44ad" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="290,115 313.0,115" fill="none" stroke="#8e44ad" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="357.0,115 380,115" fill="none" stroke="#8e44ad" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="313.0" y="106" width="44" height="18" rx="2" fill="#f3e2c0" stroke="#222" stroke-width="2"/>
+  <text x="335.0" y="100" font-size="13" text-anchor="middle" fill="#222">330 Ω</text>
+  <polyline points="380,115 870,115 870,330" fill="none" stroke="#8e44ad" stroke-width="3" stroke-linejoin="round"/>
+  <text x="560" y="107" font-size="13" text-anchor="start" fill="#8e44ad">data</text>
+  <rect x="420" y="150" width="200" height="160" rx="8" fill="#2d3e6b" stroke="#1b2747" stroke-width="2"/>
+  <text x="520" y="236" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">INA219 #1</text>
+  <text x="520" y="254" font-size="12" text-anchor="middle" fill="#cfd8f0">0x40</text>
+  <circle cx="420" cy="180" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="430" y="185" font-size="12" text-anchor="start" fill="#fff">VCC</text>
+  <circle cx="420" cy="220" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="430" y="225" font-size="12" text-anchor="start" fill="#fff">SDA</text>
+  <circle cx="420" cy="260" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="430" y="265" font-size="12" text-anchor="start" fill="#fff">SCL</text>
+  <circle cx="420" cy="285" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="430" y="290" font-size="12" text-anchor="start" fill="#fff">GND</text>
+  <polyline points="250,180 420,180" fill="none" stroke="#c0392b" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="250,220 420,220" fill="none" stroke="#16a085" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="250,260 420,260" fill="none" stroke="#b9770e" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="420,285 380,285" fill="none" stroke="#555555" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="380,285 380,299" fill="none" stroke="#555555" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="368" y1="299" x2="392" y2="299" stroke="#555555" stroke-width="2.5"/>
+  <line x1="372" y1="304" x2="388" y2="304" stroke="#555555" stroke-width="2.5"/>
+  <line x1="376" y1="309" x2="384" y2="309" stroke="#555555" stroke-width="2.5"/>
+  <circle cx="510" cy="310" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="510" y="300" font-size="12" text-anchor="middle" fill="#fff">VIN+</text>
+  <circle cx="580" cy="310" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="580" y="300" font-size="12" text-anchor="middle" fill="#fff">VIN−</text>
+  <rect x="420" y="440" width="220" height="120" rx="8" fill="#444" stroke="#222" stroke-width="2"/>
+  <text x="530" y="498" font-size="15" text-anchor="middle" fill="#fff" font-weight="bold">Power board</text>
+  <text x="530" y="516" font-size="12" text-anchor="middle" fill="#ddd">12 V in</text>
+  <text x="530" y="534" font-size="12" text-anchor="middle" fill="#f5b7b1">its 3.3 V: not used</text>
+  <circle cx="510" cy="440" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="510" y="462" font-size="12" text-anchor="middle" fill="#fff">5V</text>
+  <circle cx="600" cy="440" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="600" y="462" font-size="12" text-anchor="middle" fill="#fff">GND</text>
+  <circle cx="420" cy="520" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="432" y="525" font-size="12" text-anchor="start" fill="#fff">GND</text>
+  <polyline points="510,440 510,310" fill="none" stroke="#8e1b1b" stroke-width="3" stroke-linejoin="round"/>
+  <polyline points="580,310 580,340 600,340" fill="none" stroke="#8e1b1b" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="600" y="331" width="44" height="18" rx="9" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="622" y="325" font-size="12" text-anchor="middle" fill="#222">1 A fuse</text>
+  <polyline points="644,340 680,340" fill="none" stroke="#8e1b1b" stroke-width="3" stroke-linejoin="round"/>
+  <polygon points="680,328 680,352 702,340" fill="#222"/>
+  <line x1="704" y1="328" x2="704" y2="352" stroke="#222" stroke-width="3"/>
+  <text x="692" y="372" font-size="12" text-anchor="middle" fill="#222">1N5819</text>
+  <polyline points="704,340 780,340" fill="none" stroke="#8e1b1b" stroke-width="3" stroke-linejoin="round"/>
+  <text x="740" y="332" font-size="12" text-anchor="middle" fill="#8e1b1b">≈4.3 V</text>
+  <polyline points="750,340 750,366" fill="none" stroke="#8e1b1b" stroke-width="3" stroke-linejoin="round"/>
+  <line x1="736" y1="366" x2="764" y2="366" stroke="#222" stroke-width="3"/>
+  <line x1="736" y1="376" x2="764" y2="376" stroke="#222" stroke-width="3"/>
+  <polyline points="750,376 750,410" fill="none" stroke="#555555" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="750" cy="340" r="5" fill="#8e1b1b"/>
+  <circle cx="750" cy="410" r="5" fill="#555555"/>
+  <text x="722" y="398" font-size="12" text-anchor="end" fill="#222">470–1000 µF</text>
+  <rect x="780" y="300" width="180" height="160" rx="80" fill="#fbf3e6" stroke="#b9770e" stroke-width="2"/>
+  <text x="870" y="395" font-size="15" text-anchor="middle" fill="#7a4d08" font-weight="bold">LED ring</text>
+  <text x="870" y="413" font-size="12" text-anchor="middle" fill="#7a4d08">12 × WS2812B</text>
+  <circle cx="870" cy="330" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="870" y="352" font-size="12" text-anchor="middle" fill="#222">DI</text>
+  <circle cx="780" cy="340" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="790" y="345" font-size="12" text-anchor="start" fill="#222">5V</text>
+  <circle cx="780" cy="410" r="5" fill="#e8c547" stroke="#7a6512"/>
+  <text x="790" y="415" font-size="12" text-anchor="start" fill="#222">GND</text>
+  <polyline points="780,410 600,410 600,440" fill="none" stroke="#555555" stroke-width="5" stroke-linejoin="round"/>
+  <polyline points="250,520 420,520" fill="none" stroke="#555555" stroke-width="2" stroke-linejoin="round"/>
+  <text x="270" y="512" font-size="12" text-anchor="start" fill="#333">one thin wire</text>
+  <text x="460" y="600" font-size="12" text-anchor="start" fill="#333">Only GND and the data wire join the two sides: never the power board's 5 V or 3.3 V.</text>
+  <text x="460" y="620" font-size="12" text-anchor="start" fill="#333">Join GND before the data wire. 12 V off while wiring.</text>
+  <text x="460" y="640" font-size="12" text-anchor="start" fill="#333">INA219 #2 (0x41, bridge A0): same 3V3, GND, SDA, SCL;</text>
+  <text x="460" y="660" font-size="12" text-anchor="start" fill="#333">VIN+ from the 1.8 V point, VIN− to the sensors' V.</text>
+  <text x="460" y="680" font-size="12" text-anchor="start" fill="#333">Fuse, diode and capacitor: good practice, can be skipped for a quick PoC.</text>
+</svg>

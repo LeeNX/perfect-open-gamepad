@@ -303,40 +303,45 @@ module shell() {
 // hole, and the body holds the bent end down. The wire clamp (below) then
 // screws on underneath and presses the wires into their grooves. First tried
 // on the footprint plate, threaded by hand (2026-12-13).
-// Labels on top (the stick's side): the blue pins by their likely function
-// from diode-mode readings, V (supply), S (signal), G (ground); the green
-// pins the same (see docs/tmr-stick-bench.md; both from diode readings only);
+// Labels on top (the stick's side): both sensors' pins by function from
+// diode-mode readings, V (supply), S (signal), G (ground), with ground at
+// the far end as on an Xbox One S controller (see docs/tmr-stick-bench.md);
 // the switch pins 1-4 clockwise from above, 1 = left front.
-// Thicker than a board, so the grooves on both faces leave plastic between
-// them; the pins still come through about 1 mm. Wider than the footprint
-// plate, for the labels; it doesn't fit the shell.
-wp_t = 2.4;
-wp_w = 38;
-wp_h = 42;
+// The frame legs' holes open into a cone underneath, a pocket for glue or
+// solder round each leg's tip, so the stick can be fixed to the plate.
+// Thicker than a board, so the deep labels leave plastic over the underside
+// grooves; the pins still come through about 0.8 mm. Wider than the
+// footprint plate, for the labels; it doesn't fit the shell.
+wp_t = 2.8;           // was 2.4; thicker for the deeper labels
+wp_w = 42;           // was 38; room for the bigger labels
+wp_h = 46;           // was 42
 wp_cy = 1.5;          // plate centre's offset (the switch is behind the axis)
 wp_pin_d = 1.4;       // as the footprint plate: room for a pin and a bare wire
 wp_groove_w = 0.8;    // top: the bent-over bare end (24 AWG, 0.51 mm)
 wp_groove_d = 0.4;    // shallower than the wire, so the body clamps it
 wp_under_w = 1.2;     // underside: the insulated wire (24 AWG, about 0.9-1.0 mm)
 wp_under_d = 1.0;     // as deep as the wire, so the clamp's ridges press it in
-wp_text = 2.2;        // pin names
-wp_row_text = 2.4;    // row names
-wp_side_text = 2.4;   // "JOYSTICK SIDE"
-wp_label_d = 0.8;     // deeper than the other prints' 0.6; leaves 0.6 over an underside groove
+wp_text = 2.4;        // pin names (was 2.2: unclear when printed)
+wp_row_text = 2.8;    // row names
+wp_side_text = 2.8;   // "JOYSTICK SIDE"
+wp_label_d = 1.2;     // was 0.8; leaves 0.6 over an underside groove
+wp_cone = [2.4, 3.0]; // frame legs: the hole's size at the underside, for glue or solder
+wp_cone_top = 0.8;    // the leg hole's straight part, under the top face
 wp_font = "Liberation Sans:style=Bold";  // thin strokes print as mush at this size
 wp_blue_labels = ["V", "S", "G"];    // Bl1 (green-sensor end), Bl2, Bl3
 wp_green_labels = ["V", "S", "G"];   // Gr1 (blue-sensor end), Gr2, Gr3: diode mode, 2026-12-13
 wp_grooves = [        // [pin, top groove end, label position, label]
-    [[-8.93, -2.5], [-12, -2.5], [-14.0, -2.5], wp_blue_labels[0]],
-    [[-8.93, 0],    [-12, 0],    [-14.0, 0],    wp_blue_labels[1]],
-    [[-8.93, 2.5],  [-12, 2.5],  [-14.0, 2.5],  wp_blue_labels[2]],
-    [[-2.5, -8.93], [-2.5, -12], [-2.5, -14.0], wp_green_labels[0]],
-    [[0, -8.93],    [0, -12],    [0, -14.0],    wp_green_labels[1]],
-    [[2.5, -8.93],  [2.5, -12],  [2.5, -14.0],  wp_green_labels[2]],
-    [[-3.15, 5.6],  [-4.9, 7.2], [-6.0, 7.2],   "1"],  // angled clear of the frame leg
-    [[-3.15, 10.4], [-6.0, 10.4], [-7.2, 10.4], "2"],
-    [[3.15, 10.4],  [6.0, 10.4], [7.2, 10.4],   "3"],
-    [[3.15, 5.6],   [4.9, 7.2],  [6.0, 7.2],    "4"],
+    [[-8.93, -2.5], [-12, -2.5], [-14.4, -2.5], wp_blue_labels[0]],
+    [[-8.93, 0],    [-12, 0],    [-14.4, 0],    wp_blue_labels[1]],
+    [[-8.93, 2.5],  [-12, 2.5],  [-14.4, 2.5],  wp_blue_labels[2]],
+    [[-2.5, -8.93], [-2.5, -12], [-2.5, -14.4], wp_green_labels[0]],
+    [[0, -8.93],    [0, -12],    [0, -14.4],    wp_green_labels[1]],
+    [[2.5, -8.93],  [2.5, -12],  [2.5, -14.4],  wp_green_labels[2]],
+    // switch: about as long as the sensors' grooves, past the switch body
+    [[-3.15, 5.6],  [-6.6, 7.6], [-8.2, 7.4],   "1"],  // angled clear of the frame leg
+    [[-3.15, 10.4], [-7.0, 10.4], [-8.6, 10.4], "2"],
+    [[3.15, 10.4],  [7.0, 10.4], [8.6, 10.4],   "3"],
+    [[3.15, 5.6],   [6.6, 7.6],  [8.2, 7.4],    "4"],
 ];
 wp_routes = [         // underside: from each pin out past the edge
     for (y = [-2.5, 0, 2.5]) [[-8.93, y], [-wp_w, y]],
@@ -381,6 +386,11 @@ module wire_plate() {
             for (p = fp_pegs) translate([p[0], p[1]]) circle(d = p[2], $fn = 24);
             wp_screw_holes();
         }
+        // underside: a cone round each frame leg, for glue or solder
+        for (p = fp_legs) translate(p) hull() {
+            translate([0, 0, -0.01]) linear_extrude(0.01) square(wp_cone, center = true);
+            translate([0, 0, wp_t - wp_cone_top]) linear_extrude(0.01) square(leg_hole, center = true);
+        }
         // underside: a groove for each wire, from the edge to its pin hole
         translate([0, 0, -0.01]) linear_extrude(wp_under_d + 0.01) wp_route_lines(wp_under_w);
         // top: a short groove from each pin hole outward, for the bent end
@@ -391,10 +401,10 @@ module wire_plate() {
             }
         // pin names, row names, and which side the stick goes
         for (g = wp_grooves) translate([g[2][0], g[2][1], wp_t - wp_label_d]) wp_text(g[3], wp_text);
-        translate([-16.6, 0, wp_t - wp_label_d]) rotate(90) wp_text("A BLUE", wp_row_text);
-        translate([0, -16.6, wp_t - wp_label_d]) wp_text("B GREEN", wp_row_text);
-        translate([0, 15.0, wp_t - wp_label_d]) wp_text("SW", wp_row_text);
-        translate([0, 19.6, wp_t - wp_label_d]) wp_text("JOYSTICK SIDE", wp_side_text);
+        translate([-18.6, 0, wp_t - wp_label_d]) rotate(90) wp_text("A BLUE", wp_row_text);
+        translate([0, -18.6, wp_t - wp_label_d]) wp_text("B GREEN", wp_row_text);
+        translate([0, 15.2, wp_t - wp_label_d]) wp_text("SW", wp_row_text);
+        translate([0, 21.4, wp_t - wp_label_d]) wp_text("JOYSTICK SIDE", wp_side_text);
     }
 }
 
