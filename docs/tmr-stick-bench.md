@@ -241,6 +241,24 @@ Rows are named as on the wire plate, by position with the push switch behind the
 | by the D-pad | A   |              |              |               |
 | by the D-pad | B   |              |              |               |
 
+### What the board's underside shows (photo, 2026-12-14)
+
+From a photo of the 1708's board from behind, both sticks' joints in view. Not measured, so treat sizes as rough:
+
+- **No holes for locating pegs** under either stick: only vias between the joints. This agrees with the K-SILVER stick having no pegs, and suggests the pegs in arcsiz's model aren't on the real part.
+- **The frame legs are soldered** on four large rectangular pads, one at each corner of the stick.
+- **The spacing agrees with the footprint.** Scaled from the 2.5 mm pin pitch, the legs are about 12.6 mm apart across and 9.9 mm along (footprint: 12.5 and 9.9), and the switch's pins about 6.4 mm apart (footprint: 6.3). The sensor rows' distance from the axis doesn't scale reliably from the photo.
+- **A SOT-23 part marked "304" (U11), with C37,** sits beside one stick. It isn't identified. If a stick's supply joint is connected to one of its pins, it may be the 1.8 V regulator (iFixit names U8).
+- **Test points** near the sticks: TP63, TP64, TP68, TP69 and TP103 by one stick, and TP22 and TP5 by the other. Their nets aren't known.
+
+### Test points (unpowered, continuity)
+
+If a test point connects to a stick joint, the powered measurements can be taken on the test point, away from the stick's pins. For each test point near a stick, check continuity to each of that stick's sensor joints (corner, middle, far end), and to U11's three pins.
+
+| Test point | Stick | Connects to |
+| ---------- | ----- | ----------- |
+|            |       |             |
+
 ## Claims and their status
 
 | Claim                                                                                     | Status                                                            | Evidence                                                                                                                                          | Confirmed by |
