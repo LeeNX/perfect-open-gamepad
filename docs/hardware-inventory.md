@@ -5,6 +5,7 @@ This is an initial inventory based on parts reported as available. It is not a v
 | Item | Status | Information still needed |
 |---|---|---|
 | ESP32-S3 N16R8, dual USB-C board | Available; chip and USB ports verified (see below) | Exact vendor/model, schematic, pinout |
+| ESP32-C3 Super Mini, marked HW-466AB (the TMR stick bench) | Available; chip and pin labels verified ([see below](#esp32-c3-board-verified-details)) | Board maker; pin labels read on the bench board itself |
 | ADS1115 ADC | Available | Breakout-board variant, supply voltage, I²C address, input wiring |
 | PCF8574 GPIO expander | Available | Board variant, address, interrupt wiring |
 | INA219 current/voltage monitor (I²C) | Available (being located, 2026-12-08) | Module variant, shunt value (often 0.1 Ω), I²C address; for bench power measurements, see [planned features](planned-features.md#power-measuring-and-saving) |
@@ -104,6 +105,21 @@ On-board RGB LED: WS2812-type LED on **GPIO48**, confirmed by the PoC firmware o
 A full backup of the original firmware was saved locally (not in git) as `firmware/backups/esp32s3-n16r8-original-20261207.bin`, SHA-256 `d73b6dd5a15e469a30629798664fb6e9e5c0ee30ef2679d75858d97a72b6fb15`, verified against the chip.
 
 Pins to avoid for gamepad inputs on this board: GPIO19/20 (USB), GPIO35–37 (octal PSRAM), and strapping pins GPIO0, 3, 45 and 46 (GPIO0 may still be used for the BOOT button). Use ADC1 pins (GPIO1–10) for analogue inputs.
+
+## ESP32-C3 board: verified details
+
+Checked on 2026-12-18 over its only USB-C port, with `esptool chip-id`, then flashed with the TMR stick bench firmware (`firmware/tmr-bench-c3`) with PlatformIO, auto-reset and all.
+
+| Property | Result |
+|---|---|
+| Chip | ESP32-C3 (QFN32), revision v0.4, single core, 160 MHz, Wi-Fi and BLE 5 |
+| Flash | 4 MB embedded (XMC) |
+| Crystal | 40 MHz |
+| USB | the chip's own USB Serial/JTAG, "USB JTAG_serial debug unit" (`303a:1001`), `/dev/cu.usbmodem*`; no USB-to-UART chip |
+
+**Pin labels** (photo of the underside, 2026-12-18, of an unused board from the same bag as the bench board): printed "HW-466AB", "ESP32-C3", "SuperMini". Seen from underneath with USB-C at the top, the left row reads 5V, G, 3.3, 4, 3, 2, 1, 0 and the right row 5, 6, 7, 8, 9, 10, 20, 21, top to bottom. From the top (components up) the rows swap sides. This matches the commonly published Super Mini layout; the bench board's own labels aren't read yet, since it sits in a breadboard.
+
+With nothing connected, its ADC1 pins (GPIO0, 1 and 4) read about 100–450 mV of noise through `analogReadMilliVolts()` at 11 dB.
 
 ## LED ring: what is known
 
