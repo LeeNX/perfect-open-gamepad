@@ -128,7 +128,20 @@ No 1.8 V supply on the bench, so divide the C3's 3V3 down with two low-value res
 GND ─────────────┴──── sensor ground (G)
 ```
 
-- 3.3 × 120 / 220 = 1.80 V. About 15 mA flows through the pair (about 50 mW: ¼ W resistors are fine), so the sensors' fraction of a milliamp only pulls it down by tens of millivolts. Any pair in the ratio 1 : 1.2 from about 50 Ω on top works (150 Ω and 180 Ω, for example). Don't use high values such as 10k and 12k: they read 1.8 V unloaded and sag once the sensors draw current.
+- 3.3 × 120 / 220 = 1.80 V. About 15 mA flows through the pair (about 50 mW: ¼ W resistors are fine), so the sensors' fraction of a milliamp only pulls it down by tens of millivolts. Any pair in the ratio 1 : 1.2 from about 50 Ω on top works (150 Ω and 180 Ω, for example). Don't use high values such as 10k and 12k: they read 1.8 V unloaded and sag once the sensors draw current. 1 kΩ and 1.2 kΩ is already too high: the divider then looks like about 545 Ω to the sensors, so two sensors at about 0.45 mA together pull it down by about 0.25 V, to about 1.55 V.
+- **From common values.** If there's no 120 Ω, build it from smaller ones. In series, values add; two equal ones in parallel give half. Readings are unloaded, and assume the 3V3 pin is at 3.30 V. "Sag" is the drop with both sensors connected (about 0.45 mA together, reported).
+
+  | Top (3V3 to the 1.8 V point) | Bottom (the 1.8 V point to GND) | Unloaded | Current | Sag    | Parts                  |
+  | ---------------------------- | ------------------------------- | -------- | ------- | ------ | ---------------------- |
+  | 100 Ω                        | 100 + 10 + 10 Ω in series       | 1.80 V   | 15 mA   | ~25 mV | 2 × 100 Ω, 2 × 10 Ω    |
+  | 100 + 100 Ω in series        | 220 + 10 + 10 Ω in series       | 1.80 V   | 7.5 mA  | ~50 mV | 2 × 100, 220, 2 × 10 Ω |
+  | 100 Ω                        | 100 + 10 Ω in series            | 1.73 V   | 16 mA   | ~25 mV | 2 × 100 Ω, 1 × 10 Ω    |
+  | 100 Ω                        | 220 Ω and 220 Ω in parallel     | 1.73 V   | 16 mA   | ~25 mV | 1 × 100 Ω, 2 × 220 Ω   |
+  | 100 + 100 Ω in series        | 220 Ω                           | 1.73 V   | 7.9 mA  | ~50 mV | 2 × 100 Ω, 1 × 220 Ω   |
+
+  The first row is the plan's 100 Ω and 120 Ω, so prefer it. The 1.73 V rows are below the 1.75–1.85 V window but fail safe (low, not high); fine for a first test if the sensors work at that voltage, and the rail check below divides it out. Don't swap top and bottom: 100 Ω on top and 220 Ω alone at the bottom gives 2.27 V, too high. Check each resistor with the meter before fitting it, and measure the result.
+
+- **Optional, if to hand:** 10 µF (electrolytic, stripe to GND) and 100 nF from the 1.8 V point to GND, to steady it against noise and quick changes in load.
 - Take the 3V3 from the C3's 3V3 pin, so the sensors, the divider and the ADC share one supply and one ground.
 - The way it fails: if the 120 Ω is missing, open or the wrong value, the output rises towards 3.3 V. Check both resistors with the meter before fitting them.
 - [ ] **Before connecting the sensor,** measure the divider's output. Record it. It should be 1.75–1.85 V.
@@ -162,21 +175,109 @@ The POG firmware has no C3 build yet (planned), so start with a short standalone
 - Attenuation: the stick's output tops out at about 1.8 V, so the ADC needs a range at least that high. Look up the C3's ranges for each attenuation in Espressif's documentation for your framework version, write down the range used and where it came from, and check that the ends of travel don't saturate.
 - Record: raw counts at centre (and their spread over 10 s at rest), at each end of travel, and after returning to centre from each direction (does it come back to the same count?).
 
+### First rig: one stick, X/Y and the rail check
+
+The smallest useful setup, and the first one to build: the C3, the 1.8 V divider, the stick's two sensors (X and Y) and the rail check: three analog inputs, the 1.8 V rail, X and Y, and the stick's push button, with the pins of the [bench rig](#the-bench-rig-planned-not-built-yet) below so nothing moves when the INA219s and the ring are added. No INA219s, no ring, no external supply.
+
+| C3 pin | Connects to                            | Why                                                 |
+| ------ | -------------------------------------- | --------------------------------------------------- |
+| 3V3    | top of the divider                     | the sensors' supply, through the divider            |
+| GND    | bottom of the divider, both sensors' G | one ground for everything                           |
+| GPIO0  | blue sensor S                          | X or Y (record which)                               |
+| GPIO1  | green sensor S                         | the other axis                                      |
+| GPIO4  | the 1.8 V point, through 1 kΩ          | the rail check                                      |
+| GPIO5  | one side of the push switch            | the button; the other side to GND, internal pull-up |
+
+**Why the rail check.** The sensors' outputs scale with their supply, and a divider isn't a regulator: its output moves a little with load and with the 3V3. Reading the 1.8 V point on its own pin and dividing each axis by it (ratiometric reading) cancels that drift. The 1 kΩ in series protects GPIO4 if the point is shorted to 3V3 or the pin is misconfigured; the ADC draws so little current that it barely changes the reading. Keep the rail check even after a 1.8 V regulator replaces the divider.
+
+**Breadboard:**
+
+![Breadboard layout of the first rig. The C3's 3V3 and GND go to the top + and − rails. A red jumper takes 3V3 to strip 3; R1, 100 Ω, runs from strip 3 to strip 7. Strips 7 and 9 are joined by a yellow jumper and together are the 1.8 V point. From strip 9 the bottom resistor, 120 Ω built as 100 Ω, 10 Ω and 10 Ω in series through strips 13 and 16, goes to the − rail. C1, 10 µF, and C2, 100 nF, go from strips 7 and 9 to the − rail. A 1 kΩ crosses the centre gap from strip 9 to the bottom strip 9, and a purple jumper takes that to GPIO4. The stick's orange and white-orange wires go to strips 7 and 9, white-blue and white-green to the − rail, blue to bottom strip 20 and on to GPIO0, green to bottom strip 23 and on to GPIO1. The black switch pair goes to the − rail and to bottom strip 26, and on to GPIO5.](images/tmr-first-rig-breadboard.svg)
+
+The numbered markers are the parts in build order, and the panel groups them by the bring-up steps below: fit markers 1–6 (the divider) and meter it (step 3) before fitting anything else. On a breadboard, the five holes a–e of each numbered strip are joined, as are f–j; the two halves aren't joined across the centre gap. The C3 is drawn off the board, with its pins by name only: its pin order isn't checked here, so find each pin on its silkscreen.
+
+- The red + rail is 3V3 and the blue − rail is GND; the bottom rails aren't used.
+- **The 1.8 V point is strips 7 and 9 (top half), joined by the yellow jumper, never a rail.** A sensor's V must never touch the + rail. The 1.8 V point needs more than five holes (R1, R2, C1, C2, the 1 kΩ and both sensors' V), hence two strips.
+- The resistor colour codes in the drawing are for 4-band resistors. On 5-band (metal film, often blue), 100 Ω is brown-black-black-black, 10 Ω brown-black-black-gold and 1 kΩ brown-black-black-brown, each then a tolerance band. Check each with the meter anyway.
+- If you build the 120 Ω another way (the table in stage 3), it still goes from strip 9 to the − rail; keep R1 from strip 3 to strip 7.
+- The black switch pair can go either way round: the switch only joins its two sides, and it's isolated from the sensors and the frame (claims table).
+
+**Bring-up, wired with USB unplugged.** The rail comes first: confirm it with the meter, then read it on GPIO4 and check the ADC against the meter, all before the stick is connected. From then on the sketch reads three analog voltages, the rail, X and Y, and each step is recorded with both the meter and the sketch.
+
+1. [ ] **Unpowered,** continuity: 3V3 to GND not shorted; the 1.8 V row not shorted to the + rail.
+2. [ ] **Flash the sketch** (below) with nothing else connected; GPIO0, 1 and 4 are only ever inputs.
+3. [ ] **Rail, meter only:** the divider on the breadboard, the 1 kΩ to GPIO4 not yet connected, no stick. Power by USB and measure the 1.8 V row to GND (and the 3V3 pin, to compare with the table's 3.30 V). It should match the table above for the resistors used. **Stop if it's above 1.9 V.**
+4. [ ] **Rail on the ADC:** USB unplugged, connect the 1 kΩ from the 1.8 V row to GPIO4. Power again: the sketch's `rail` should agree with the meter to within a few tens of mV. A known voltage near 1.8 V also checks the ADC's calibration and attenuation at the top of the stick's range. Until step 6, ignore `x` and `y`: their pins are unconnected and read noise.
+5. [ ] **Stick power:** USB unplugged, connect both sensors' V and G. Power again: the rail should drop by no more than about 50 mV, on the meter and on `rail`.
+6. [ ] **Signals:** USB unplugged, connect blue S to GPIO0 and green S to GPIO1. At rest each axis should read about 0.5 of the rail (reported centre: 0.8–1.05 V). Check X and Y with the meter too, at centre and at each end of travel.
+7. [ ] **Push button:** USB unplugged, connect one switch wire to the − rail and the other to GPIO5. The sketch's `btn` should read 0 at rest and 1 while the stick is pressed down, including while it's tilted. Watch X and Y while pressing: the claims table expects them unchanged.
+
+| Step           | 3V3 (meter) | Rail (meter) | `rail` (GPIO4) | X (meter) | `x` (GPIO0) | Y (meter) | `y` (GPIO1) | Notes |
+| -------------- | ----------- | ------------ | -------------- | --------- | ----------- | --------- | ----------- | ----- |
+| 3              |             |              | —              | —         | —           | —         | —           |       |
+| 4              |             |              |                | —         | —           | —         | —           |       |
+| 5              |             |              |                | —         | —           | —         | —           |       |
+| 6, centre      |             |              |                |           |             |           |             |       |
+| 6, X one end   |             |              |                |           |             |           |             |       |
+| 6, X other end |             |              |                |           |             |           |             |       |
+| 6, Y one end   |             |              |                |           |             |           |             |       |
+| 6, Y other end |             |              |                |           |             |           |             |       |
+
+Record the resistors used, the meter and its range, and the date, as for every result.
+
+If anything gets warm or the rail jumps: unplug, and check the sensors' V wire first.
+
+**Test sketch** (Arduino core for ESP32), a starting point for the stage 4 records:
+
+```cpp
+const int PIN_X = 0, PIN_Y = 1, PIN_RAIL = 4, PIN_BTN = 5;
+const uint32_t RAIL_MIN = 1750, RAIL_MAX = 1850; // mV; set to the divider measured
+
+void setup() {
+  Serial.begin(115200);
+  analogReadResolution(12);
+  analogSetAttenuation(ADC_11db); // the C3's widest range; check its top end for your core
+  pinMode(PIN_BTN, INPUT_PULLUP);  // the switch pulls it to GND when pressed
+}
+
+void loop() {
+  uint32_t x = 0, y = 0, rail = 0;
+  for (int i = 0; i < 8; i++) { // read close together, then average
+    rail += analogReadMilliVolts(PIN_RAIL);
+    x += analogReadMilliVolts(PIN_X);
+    y += analogReadMilliVolts(PIN_Y);
+  }
+  rail /= 8; x /= 8; y /= 8;
+  float nx = rail ? (float)x / rail : 0; // 0.0 to 1.0, about 0.5 at centre
+  float ny = rail ? (float)y / rail : 0;
+  int btn = digitalRead(PIN_BTN) == LOW; // 1 while pressed
+  Serial.printf("rail=%lumV x=%lumV y=%lumV nx=%.3f ny=%.3f btn=%d%s\n", rail, x, y, nx, ny, btn,
+                (rail < RAIL_MIN || rail > RAIL_MAX) ? "  RAIL OUT OF RANGE" : "");
+  delay(50);
+}
+```
+
+- `analogReadMilliVolts()` applies the chip's factory calibration (the C3's ADC isn't linear); raw counts are still worth recording alongside.
+- Use ADC1 pins only (GPIO0–GPIO4); ADC2 on the C3 isn't reliable for this. GPIO2 is a strapping pin, so it stays free.
+- Watch `rail` while moving the stick: if it barely moves, the divider is good enough; if it swings, the ratio still corrects it, but move to a 1.8 V regulator.
+- Later, in firmware: take the rest values at boot as centre and add a small dead zone (about ±0.02 to start; stage 5 measures what's needed).
+
 ### The bench rig (planned, not built yet)
 
 ![Wiring: the C3's 3V3 through 100 Ω and 120 Ω to GND makes the 1.8 V point, which feeds both sensors' V and, through 1 kΩ, GPIO4; blue S to GPIO0, green S to GPIO1, both G to GND](images/tmr-bench-stick-wiring.svg)
 
 An ESP32-C3 Super Mini on USB for programming and the serial console, the stick on its 1.8 V divider, and optionally the LED ring on a separate supply, with two INA219 current monitors.
 
-| C3 pin      | Connects to                | Why                                                                                                                                                             |
-| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GPIO0       | blue sensor S              | ADC1                                                                                                                                                            |
-| GPIO1       | green sensor S             | ADC1                                                                                                                                                            |
-| GPIO4       | 1.8 V rail, through 1 kΩ   | diagnostic: the sketch warns outside 1.75–1.85 V, and dividing each signal by it cancels supply drift (the Xbox measures its sticks against its own 1.8 V rail) |
-| GPIO6       | I²C SDA                    | the INA219s                                                                                                                                                     |
-| GPIO7       | I²C SCL                    |                                                                                                                                                                 |
-| GPIO10      | LED ring DI, through 330 Ω |                                                                                                                                                                 |
-| GPIO2, 8, 9 | nothing                    | read at boot (8 also drives the on-board LED, 9 is the BOOT button)                                                                                             |
+| C3 pin      | Connects to                    | Why                                                                                                                                                             |
+| ----------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GPIO0       | blue sensor S                  | ADC1                                                                                                                                                            |
+| GPIO1       | green sensor S                 | ADC1                                                                                                                                                            |
+| GPIO4       | 1.8 V rail, through 1 kΩ       | diagnostic: the sketch warns outside 1.75–1.85 V, and dividing each signal by it cancels supply drift (the Xbox measures its sticks against its own 1.8 V rail) |
+| GPIO5       | push switch, other side to GND | the stick's button, internal pull-up                                                                                                                            |
+| GPIO6       | I²C SDA                        | the INA219s                                                                                                                                                     |
+| GPIO7       | I²C SCL                        |                                                                                                                                                                 |
+| GPIO10      | LED ring DI, through 330 Ω     |                                                                                                                                                                 |
+| GPIO2, 8, 9 | nothing                        | read at boot (8 also drives the on-board LED, 9 is the BOOT button)                                                                                             |
 
 GPIO3 is left free for a second stick. With two sticks, ADC1 runs out: the rail check would move elsewhere or stay a bench-only extra.
 
@@ -293,3 +394,4 @@ Dated entries, newest last: what was done, with what, and what came out (no name
 - **2026-12-13:** controller, unpowered continuity to ground: the stick's frame legs are grounded on the board, and so is each sensor row's far-end joint (away from the corner where the rows meet), on both sticks. Matches the K-SILVER stick's ground at Bl3 and Gr3.
 - **2026-12-13:** controller, original (unmodified) stick, unpowered, resistance from a middle joint to an end joint while moving the stick: about 4.5 kΩ at centre, 1.0 kΩ at one end of travel, 7 kΩ at the other. The middle joint is the wiper (signal), as on the K-SILVER stick. Still to note: which row and which end joint, the end-to-end resistance, and whether the two rows' corner joints are joined (a shared supply).
 - **2026-12-13:** the green sensor's two white wires swapped at the plate to match the suggested table: white-orange now on Gr1 (supply), white-green on Gr3 (ground). Both sensors now follow one rule: orange or white-orange is supply, the solid colour is signal, the white-striped sensor colour is ground. Rechecked after the move, diode mode by colour: white-green → green 472, white-green → white-orange 439, green → white-orange 672 mV, exactly the morning's values for Gr3 → Gr2, Gr3 → Gr1 and Gr2 → Gr1.
+- **2026-12-18:** a separate divider write-up (1 kΩ and 1.2 kΩ, rail check on GPIO3) merged into this method. Its values were too high for the sensors' current, and GPIO3 is kept for a second stick, so stage 3 keeps 100 Ω and 120 Ω and the rail check stays on GPIO4 through 1 kΩ. Added from it: the capacitors, the breadboard layout and bring-up, and the test sketch, now under [First rig](#first-rig-one-stick-xy-and-the-rail-check). Also added: dividers built from 100, 220 and 10 Ω, for when there's no 120 Ω. A breadboard drawing of the first rig added, with the capacitors and the stick's push button (GPIO5, internal pull-up).
