@@ -27,8 +27,9 @@
 //   openscad -D 'part="socket-bores"' -o pog-stick-socket-bores.stl pog-stick-gauge.scad
 //   openscad -D 'part="wire-plate"' -o pog-stick-wire-plate.stl pog-stick-gauge.scad
 //   openscad -D 'part="wire-clamp"' -o pog-stick-wire-clamp.stl pog-stick-gauge.scad
+//   openscad -D 'part="hole-gauge"' -o pog-stick-hole-gauge.stl pog-stick-gauge.scad
 
-part = "all"; // [all, grids, footprint, wire-plate, wire-clamp, wire-preview, solder-test, socket-plate, socket-bores, shell, shell-preview]
+part = "all"; // [all, grids, footprint, wire-plate, hole-gauge, wire-clamp, wire-preview, solder-test, socket-plate, socket-bores, shell, shell-preview]
 
 /* [Plate] */
 plate_t = 2;     // plate thickness
@@ -312,19 +313,38 @@ module shell() {
 // Thicker than a board, so the deep labels leave plastic over the underside
 // grooves; the pins still come through about 0.8 mm. Wider than the
 // footprint plate, for the labels; it doesn't fit the shell.
-wp_t = 2.8;           // was 2.4; thicker for the deeper labels
-wp_w = 42;           // was 38; room for the bigger labels
-wp_h = 46;           // was 42
-wp_cy = 1.5;          // plate centre's offset (the switch is behind the axis)
+wp_t = 2.4;           // v3: back to v1's 2.4; raised labels need no extra depth
+wp_w = 42;           // v3: 42 x 38 (v2 42 x 46): "JOYSTICK SIDE" moved to the right
+wp_h = 39;
+wp_cy = -0.5;           // plate centre's offset from the axis
 wp_pin_d = 1.4;       // as the footprint plate: room for a pin and a bare wire
+// Added to the pin holes as drawn: small printed holes come out undersize.
+// At 0 (v2), the 1.4 mm holes printed as pinholes in PLA (0.15 mm layers)
+// and PETG on a 0.4 mm nozzle (2026-12-19). Print the hole gauge
+// (part = "hole-gauge") and set this from the row that takes a pin and a
+// bare wire. Above 0.6 the wall between sensor pins (2.5 mm pitch) gets thin.
+wp_hole_comp = 0.2;  // hole gauge, 2026-12-19: 1.4 fits but tight, 1.6 better
 wp_groove_w = 0.8;    // top: the bent-over bare end (24 AWG, 0.51 mm)
 wp_groove_d = 0.4;    // shallower than the wire, so the body clamps it
 wp_under_w = 1.2;     // underside: the insulated wire (24 AWG, about 0.9-1.0 mm)
 wp_under_d = 1.0;     // as deep as the wire, so the clamp's ridges press it in
-wp_text = 2.4;        // pin names (was 2.2: unclear when printed)
-wp_row_text = 2.8;    // row names
-wp_side_text = 2.8;   // "JOYSTICK SIDE"
-wp_label_d = 1.2;     // was 0.8; leaves 0.6 over an underside groove
+// Pin holes: a chamfer at the top guides the pin in, and each hole leans
+// outward (its bottom wp_slant further from the stick, along its top groove),
+// so a pin going straight down is pushed against the wire. Not tried yet.
+wp_chamfer = 0.7;     // extra diameter at the top face (capped below, so neighbours don't merge)
+wp_chamfer_d = 0.5;   // chamfer depth
+wp_slant = 0.3;
+// Labels are raised (v3; engraved ones filled in when printed), all reading
+// the same way, and all outside the stick's body so it still sits flat.
+wp_text = 2.4;        // pin names
+wp_row_text = 2.2;    // row names
+wp_side_text = 1.8;   // "JOYSTICK SIDE": fits between the body and the edge
+wp_raise = 0.6;       // label height above the top face
+wp_body = [[-10.9, -10.9], [8.2, 10.5]];  // the stick's body + 0.5 mm: no labels under it
+// Cable-tie slots (v3): two ties (2.5 mm) or a thick paper clip, front to
+// back over the stick's frame, to hold it down. Not tried yet.
+wp_tie_slot = [3.0, 1.4];
+wp_tie_slots = [[-5.5, -11.6], [5.5, -11.6], [-5.5, 11.9], [5.5, 11.9]];
 wp_cone = [2.4, 3.0]; // frame legs: the hole's size at the underside, for glue or solder
 wp_cone_top = 0.8;    // the leg hole's straight part, under the top face
 wp_font = "Liberation Sans:style=Bold";  // thin strokes print as mush at this size
@@ -338,10 +358,10 @@ wp_grooves = [        // [pin, top groove end, label position, label]
     [[0, -8.93],    [0, -12],    [0, -14.4],    wp_green_labels[1]],
     [[2.5, -8.93],  [2.5, -12],  [2.5, -14.4],  wp_green_labels[2]],
     // switch: about as long as the sensors' grooves, past the switch body
-    [[-3.15, 5.6],  [-6.6, 7.6], [-8.2, 7.4],   "1"],  // angled clear of the frame leg
-    [[-3.15, 10.4], [-7.0, 10.4], [-8.6, 10.4], "2"],
-    [[3.15, 10.4],  [7.0, 10.4], [8.6, 10.4],   "3"],
-    [[3.15, 5.6],   [6.6, 7.6],  [8.2, 7.4],    "4"],
+    [[-3.15, 5.6],  [-6.6, 7.6], [-12.0, 7.4],  "1"],  // angled clear of the frame leg
+    [[-3.15, 10.4], [-7.0, 10.4], [-12.0, 10.4], "2"],
+    [[3.15, 10.4],  [7.0, 10.4], [9.8, 10.4],   "3"],
+    [[3.15, 5.6],   [6.6, 7.6],  [9.8, 7.4],    "4"],
 ];
 wp_routes = [         // underside: from each pin out past the edge
     for (y = [-2.5, 0, 2.5]) [[-8.93, y], [-wp_w, y]],
@@ -352,9 +372,33 @@ wp_routes = [         // underside: from each pin out past the edge
 wp_screw_in = 3.5;    // M3 holes for the clamp: in from each edge
 wp_screw_d = 3.4;
 
-module wp_text(t, size) {
-    linear_extrude(wp_label_d + 0.01)
-        text(t, size = size, font = wp_font, halign = "center", valign = "center");
+module wp_text(t, size, h = "center") {
+    linear_extrude(wp_raise)
+        text(t, size = size, font = wp_font, halign = h, valign = "center");
+}
+
+// the labels, raised on the top face, all reading the same way
+module wp_labels() {
+    translate([0, 0, wp_t - 0.01]) {
+        for (g = wp_grooves) translate(g[2]) wp_text(g[3], wp_text);
+        translate([-3.6, 15.6]) wp_text("A BLUE", wp_row_text, "right");
+        translate([1.2, 15.6]) wp_text("SW", wp_text);
+        translate([0, -17.3]) wp_text("B GREEN", wp_row_text);  // under its pin names
+        translate([14.6, 1.4]) wp_text("JOYSTICK", wp_side_text);
+        translate([14.6, -1.4]) wp_text("SIDE", wp_side_text);
+    }
+}
+
+// a pin hole: chamfered at the top, leaning outward by wp_slant
+module wp_pin_hole(p, out) {
+    d = wp_pin_d + wp_hole_comp;
+    dir = out / norm(out);
+    top = min(d + wp_chamfer, 2.5 - 0.35);
+    hull() {
+        translate([p[0], p[1], wp_t - 0.01]) cylinder(d = d, h = 0.02, $fn = 24);
+        translate([p[0] + dir[0] * wp_slant, p[1] + dir[1] * wp_slant, -0.01]) cylinder(d = d, h = 0.02, $fn = 24);
+    }
+    translate([p[0], p[1], wp_t - wp_chamfer_d]) cylinder(d1 = d, d2 = top, h = wp_chamfer_d + 0.01, $fn = 24);
 }
 
 module wp_outline() {
@@ -381,11 +425,12 @@ module wire_plate() {
     difference() {
         linear_extrude(wp_t) difference() {
             wp_outline();
-            for (p = fp_pins) translate(p) circle(d = wp_pin_d, $fn = 12);
             for (p = fp_legs) translate(p) square(leg_hole, center = true);
-            for (p = fp_pegs) translate([p[0], p[1]]) circle(d = p[2], $fn = 24);
+            // no peg holes: the sticks tried have no pegs (2026-12-14)
             wp_screw_holes();
+            for (t = wp_tie_slots) translate(t) square(wp_tie_slot, center = true);
         }
+        for (g = wp_grooves) wp_pin_hole(g[0], g[1] - g[0]);
         // underside: a cone round each frame leg, for glue or solder
         for (p = fp_legs) translate(p) hull() {
             translate([0, 0, -0.01]) linear_extrude(0.01) square(wp_cone, center = true);
@@ -399,12 +444,30 @@ module wire_plate() {
                 translate(g[0]) circle(d = wp_groove_w, $fn = 12);
                 translate(g[1]) circle(d = wp_groove_w, $fn = 12);
             }
-        // pin names, row names, and which side the stick goes
-        for (g = wp_grooves) translate([g[2][0], g[2][1], wp_t - wp_label_d]) wp_text(g[3], wp_text);
-        translate([-18.6, 0, wp_t - wp_label_d]) rotate(90) wp_text("A BLUE", wp_row_text);
-        translate([0, -18.6, wp_t - wp_label_d]) wp_text("B GREEN", wp_row_text);
-        translate([0, 15.2, wp_t - wp_label_d]) wp_text("SW", wp_row_text);
-        translate([0, 21.4, wp_t - wp_label_d]) wp_text("JOYSTICK SIDE", wp_side_text);
+    }
+    wp_labels();
+}
+
+// Hole gauge: rows of three pin holes at the sensors' 2.5 mm pitch, at the
+// wire plate's thickness, each row drawn bigger than the last. Push a stick
+// pin and a bared 24 AWG wire through each row: the smallest row they go
+// through together, snugly, gives wp_hole_comp (its size minus wp_pin_d).
+// Labelled with the size as drawn. Flat, labels up, no supports.
+hg_sizes = [1.4, 1.6, 1.8, 2.0];
+hg_labels = ["1.4", "1.6", "1.8", "2.0"];
+hg_row = 5;            // row spacing
+hg_w = 24;
+module hole_gauge() {
+    h = len(hg_sizes) * hg_row + 2;
+    difference() {
+        linear_extrude(wp_t) difference() {
+            square([hg_w, h]);
+            for (i = [0 : len(hg_sizes) - 1]) for (j = [-1 : 1])
+                translate([16 + j * 2.5, 3.5 + i * hg_row]) circle(d = hg_sizes[i], $fn = 24);
+        }
+        for (i = [0 : len(hg_sizes) - 1])
+            translate([6, 3.5 + i * hg_row, wp_t - 0.6]) linear_extrude(0.61)
+                text(hg_labels[i], size = 2.8, font = wp_font, halign = "center", valign = "center");
     }
 }
 
@@ -444,6 +507,7 @@ else if (part == "wire-preview") { // clamp under the wire plate, a gap between
     wire_clamp();
 }
 else if (part == "wire-plate") wire_plate();
+else if (part == "hole-gauge") hole_gauge();
 else if (part == "footprint") footprint();
 else if (part == "solder-test") solder_test();
 else if (part == "socket-plate") socket_plate();
