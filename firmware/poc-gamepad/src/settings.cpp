@@ -3,6 +3,8 @@
 
 #include "settings.h"
 
+#include "board.h"
+
 #include <Preferences.h>
 #include <ctype.h>
 #include <stdlib.h>
@@ -11,9 +13,6 @@
 #include "print_fmt.h"
 #include "status_led.h"
 
-#ifndef POC_BOARD_LED_PIN
-#define POC_BOARD_LED_PIN 48
-#endif
 #ifndef POC_LED_BRIGHTNESS
 #define POC_LED_BRIGHTNESS 32
 #endif
@@ -102,8 +101,7 @@ const char *ringModeName(RingMode m) {
 const char *dzModeName(stickcal::DeadzoneMode m) { return m == stickcal::DeadzoneMode::Axial ? "axial" : "radial"; }
 
 bool reservedPin(long pin) {
-    // USB D-/D+ and octal PSRAM: driving these breaks USB or crashes.
-    return pin == 19 || pin == 20 || (pin >= 35 && pin <= 37);
+    return POC_RESERVED_PIN(pin) || pin > POC_HIGHEST_PIN;  // per board: board.h
 }
 
 void applyLive() {
@@ -156,12 +154,13 @@ void settingsLoad() {
         p.end();
     }
     // Guard against bad stored values.
-    if (reservedPin(current.ledPin) || current.ledPin > 48) current.ledPin = POC_BOARD_LED_PIN;
+    if (reservedPin(current.ledPin) || current.ledPin > POC_HIGHEST_PIN) current.ledPin = POC_BOARD_LED_PIN;
     if (current.ledBright == 0) current.ledBright = POC_LED_BRIGHTNESS;
     if (current.ringOff >= POC_RING_COUNT) current.ringOff = 0;
     if (static_cast<uint8_t>(current.ringMode) > static_cast<uint8_t>(RingMode::Off))
         current.ringMode = RingMode::Status;
-    if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble))
+    if (static_cast<uint8_t>(current.outMode) > static_cast<uint8_t>(OutputMode::Ble) ||
+        (!POC_USB_HID && current.outMode == OutputMode::Usb))
         current.outMode = OutputMode::Auto;
     if (static_cast<uint8_t>(current.bleMode) > static_cast<uint8_t>(BleMode::SInput))
         current.bleMode = BleMode::Generic;
@@ -247,9 +246,10 @@ SetResult settingsSet(const char *key, const char *value) {
         if (!parseLong(value, n) || n < 0 || n >= POC_RING_COUNT) return SetResult::BadValue;
         current.ringOff = static_cast<uint8_t>(n);
     } else if (!strcasecmp(key, "outmode")) {
+        // "usb" only where the board has USB HID (board.h).
         if (!strcasecmp(value, "auto"))
             current.outMode = OutputMode::Auto;
-        else if (!strcasecmp(value, "usb"))
+        else if (POC_USB_HID && !strcasecmp(value, "usb"))
             current.outMode = OutputMode::Usb;
         else if (!strcasecmp(value, "ble"))
             current.outMode = OutputMode::Ble;

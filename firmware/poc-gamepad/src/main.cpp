@@ -14,6 +14,7 @@
 #include <Arduino.h>
 
 #include "ble_output.h"
+#include "board.h"
 #include "debug_console.h"
 #include "fw_update.h"
 #include "gamepad_state.h"
@@ -98,7 +99,8 @@ void setup() {
     nusConsoleBegin(settings().nusEnabled);             // after the gamepad: starts advertising
     hostsBegin();                                       // allow and ban lists, applied from loop()
 
-    printTo(Serial, "# advertising over BLE as \"%s\"; USB HID on the native port\n", settings().bleName);
+    printTo(Serial, "# %s: advertising over BLE as \"%s\"; %s\n", POC_BOARD_NAME, settings().bleName,
+            POC_USB_HID ? "USB HID on the native port" : "no USB HID on this board");
     printTo(Serial, "# debug console ready (HELP for commands), input source: %s\n", debugActive() ? "serial" : "gpio");
     printTo(Serial, "# firmware %s\n", fwVersion());
     fwBegin();  // last: a new firmware's trial starts once everything above is up

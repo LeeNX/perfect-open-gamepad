@@ -49,7 +49,7 @@ jobs:
           key: platformio-${{ runner.os }}-${{ hashFiles('firmware/poc-gamepad/platformio.ini') }}
 
       - name: Build
-        run: uvx -q --from platformio==6.2.0 pio run -e esp32s3
+        run: uvx -q --from platformio==6.2.0 pio run -e esp32s3 -e esp32c3
 
       - name: Collect images
         run: |
@@ -67,7 +67,15 @@ jobs:
 
           Example: esptool --chip esp32s3 --port <port> write-flash 0x0 firmware.factory.bin
           EOF
-          cd "$out" && sha256sum firmware.bin firmware.factory.bin > SHA256SUMS && cat SHA256SUMS
+          # ESP32-C3 Super Mini (4 MB flash, Bluetooth only), in its own folder
+          mkdir -p "$out/esp32c3"
+          cp .pio/build/esp32c3/firmware.bin .pio/build/esp32c3/firmware.factory.bin "$out/esp32c3/"
+          cat >> "$out/README.txt" <<EOF
+
+          esp32c3/              the same for the ESP32-C3 Super Mini (Bluetooth only):
+                                esptool --chip esp32c3 --port <port> write-flash 0x0 esp32c3/firmware.factory.bin
+          EOF
+          cd "$out" && sha256sum firmware.bin firmware.factory.bin esp32c3/firmware.bin esp32c3/firmware.factory.bin > SHA256SUMS && cat SHA256SUMS
 
       # v4: Gitea's documented version; act's artifact server rejects v7.
       - uses: actions/upload-artifact@v4

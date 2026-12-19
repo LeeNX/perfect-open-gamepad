@@ -5,6 +5,7 @@ This is an initial inventory based on parts reported as available. It is not a v
 | Item | Status | Information still needed |
 |---|---|---|
 | ESP32-S3 N16R8, dual USB-C board | Available; chip and USB ports verified (see below) | Exact vendor/model, schematic, pinout |
+| ESP32-C3 Super Mini | Available; used for the TMR stick bench rig; the gamepad firmware builds for it (`esp32c3`), not yet run on it | Onboard LED pin and polarity (GPIO8, lit when low, from the seller's pinout), ADC range at 3.3 V |
 | ADS1115 ADC | Available | Breakout-board variant, supply voltage, I²C address, input wiring |
 | PCF8574 GPIO expander | Available | Board variant, address, interrupt wiring |
 | INA219 current/voltage monitor (I²C) | Available (being located, 2026-12-08) | Module variant, shunt value (often 0.1 Ω), I²C address; for bench power measurements, see [planned features](planned-features.md#power-measuring-and-saving) |

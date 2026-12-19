@@ -6,15 +6,9 @@
 #include <Adafruit_NeoPixel.h>
 
 #include "ble_output.h"
+#include "board.h"
 #include "fw_update.h"
 #include "ring_map.h"
-
-#ifndef POC_BOARD_LED_PIN
-#define POC_BOARD_LED_PIN 48
-#endif
-#ifndef POC_RING_PIN
-#define POC_RING_PIN 21
-#endif
 // POC_RING_COUNT comes from settings.h.
 
 namespace {
@@ -27,7 +21,32 @@ uint8_t kLevelDim = 8;
 constexpr uint32_t kUpdateIntervalMs = 20;   // 50 Hz
 constexpr int32_t kPointerThreshold = 8000;  // stick deflection before the pointer shows
 
+#if POC_BOARD_LED_RGB
+// The board's addressable RGB LED.
 Adafruit_NeoPixel boardLed(1, POC_BOARD_LED_PIN, NEO_GRB + NEO_KHZ800);
+void boardLedBegin(uint8_t pin) {
+    boardLed.setPin(pin);
+    boardLed.begin();
+}
+void boardLedWrite(uint32_t colour) {
+    boardLed.setPixelColor(0, colour);
+    boardLed.show();
+}
+uint8_t boardLedPin() { return static_cast<uint8_t>(boardLed.getPin()); }
+#else
+// A plain LED: on for any colour, off for black.
+uint8_t plainLedPin = POC_BOARD_LED_PIN;
+void boardLedWrite(uint32_t colour) {
+    bool on = colour != 0;
+    digitalWrite(plainLedPin, (on != (POC_BOARD_LED_ACTIVE_LOW != 0)) ? HIGH : LOW);
+}
+void boardLedBegin(uint8_t pin) {
+    plainLedPin = pin;
+    pinMode(pin, OUTPUT);
+}
+uint8_t boardLedPin() { return plainLedPin; }
+#endif
+
 Adafruit_NeoPixel ring(POC_RING_COUNT, POC_RING_PIN, NEO_GRB + NEO_KHZ800);
 
 uint32_t lastUpdateMs = 0;
@@ -175,11 +194,9 @@ void updateRing(LinkStatus link, const GamepadState &state, bool blinkOn) {
 }  // namespace
 
 void statusLedBegin() {
-    boardLed.setPin(settings().ledPin);
     statusLedSetBrightness(settings().ledBright);
-    boardLed.begin();
-    boardLed.setPixelColor(0, white(kLevelDim));  // boot indicator
-    boardLed.show();
+    boardLedBegin(settings().ledPin);
+    boardLedWrite(white(kLevelDim));  // boot indicator
     statusLedSetRing(settings().ringOn, settings().ringOff, settings().ringRev);
     statusLedSetRingMode(settings().ringMode);
     if (ringOn) {
@@ -206,10 +223,13 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
     } else {
         colour = linkColour(link, kLevelOn);
     }
+#if !POC_BOARD_LED_RGB
+    // A plain LED is already on while connected: a press turns it off instead.
+    if (!overrideOn && state.buttons != 0 && link != LinkStatus::Waiting) colour = 0;
+#endif
     // Only push to the LED when the colour changes.
     if (colour != lastBoardColour) {
-        boardLed.setPixelColor(0, colour);
-        boardLed.show();
+        boardLedWrite(colour);
         lastBoardColour = colour;
     }
 
@@ -227,13 +247,11 @@ void statusLedUpdate(LinkStatus link, const GamepadState &state, uint32_t nowMs)
     }
 }
 
-uint8_t statusLedBoardPin() { return static_cast<uint8_t>(boardLed.getPin()); }
+uint8_t statusLedBoardPin() { return boardLedPin(); }
 
 void statusLedSetBoardPin(uint8_t pin) {
-    boardLed.clear();
-    boardLed.show();  // turn off whatever is on the old pin
-    boardLed.setPin(pin);
-    boardLed.begin();
+    boardLedWrite(0);  // turn off whatever is on the old pin
+    boardLedBegin(pin);
     lastBoardColour = 0xFFFFFFFF;  // force a redraw on the next update
 }
 

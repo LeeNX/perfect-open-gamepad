@@ -3,6 +3,17 @@
 
 #include "usb_output.h"
 
+#include "board.h"
+
+#if !POC_USB_HID
+
+// This board has no USB HID (board.h): the output is never mounted.
+void usbOutputBegin() {}
+bool usbOutputMounted() { return false; }
+void usbOutputSend(const GamepadState &) {}
+
+#else
+
 #include <Arduino.h>
 #include <USB.h>
 #include <USBHID.h>
@@ -114,3 +125,5 @@ void usbOutputSend(const GamepadState &state) {
     }
     usbGamepad.send({static_cast<uint8_t>(state.buttons & 0x3F), state.lx, state.ly});
 }
+
+#endif  // POC_USB_HID

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "board.h"
+
 #include <Arduino.h>
 
 // Firmware identity, updates over the console, and the trial that decides
@@ -21,7 +23,6 @@
 // fallback and must not be overwritten.
 
 #define POC_PROFILE_ID "pog/poc"
-#define POC_CHIP "esp32s3"
 
 constexpr uint32_t kTrialMs = 15000;
 constexpr size_t kOtaChunkMax = 384;  // decoded bytes per OTA DATA line (512 base64 characters)

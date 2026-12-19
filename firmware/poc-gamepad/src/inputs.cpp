@@ -5,6 +5,7 @@
 
 #include <Arduino.h>
 
+#include "board.h"
 #include "print_fmt.h"
 #include "settings.h"
 #include "stick_cal.h"
@@ -15,10 +16,10 @@
 
 namespace {
 
-constexpr uint8_t kButtonPins[kButtonCount] = {0, 11, 12, 13, 14, 17};
+constexpr uint8_t kButtonPins[kButtonCount] = POC_BUTTON_PINS;
 
-constexpr uint8_t kStickXPin = 1;
-constexpr uint8_t kStickYPin = 2;
+constexpr uint8_t kStickXPin = POC_STICK_X_PIN;
+constexpr uint8_t kStickYPin = POC_STICK_Y_PIN;
 constexpr int kOversample = 4;
 constexpr int kCentreSamples = 64;
 
